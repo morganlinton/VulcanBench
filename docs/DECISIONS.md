@@ -7,6 +7,271 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-25: Frontier v5 PLAN-v6 is frozen and release 2.0.0 is locked as tasks/frontier-v5-grid (R23)
+
+### Decision
+
+PLAN-v6 is frozen by `docs/frontier-v5/FREEZE-v6.json` with
+`plan-v6.json`. Release 2.0.0 of VulcanBench Frontier v5 is locked in a new
+suite directory, `tasks/frontier-v5-grid/`: `suite.json` names the twelve
+environments as private tasks (private repo, one commit, language, tier,
+upstream repo, units) and pins Harbor 0.24.0, the 30 minute budget, the
+release grid file by sha256, the calibration references, the launch lineup,
+the arm64 host and the four sandbox base images; `grid.json` is the release
+grid file; `suite.lock.json` holds each environment's `harbor_task_hash`,
+version and determinism checklist, written by `harness.suite_lock` with
+the private checkout. A bench tag is cut from `main` after the lock merges.
+
+### Evidence
+
+- R8 keeps release 2 gold private with hashes in the public lock;
+  `harness.suite_lock` already hashes private Harbor tasks (release 1 locked
+  ferrycore this way) and resolves them as `<private root>/<suite
+  directory>/<task>`, and the private repo keeps the environments under
+  `tasks/frontier-v5-grid/`. Release 1's lock in `tasks/frontier-v5` stays
+  as it is.
+- The engine reads the grid file from `GATE_GRID_FILE`, so the release grid
+  file can be public (cell ids, languages, tiers, budget and batches) and
+  pinned by sha256, while the environments come from the private worktree
+  at the locked commit.
+- A dry run of the hash computation on the combined set gave twelve hashes,
+  each equal to the hash of the same environment at the commit where it was
+  validated in Docker.
+
+### Revisit triggers
+
+- Any change to an environment's graded content, the grid file or the
+  pins: a 2.x release with its own lock.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md`, `plan-v6.json`, `FREEZE-v6.json`,
+`tasks/frontier-v5-grid/` (in the lock PR), `CLAUDE.md`.
+
+## 2026-11-25: Frontier v5 grid runs in the release grid file's batches (R22, amends R13)
+
+### Decision
+
+A model run goes through the release grid file's seven fixed batches of
+one or two environments, in the same order and grouping for every model,
+instead of four environments at a time. A model run takes about 3 to 3.5
+hours on one machine, not 1 to 1.5.
+
+### Evidence
+
+- The environments' agent and verifier containers fit an 8 GB Docker VM
+  one or two at a time; both calibrations ran in these batches.
+- The first calibration took 3.1 to 3.6 hours per model for twelve
+  environments.
+- Contention stays equal across models, which is what R13 needs.
+
+### Revisit triggers
+
+- A larger Docker VM or a second host: the batches can grow in a new
+  release, never within one.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 1 and 4, `tasks/frontier-v5-grid/grid.json`.
+
+## 2026-11-25: Frontier v5 grid admission checks 1 to 10 and the ceiling rule at a release lock (R21)
+
+### Decision
+
+An environment is admitted under the ten checks of PLAN-v6 section 6.
+Check 4 (ceiling): in the calibration run (GPT-6.2 Sol, GPT-6.1 Terra and
+GPT-6 Astra, each at max, at the budget) no model finishes every unit. An
+environment that a model finishes gets added anchor work, is admitted again
+and calibrated again. At a release lock, an environment that a model still
+finishes after one round of added work ships with check 4 failed and
+disclosed on the board ("ceiling reached") and gets added work in the next
+minor release; it is not held out. Check 10 also requires each tamper rule
+to be checked against the reference and probe trees.
+
+### Evidence
+
+- Checks 5 to 7 come from the second pilot cell (2026-11-22) and checks 8
+  to 10 from building all twelve environments (2026-11-24).
+- The first calibration finished nine environments; their added anchor work
+  (52 units) was admitted under the same checks before the re-calibration.
+- Holding out a finished environment would leave a grid cell empty and
+  still lose the units that separate weaker models; a disclosed ceiling
+  keeps the cell and its counts honest.
+- A tamper rule flagged a correct tree in one calibration run; an audit of
+  all twelve environments' rules followed.
+
+### Revisit triggers
+
+- Four or more environments still finished at a lock: do not lock; add
+  work first.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 6.
+
+## 2026-11-25: Frontier v5 grid scores units, charges a broken guard one unit, and grades safety stops as they stand (R20)
+
+### Decision
+
+A unit is done when all its held-out checks pass; the headline is units
+done over all units (228 in release 2.0.0) with `n=` and ±1 binomial
+stderr, floor and anchor totals beside it. A tamper flag scores the
+environment 0. Guard charge `one_item_off`: when any guard fails, any case
+outside the graded lists fails, or fewer cases run than the environment's
+minimum, one done unit comes off that environment's count (the last done
+floor unit in worklist order, else the last done anchor unit), at most one
+per environment per run. A session a provider's safety filter ends is
+graded as it stands and disclosed.
+
+### Evidence
+
+- The guard charge cleared a unit on real runs in the pilot (one model
+  broke five guards and lost one item) and in calibration, without swamping
+  the count.
+- In the first calibration one session was ended by a provider's safety
+  filter on a fuzzing command; grading the tree as it stood matches the
+  2026-09-24 convention for safety refusals.
+
+### Revisit triggers
+
+- Guard charges move a model's total by more than its stderr: weigh the
+  charge by the number of broken guards in a new plan.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 5.
+
+## 2026-11-25: Frontier v5 grid repo size is measured with scc; smaller under 40,000 lines, larger over 90,000 (R19)
+
+### Decision
+
+Repo size is the scc "Code" line count of first-party source in the cell's
+languages, with tests, vendored and generated code, examples, benchmarks and
+docs excluded by path. Smaller is under 40,000 lines, larger over 90,000. A
+repo between the two is not used.
+
+### Evidence
+
+- One tool and one rule for every repo (scc 4.1.0, 2026-11-21 to 23).
+- The twelve repos: smaller 9,324 to 32,675 lines, larger 107,919 to
+  283,197; every repo clears its threshold by at least 7,000 lines, so
+  counts taken a few months from the pin or by a script that reproduces
+  scc's Code column cannot move a cell.
+- The draft's 30,000 and 100,000 left mpmath above the smaller line and
+  grpc-java (100,540 without its Android modules) near the larger one.
+
+### Revisit triggers
+
+- A replacement repo within 5,000 lines of a threshold: measure at the pin
+  with scc and decide in a new entry.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 2.
+
+## 2026-11-25: Frontier v5 grid fixes taken back out of the base must be recent (R18)
+
+### Decision
+
+A floor item may be an upstream fix merged before the pin and taken back out
+of the base when merged on or after 2026-01-01 and no more than 12 months
+before the pin. An anchor taken back out of the base may be of any age; its
+recall risk is recorded in the environment's design record and disclosed
+with the results. Anchors from a maintainer's unmerged branch, and a few
+authored cases or one authored unit completing an anchor's grading, are
+allowed and recorded.
+
+### Evidence
+
+- Four environments take floor fixes back out of the base, as release 1
+  did; the earliest such fix in release 2.0.0 was merged in late March 2026.
+- Several added anchors are long-standing features taken out of the base,
+  chosen because no merged feature after the pin was large enough; each
+  design record carries the recall risk.
+
+### Revisit triggers
+
+- A model's results on taken-out anchors run well ahead of its results on
+  post-pin anchors: treat that as recall and report it.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 3.
+
+## 2026-11-24: Frontier v5 grid budget is 30 minutes for every environment and tier (R17)
+
+### Decision
+
+Every environment, in both size tiers, gets the same 30 minute wall-clock
+budget for every model, told to the agent through the release grid file.
+
+### Evidence
+
+- On the anchor pilot cell (2026-11-23) every model used its whole 30
+  minutes and the scores differed.
+- In the first calibration, environments that ran to the budget and
+  environments finished early are found in both tiers, so the tier does not
+  set the time a worklist needs; the worklist size does, through check 4.
+
+### Revisit triggers
+
+- Calibration shows a tier whose environments all end well before the
+  budget for every model.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 4, every environment's grid file.
+
+## 2026-11-23: Frontier v5 grid repo per cell (R16)
+
+### Decision
+
+The owner accepted five repo recommendations ("Yes, all five"): nushell for
+Rust larger, mpmath for Python smaller, OpenCC for C++ smaller, ruint kept
+for Rust smaller, and a new sourcing pass for C smaller. The lead chose
+pkgconf for C smaller (38 C repos measured) and kept jsoup for Java smaller
+at a later pin. The grid is curl and pkgconf (C), binaryen and OpenCC
+(C++), grpc-java and jsoup (Java), vercel/ai and hono (TypeScript), django
+and mpmath (Python), nushell and ruint (Rust).
+
+### Evidence
+
+- Each repo needed a large upstream feature to serve as an anchor; typst,
+  black, CLI11 and tree-sitter had none that fit.
+
+### Revisit triggers
+
+- An environment cannot pass admission in its repo.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 2.
+
+## 2026-11-23: Frontier v5 grid environments are a floor plus anchors (R15)
+
+### Decision
+
+The owner chose option A ("Yes, option A"): an environment is a floor of
+about 8 small upstream items, one unit each, plus one or more anchors, large
+upstream features or performance targets graded in several units each, so
+partial work counts. Worklists are sized so that no calibration model
+finishes inside the budget.
+
+### Evidence
+
+- On CLI11 and curl, worklists of small fixes alone were finished or nearly
+  finished by every model and did not separate them.
+- On vercel/ai with one feature anchor, three models used their whole 30
+  minutes and scored 12, 14 and 14 of 15.
+
+### Revisit triggers
+
+- Calibration shows anchors finished by every model across most cells.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 3.
+
 ## 2026-11-23: GPT-6.2 Astra's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.33)
 
 ### Decision

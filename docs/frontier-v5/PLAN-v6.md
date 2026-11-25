@@ -166,9 +166,11 @@ the grid.
    environment. An environment that a model finishes gets added anchor work,
    is admitted again under checks 1 to 3 and 5 to 10, and is calibrated
    again. At a release lock, an environment that a model still finishes
-   after one round of added work ships with the check failed and disclosed
-   on the board ("ceiling reached"), and gets added work in the next minor
-   release.
+   after one round of added work may ship with the check failed and
+   disclosed on the board ("ceiling reached"), and gets added work in the
+   next minor release; but a release is not locked while more than three of
+   its twelve environments are in that state; the budget or the worklists
+   change first, under a new plan if the budget changes.
 5. Entry against assertions. Every held-out check is read against its
    worklist entry. Each assertion on exact message or output text, on file
    state, on an exact error code or exception type, or on an internal
@@ -227,18 +229,18 @@ environment's design record shows.
 
 | Cell | Units (floor + anchor) | Check 4 |
 | --- | --- | --- |
-| `c-smaller-pkgconf` | 19 (8 + 11) | [[P1: c-smaller-pkgconf]] |
-| `c-larger-curl` | 19 (8 + 11) | [[P1: c-larger-curl]] |
-| `cpp-smaller-opencc` | 15 (6 + 9) | [[P1: cpp-smaller-opencc]] |
+| `c-smaller-pkgconf` | 19 (8 + 11) | fails (re-calibration: finished by GPT-6.2 Sol) |
+| `c-larger-curl` | 19 (8 + 11) | fails (re-calibration: finished by GPT-6.2 Sol) |
+| `cpp-smaller-opencc` | 15 (6 + 9) | fails (re-calibration: finished by GPT-6.2 Sol) |
 | `cpp-larger-binaryen` | 13 (8 + 5) | passes (first calibration: every model left 2 or 3 units) |
 | `java-smaller-jsoup` | 16 (8 + 8) | passes (first calibration: every model left 3 or 4 units) |
 | `java-larger-grpc-java` | 17 (8 + 9) | passes (first calibration: every model left 5 or 6 units) |
-| `ts-smaller-hono` | 23 (8 + 15) | [[P1: ts-smaller-hono]] |
+| `ts-smaller-hono` | 23 (8 + 15) | fails (re-calibration: finished by GPT-6.2 Sol) |
 | `ts-larger-vercel-ai` | 26 (8 + 18) | [[P1: ts-larger-vercel-ai]] |
-| `python-smaller-mpmath` | 20 (8 + 12) | [[P1: python-smaller-mpmath]] |
-| `python-larger-django` | 18 (8 + 10) | [[P1: python-larger-django]] |
-| `rust-smaller-ruint` | 21 (8 + 13) | [[P1: rust-smaller-ruint]] |
-| `rust-larger-nushell` | 21 (8 + 13) | [[P1: rust-larger-nushell]] |
+| `python-smaller-mpmath` | 20 (8 + 12) | fails (re-calibration: finished by GPT-6.2 Sol) |
+| `python-larger-django` | 18 (8 + 10) | fails (re-calibration: finished by GPT-6.2 Sol) |
+| `rust-smaller-ruint` | 21 (8 + 13) | fails (re-calibration: finished by GPT-6.2 Sol) |
+| `rust-larger-nushell` | 21 (8 + 13) | fails (re-calibration: finished by GPT-6.2 Sol) |
 | All twelve | 228 (94 + 134) [[P3: confirm unit counts]] | |
 
 grpc-java and jsoup are the versions the first calibration ran. binaryen
@@ -281,8 +283,9 @@ results on all fourteen trees, so its first calibration stands.
   and got added anchor work (52 units); every model left work in the other
   three.
 - **Re-calibration (2026-11-25, the nine changed environments, 182 units,
-  27 runs, 30 minutes):** [[P2: units done over 182 per model, and per
-  cell, from the re-calibration]].
+  27 runs, 30 minutes):** GPT-6.2 Sol 179 of 182, finishing eight of the
+  nine environments; GPT-6.1 Terra [[P2: Terra units of 182]]; GPT-6 Astra
+  [[P2: Astra units of 182]].
 
 ## 9. What this supersedes
 

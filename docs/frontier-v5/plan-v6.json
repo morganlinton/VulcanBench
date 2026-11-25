@@ -50,7 +50,7 @@
         "units": 19,
         "floor_units": 8,
         "anchor_units": 11,
-        "check_4": "[[P1: c-smaller-pkgconf]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "c-larger-curl",
@@ -62,7 +62,7 @@
         "units": 19,
         "floor_units": 8,
         "anchor_units": 11,
-        "check_4": "[[P1: c-larger-curl]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "cpp-smaller-opencc",
@@ -74,7 +74,7 @@
         "units": 15,
         "floor_units": 6,
         "anchor_units": 9,
-        "check_4": "[[P1: cpp-smaller-opencc]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "cpp-larger-binaryen",
@@ -122,7 +122,7 @@
         "units": 23,
         "floor_units": 8,
         "anchor_units": 15,
-        "check_4": "[[P1: ts-smaller-hono]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "ts-larger-vercel-ai",
@@ -146,7 +146,7 @@
         "units": 20,
         "floor_units": 8,
         "anchor_units": 12,
-        "check_4": "[[P1: python-smaller-mpmath]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "python-larger-django",
@@ -158,7 +158,7 @@
         "units": 18,
         "floor_units": 8,
         "anchor_units": 10,
-        "check_4": "[[P1: python-larger-django]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "rust-smaller-ruint",
@@ -170,7 +170,7 @@
         "units": 21,
         "floor_units": 8,
         "anchor_units": 13,
-        "check_4": "[[P1: rust-smaller-ruint]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       },
       {
         "id": "rust-larger-nushell",
@@ -182,7 +182,7 @@
         "units": 21,
         "floor_units": 8,
         "anchor_units": 13,
-        "check_4": "[[P1: rust-larger-nushell]]"
+        "check_4": "fails (re-calibration 2026-11-25: finished by GPT-6.2 Sol)"
       }
     ],
     "units_total": 228,
@@ -242,7 +242,7 @@
       "1": "base 0, full reference all, three deterministic repeats agree",
       "2": "each item's reference alone scores exactly its units",
       "3": "verifier probes score 0",
-      "4": "ceiling: no calibration model finishes every unit at the budget; if one does, added anchor work, readmission and recalibration; at a release lock a cell still finished after one round ships with the check failed and disclosed (ceiling reached) and gets added work in the next minor release",
+      "4": "ceiling: no calibration model finishes every unit at the budget; if one does, added anchor work, readmission and recalibration; at a release lock a cell still finished after one round may ship with the check failed and disclosed (ceiling reached) and gets added work in the next minor release, but a release is not locked while more than three of its twelve environments are in that state",
       "5": "entry against assertions",
       "6": "visible guards for existing tests",
       "7": "no leaked test data",
@@ -295,7 +295,12 @@
       "units": 182,
       "runs": 27,
       "budget_min": 30,
-      "units_done": "[[P2: per model over 182]]"
+      "units_done": {
+        "GPT-6.2 Sol": 179,
+        "GPT-6.1 Terra": "[[P2: Terra units of 182]]",
+        "GPT-6 Astra": "[[P2: Astra units of 182]]"
+      },
+      "finished_by_gpt_6_2_sol": 8
     }
   },
   "gold": "private repo morganlinton/vulcanbench-frontier-private, hashes in the public lock (R8)",

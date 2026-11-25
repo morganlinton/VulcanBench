@@ -83,10 +83,12 @@ Check 4 (ceiling): in the calibration run (GPT-6.2 Sol, GPT-6.1 Terra and
 GPT-6 Astra, each at max, at the budget) no model finishes every unit. An
 environment that a model finishes gets added anchor work, is admitted again
 and calibrated again. At a release lock, an environment that a model still
-finishes after one round of added work ships with check 4 failed and
+finishes after one round of added work may ship with check 4 failed and
 disclosed on the board ("ceiling reached") and gets added work in the next
-minor release; it is not held out. Check 10 also requires each tamper rule
-to be checked against the reference and probe trees.
+minor release, rather than being held out. A release is not locked while
+more than three of its twelve environments are in that state: the budget or
+the worklists change first. Check 10 also requires each tamper rule to be
+checked against the reference and probe trees.
 
 ### Evidence
 
@@ -96,14 +98,19 @@ to be checked against the reference and probe trees.
   (52 units) was admitted under the same checks before the re-calibration.
 - Holding out a finished environment would leave a grid cell empty and
   still lose the units that separate weaker models; a disclosed ceiling
-  keeps the cell and its counts honest.
+  keeps the cell and its counts honest for a few cells.
+- For many cells it would not: the pilot's rule was not to freeze the plan
+  on an environment at the ceiling (CLI11, 2026-11-21), and a release whose
+  strongest models finish most of the grid does not separate them.
+- In the re-calibration GPT-6.2 Sol finished eight of the nine changed
+  environments (179 of 182 units, most sessions ending 23 to 30 minutes in).
 - A tamper rule flagged a correct tree in one calibration run; an audit of
   all twelve environments' rules followed.
 
 ### Revisit triggers
 
-- Four or more environments still finished at a lock: do not lock; add
-  work first.
+- The owner chooses to ship a release with more than three environments
+  at the ceiling: record it as an amendment citing FREEZE-v6.
 
 ### What this touched
 

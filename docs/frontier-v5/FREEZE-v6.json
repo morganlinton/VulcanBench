@@ -15,7 +15,7 @@
     "R18": "pre-pin fixes taken back out under a recency rule; anchors taken out may be older, recall risk disclosed",
     "R19": "repo size by scc; smaller under 40,000 lines, larger over 90,000",
     "R20": "units as the score; one_item_off guard charge; safety stops graded as they stand",
-    "R21": "admission checks 1 to 10, with the ceiling rule at a release lock",
+    "R21": "admission checks 1 to 10, with the ceiling rule at a release lock (no lock while more than three environments are at the ceiling)",
     "R22": "the release grid file's seven batches replace four environments at a time",
     "R23": "freeze PLAN-v6; lock release 2.0.0 as tasks/frontier-v5-grid with private cells hashed"
   },
@@ -28,7 +28,7 @@
     }
   },
   "open_decisions_policy": "Resolved through dated docs/DECISIONS.md entries citing this freeze, never by editing frozen files. Composition, scoring or admission changes require a new plan with its own freeze; changes to an environment are a new release with its own lock.",
-  "known_outcomes_available": "Three pilot cells (2026-11-21 to 2026-11-23). First calibration of all twelve environments, 2026-11-24 (176 units, 36 runs at 30 minutes): GPT-6 Astra 166, GPT-6.1 Terra 160, GPT-6.2 Sol 163 corrected (150 as scored); nine environments finished by at least one model got added anchor work (52 units, 228 in all). Re-calibration of those nine, 2026-11-25 (182 units, 27 runs): [[P2: per-model totals over 182]].",
+  "known_outcomes_available": "Three pilot cells (2026-11-21 to 2026-11-23). First calibration of all twelve environments, 2026-11-24 (176 units, 36 runs at 30 minutes): GPT-6 Astra 166, GPT-6.1 Terra 160, GPT-6.2 Sol 163 corrected (150 as scored); nine environments finished by at least one model got added anchor work (52 units, 228 in all). Re-calibration of those nine, 2026-11-25 (182 units, 27 runs): GPT-6.2 Sol 179, finishing eight of the nine; GPT-6.1 Terra [[P2: Terra units of 182]]; GPT-6 Astra [[P2: Astra units of 182]].",
   "files_sha256": {
     "docs/frontier-v5/PLAN-v6.md": "[[P4: sha256 of PLAN-v6.md after P1 to P3 are filled]]",
     "docs/frontier-v5/plan-v6.json": "[[P4: sha256 of plan-v6.json after P1 to P3 are filled]]"

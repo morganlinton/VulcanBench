@@ -111,6 +111,7 @@
     },
     "budget_min": 30,
     "effort": "each model's highest unblocked level (max); ultra is blocked",
+    "runs_per_model": 3,
     "host": "arm64 (the rust-smaller-ruint cost units are calibrated on arm64 only)",
     "calibration_references": [
       {

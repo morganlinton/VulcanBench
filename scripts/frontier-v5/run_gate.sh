@@ -472,6 +472,10 @@ stop_sandboxes() { # task name -> remove this task's leftover sandbox containers
 infra_hit() { # job dir -> prints the first trial with an infrastructure failure
   local tr
   for tr in "$1"/*__*; do
+    # a verifier that refused to grade for a host or image reason (no reward
+    # file, VERIFIER_INFRA_ERROR.txt) voids the trial: stop like any other
+    # infrastructure failure rather than run on and void every trial
+    if [ -f "$tr/verifier/VERIFIER_INFRA_ERROR.txt" ]; then basename "$tr"; return; fi
     [ -d "$tr/agent" ] || continue
     if grep -rqE "$INFRA_RE" "$tr/agent" 2>/dev/null; then basename "$tr"; return; fi
   done

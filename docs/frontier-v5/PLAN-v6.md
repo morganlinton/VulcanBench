@@ -6,7 +6,7 @@ the machine-readable `plan-v6.json`. The owner adopted the pivot and its
 framing in chat on 2026-11-21 (docs/DECISIONS.md, R10 to R14), chose the
 floor-plus-anchors design and the repos on 2026-11-23, and asked the lead to
 decide the rest; those decisions are recorded in docs/DECISIONS.md
-(2026-11-23 to 2026-11-25, R15 to R23). Release 2.0.0 is locked by
+(2026-11-23 to 2026-11-25, R15 to R24). Release 2.0.0 is locked by
 `tasks/frontier-v5-grid/suite.lock.json`. `PLAN.md` to `PLAN-v5.md` and
 their freezes are not edited. Composition changes after this need a new plan
 with its own freeze.
@@ -119,11 +119,13 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   tiers and every model. The agent is told the budget (the release grid
   file's budget instruction) and may take units in any order. At the budget
   the session is stopped and the tree is graded as it stands.
-- **One run per model, at its highest unblocked effort.** Environments run
-  in the release grid file's seven fixed batches of one or two environments
-  each (sized for an 8 GB Docker VM), in the same order and grouping for
-  every model, so contention is equal across models. A model run takes about
-  3 to 3.5 hours on one machine.
+- **Three runs per model, at its highest unblocked effort (R24).** A run is
+  one pass over all twelve environments. Environments run in the release
+  grid file's seven fixed batches of one or two environments each (sized for
+  an 8 GB Docker VM), in the same order and grouping for every model and
+  every run, so contention is equal across models. A run takes about 3 to
+  3.5 hours on one machine, so a model's three runs take about 10 hours.
+  The three runs are made in sequence, and a run is graded only whole.
 - Runs go through Harbor 0.24.0 with `scripts/frontier-v5/run_gate.sh
   --grid` (R6 stands), from a bench tag cut after the release lock, on an
   arm64 host (one environment's cost units are calibrated on arm64 only).
@@ -144,8 +146,14 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   unit is taken off that environment's count: the last done floor unit in
   worklist order, or the last done anchor unit when no floor unit is done.
   One unit at most per environment per run, however many guards fail.
-- **Headline:** units done over all units (228), with `n=` and ±1 binomial
-  stderr, and the floor and anchor totals beside it. Also shown: the mean
+- **Headline:** the mean over the model's three runs of units done over all
+  units (228), with `n=3` runs and ±1 stderr of that mean (the sample
+  standard deviation of the three run scores over the square root of 3),
+  and the floor and anchor totals beside it. Each run's own score is shown
+  with it.
+- **Reliability:** units done in all three runs, over 228, shown beside the
+  headline. A unit a model does once in three counts toward the mean but not
+  toward this number. Also shown: the mean
   per size tier, the mean per language, per unit kind, and the six-by-two
   heatmap. Cell values are shown as counts, not ranked.
 - **Also reported:** tokens and list-price cost per run. Wall-clock speed is
@@ -314,6 +322,6 @@ results on all fourteen trees, so its first calibration stands.
 4. **Freeze this plan and lock release 2.0.0** (2026-11-25), then cut a
    bench tag from `main`.
 5. Launch sweeps for the lineup (R9: GPT-6.2 Sol, Claude Fable 5.2, GPT-6.1
-   Terra, DeepSeek V4.1 Flash, each at its highest unblocked effort, one run
-   each; the owner's go-ahead), board, Frontier v4 board archived the day it
+   Terra, DeepSeek V4.1 Flash, each at its highest unblocked effort, three
+   runs each (R24); the owner's go-ahead), board, Frontier v4 board archived the day it
    launches (R9).

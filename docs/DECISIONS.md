@@ -7,6 +7,46 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-25: Frontier v5 grid sweeps make three runs per model (R24)
+
+### Decision
+
+Each model in the Frontier v5 grid lineup runs the release three times, in
+sequence, each run a whole pass over the twelve environments in the release
+grid file's batches. The headline is the mean of the three run scores (units
+done over 228), with `n=3` runs and ±1 stderr of the mean from the three
+scores; each run's score is shown with it. Beside the headline, the board
+shows the units a model did in all three runs, over 228, as its reliability.
+The owner chose three runs over one on 2026-11-25.
+
+### Evidence
+
+- One run per model gives no measure of run-to-run spread. In the vercel/ai
+  anchor pilot (2026-11-23, one run each) GPT-6.2 Sol scored below GPT-6.1
+  Terra, which the report could only call possible noise.
+- In the grid re-calibration both GPT models scored 179 of 182 on the nine
+  re-calibrated environments but missed different units, so one run cannot
+  tell a reliable unit from a lucky one.
+- A public-evals review the owner shared (2026-11-25) names repeated trials
+  and a consistency measure, not only a mean, as what makes a public score
+  trustworthy.
+- Cost: a GPT run of the twelve environments was about $25 to $30 list-price
+  equivalent at calibration, so about $80 for three; run time is about 10
+  hours per model on one machine.
+
+### Revisit triggers
+
+- If the three run scores of every launch model agree within one unit per
+  environment, a later release may drop to one run.
+- If a model's three runs cannot all finish before its board date, its row
+  waits; a row is never published from fewer than three runs.
+
+### What this touched
+
+- `docs/frontier-v5/PLAN-v6.md` sections 4, 5 and 10, and `plan-v6.json`
+  (`run.effort`, `run.model_run_hours`, `scoring.headline`,
+  `scoring.reliability`, `launch_effort`).
+
 ## 2026-11-25: Frontier v5 PLAN-v6 is frozen and release 2.0.0 is locked as tasks/frontier-v5-grid (R23)
 
 ### Decision

@@ -208,9 +208,9 @@
     "budget_min": 30,
     "budget_scope": "every environment, both tiers, every model",
     "budget_told": "release grid file budget_instruction",
-    "effort": "each model's highest unblocked level; one run per model",
+    "effort": "each model's highest unblocked level; three runs per model (R24), made in sequence, each a whole pass over the twelve environments",
     "batches": "the release grid file's seven fixed batches of one or two environments, same for every model",
-    "model_run_hours": "about 3 to 3.5 on one machine",
+    "model_run_hours": "about 3 to 3.5 per run on one machine, about 10 for three runs",
     "runner": "harbor 0.24.0 via scripts/frontier-v5/run_gate.sh --grid, from a bench tag cut after the lock",
     "host": "arm64",
     "infrastructure_failure": "the whole batch is rerun",
@@ -221,7 +221,8 @@
     "tamper": "a flagged tree scores the environment 0",
     "guard_policy": "one_item_off",
     "guard_charge": "when any guard fails, any case outside the graded lists fails, or fewer cases run than the environment's minimum: one done unit off the environment's count, the last done floor unit in worklist order, else the last done anchor unit; at most one per environment per run",
-    "headline": "units done / units total, n= and ±1 binomial stderr, floor and anchor totals beside it",
+    "headline": "mean over three runs of units done / units total, n=3 runs and ±1 stderr of the mean (sample sd / sqrt(3)), each run's score and the floor and anchor totals beside it",
+    "reliability": "units done in all three runs / units total, beside the headline",
     "breakdowns": [
       "size tier",
       "language",
@@ -310,5 +311,5 @@
     "GPT-6.1 Terra",
     "DeepSeek V4.1 Flash"
   ],
-  "launch_effort": "each model's highest unblocked level, one run each"
+  "launch_effort": "each model's highest unblocked level, three runs each"
 }

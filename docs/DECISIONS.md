@@ -7,6 +7,162 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-27: Frontier v5 release 2.0.0 is locked with seven environments at the ceiling (R25, amends R21)
+
+### Decision
+
+Release 2.0.0 is locked as it stands at private commit `b03ab9a`, although
+check 4's lock guard fails. R21 allows no lock while more than three of the
+twelve environments are at the ceiling; seven are: curl, reflect-cpp,
+node-oidc-provider, vercel/ai, django, taffy and nushell, each finished by
+GPT-6.2 Sol at max in at least one calibration run. Each is disclosed on the
+board as "ceiling reached". GPT-6.1 Terra's launch sweep runs first. The lead
+reported the precision-unit measurement and recommended locking the round 4
+cells as they are and running Terra's launch sweep first; the owner answered
+in chat on 2026-11-27: "Yes, lock and run Terra".
+
+### Evidence
+
+- Added anchors did not hold GPT-6.2 Sol: in the re-calibration it finished
+  eight of the nine changed environments (179 of 182 units), and GPT-6.1
+  Terra finished seven (179).
+- A shorter budget did not either: at 20 minutes Sol scored 177 of the same
+  182 and finished seven. Its sessions end before the budget it is told.
+- Round 3 moved five smaller-tier cells to new repos and added an anchor to
+  two larger cells; Sol finished five of those seven (157 of 161).
+- A precision unit (one behaviour graded by many checks) was added in five
+  environments; Sol at max scored every unit in all five (119 of 119).
+- The lead's reading of the measurement: where calibration models have
+  missed units, the anchor is a large feature. Holding the lock for more
+  work of that kind changes the item kind, which is a plan change, not a
+  release change.
+- The five environments that pass check 4 still separate models on checks
+  passed: in the repeat runs it separated GPT-6.1 Terra from the other two.
+
+### Revisit triggers
+
+- If GPT-6.1 Terra's launch sweep is also at the ceiling in most cells, the
+  item kind changes to larger features under a new plan with its own freeze.
+  Release 2.0.0 and its results stay published with the ceilings disclosed.
+- R21's guard stands for every later lock: a 2.x release with more than
+  three environments at the ceiling needs a new owner decision.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 6, 8 and 10 (check 4 states the
+override), `plan-v6.json` (`admission.checks.4`, each cell's `check_4`,
+`check_4_override`), `FREEZE-v6.json`.
+
+## 2026-11-27: Frontier v5 PLAN-v6 is frozen and release 2.0.0 is locked as tasks/frontier-v5-grid (R23)
+
+### Decision
+
+PLAN-v6 is frozen by `docs/frontier-v5/FREEZE-v6.json` with
+`plan-v6.json`. Release 2.0.0 of VulcanBench Frontier v5 is locked in a new
+suite directory, `tasks/frontier-v5-grid/`: `suite.json` names the twelve
+environments as private tasks (private repo, one commit, language, tier,
+upstream repo, units) and pins Harbor 0.24.0, the 30 minute budget, the
+release grid file by sha256, the calibration references, the launch lineup,
+the arm64 host and the four sandbox base images; `grid.json` is the release
+grid file; `suite.lock.json` holds each environment's `harbor_task_hash`,
+version and determinism checklist, written by `harness.suite_lock` with
+the private checkout. A bench tag is cut from `main` after the lock merges.
+
+### Evidence
+
+- R8 keeps release 2 gold private with hashes in the public lock;
+  `harness.suite_lock` already hashes private Harbor tasks (release 1 locked
+  ferrycore this way) and resolves them as `<private root>/<suite
+  directory>/<task>`, and the private repo keeps the environments under
+  `tasks/frontier-v5-grid/`. Release 1's lock in `tasks/frontier-v5` stays
+  as it is.
+- The engine reads the grid file from `GATE_GRID_FILE`, so the release grid
+  file can be public (cell ids, languages, tiers, budget and batches) and
+  pinned by sha256, while the environments come from the private worktree
+  at the locked commit.
+- The lock was written at private commit `b03ab9a` (twelve environments,
+  257 units): each of the twelve hashes equals the hash of the same
+  environment at the commit where it was validated in Docker, and the lock
+  digest is
+  `sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`.
+  The freeze moved from 2026-11-25 to 2026-11-27 with the lock, after round
+  3, the verifier hardening and the precision units (entry of 2026-11-27
+  below) and the owner's decision R25.
+
+### Revisit triggers
+
+- Any change to an environment's graded content, the grid file or the
+  pins: a 2.x release with its own lock.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md`, `plan-v6.json`, `FREEZE-v6.json`,
+`tasks/frontier-v5-grid/` (in the lock PR), `CLAUDE.md`.
+
+## 2026-11-27: Frontier v5 grid release 2.0.0 cells: five smaller-tier repos replaced, verifiers hardened, precision units added (amends R16)
+
+### Decision
+
+- **Repo moves (lead, 2026-11-25).** The five smaller-tier cells that a
+  calibration model had finished move to new repos: pkgconf to libjwt
+  (`c-smaller-libjwt`), OpenCC to reflect-cpp (`cpp-smaller-reflect-cpp`),
+  hono to node-oidc-provider (`ts-smaller-node-oidc-provider`, plain
+  JavaScript in the JavaScript and TypeScript row), mpmath to cyclopts
+  (`python-smaller-cyclopts`) and ruint to taffy (`rust-smaller-taffy`).
+  jsoup stays.
+- **Verifier hardening (lead, 2026-11-26) in all twelve environments.**
+  Graded code runs as an unprivileged user with a root-only judge; reports
+  are taken only after a zombie-aware reap; an environment failure in the
+  verifier writes `VERIFIER_INFRA_ERROR.txt` and voids the trial, and the
+  run engine stops the batch on that file; probes for planted and early
+  reports must score 0; a report forged from inside graded code's own test
+  process is a disclosed limit, narrowed by the tamper scan.
+- **Precision units (lead, 2026-11-27).** One heavy unit (one behaviour, 40
+  or more checks, one case per check) in each of node-oidc-provider,
+  django, taffy, curl and nushell. reflect-cpp gets none and is disclosed
+  as finished. After the measurement (owner's yes, "Yes, measure first"),
+  no more precision units are authored.
+- **Checks passed** over all graded checks is reported beside units as a
+  secondary measure (lead, 2026-11-26).
+- The release has 257 units, 96 floor and 161 anchor, the precision units
+  counted on the anchor side. R20 and R24 named 228, the count before
+  round 3.
+
+### Evidence
+
+- In the third anchor round (2026-11-25) none of the five finished
+  smaller-tier repos had a large recent feature with upstream tests to add
+  as an anchor. Each replacement has two feature anchors and is measured at
+  its pin with a script that reproduces scc's Code column: libjwt 17,971
+  lines, reflect-cpp 30,609 (37,805 with its generated headers),
+  node-oidc-provider 14,593, cyclopts 14,538, taffy 19,796.
+- The hardening followed libjwt's validation, which found a test verdict
+  that a clean exit could fake. The audit of all twelve verifiers found the
+  same class of hole in three more and graded code running as root in
+  nine; later audits found planted-file and reachable-reference routes.
+  All were closed and probed. Honest trees and the collected calibration
+  trees grade byte-equal on the hardened verifiers.
+- Units with more than 20 checks failed more often than small ones in the
+  calibrations, so heavy units were tried; Sol at max then scored 119 of
+  119 on the five precision-unit cells.
+- In the repeat runs checks passed separated GPT-6.1 Terra from the other
+  two models (permutation p = 0.018) where units did not (p = 0.15).
+
+### Revisit triggers
+
+- R19's trigger (a replacement repo within 5,000 lines of a threshold):
+  reflect-cpp is 30,609 lines under the rule but 37,805 with its generated
+  headers, and neither count is from scc itself. Measure it with scc at the
+  pin if the generated-header exclusion is questioned.
+- The entry clarifications of 2026-11-27 in binaryen, grpc-java and jsoup
+  were not calibrated; the launch sweeps show whether check 4 still passes
+  there.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 2, 3, 4, 5, 6, 8 and 10,
+`plan-v6.json`, the private environments at commit `b03ab9a`.
+
 ## 2026-11-25: Frontier v5 grid sweeps make three runs per model (R24)
 
 ### Decision
@@ -46,47 +202,6 @@ The owner chose three runs over one on 2026-11-25.
 - `docs/frontier-v5/PLAN-v6.md` sections 4, 5 and 10, and `plan-v6.json`
   (`run.effort`, `run.model_run_hours`, `scoring.headline`,
   `scoring.reliability`, `launch_effort`).
-
-## 2026-11-25: Frontier v5 PLAN-v6 is frozen and release 2.0.0 is locked as tasks/frontier-v5-grid (R23)
-
-### Decision
-
-PLAN-v6 is frozen by `docs/frontier-v5/FREEZE-v6.json` with
-`plan-v6.json`. Release 2.0.0 of VulcanBench Frontier v5 is locked in a new
-suite directory, `tasks/frontier-v5-grid/`: `suite.json` names the twelve
-environments as private tasks (private repo, one commit, language, tier,
-upstream repo, units) and pins Harbor 0.24.0, the 30 minute budget, the
-release grid file by sha256, the calibration references, the launch lineup,
-the arm64 host and the four sandbox base images; `grid.json` is the release
-grid file; `suite.lock.json` holds each environment's `harbor_task_hash`,
-version and determinism checklist, written by `harness.suite_lock` with
-the private checkout. A bench tag is cut from `main` after the lock merges.
-
-### Evidence
-
-- R8 keeps release 2 gold private with hashes in the public lock;
-  `harness.suite_lock` already hashes private Harbor tasks (release 1 locked
-  ferrycore this way) and resolves them as `<private root>/<suite
-  directory>/<task>`, and the private repo keeps the environments under
-  `tasks/frontier-v5-grid/`. Release 1's lock in `tasks/frontier-v5` stays
-  as it is.
-- The engine reads the grid file from `GATE_GRID_FILE`, so the release grid
-  file can be public (cell ids, languages, tiers, budget and batches) and
-  pinned by sha256, while the environments come from the private worktree
-  at the locked commit.
-- A dry run of the hash computation on the combined set gave twelve hashes,
-  each equal to the hash of the same environment at the commit where it was
-  validated in Docker.
-
-### Revisit triggers
-
-- Any change to an environment's graded content, the grid file or the
-  pins: a 2.x release with its own lock.
-
-### What this touched
-
-`docs/frontier-v5/PLAN-v6.md`, `plan-v6.json`, `FREEZE-v6.json`,
-`tasks/frontier-v5-grid/` (in the lock PR), `CLAUDE.md`.
 
 ## 2026-11-25: Frontier v5 grid runs in the release grid file's batches (R22, amends R13)
 

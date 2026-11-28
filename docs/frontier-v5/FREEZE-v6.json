@@ -1,8 +1,8 @@
 {
   "id": "frontier-v5-freeze-v6",
-  "date": "2026-11-25",
+  "date": "2026-11-27",
   "timezone": "America/Los_Angeles",
-  "scope": "Composition v6: Frontier v5 release 2.0.0 as a grid of twelve worklist environments (six languages by two repo sizes), each a floor of small items plus one or more anchors graded in units, a 30 minute budget, units as the score, the one_item_off guard charge, and admission checks 1 to 10 (PLAN-v6.md, plan-v6.json). A blueprint; the runnable release lock is tasks/frontier-v5-grid/suite.lock.json.",
+  "scope": "Composition v6: Frontier v5 release 2.0.0 as a grid of twelve worklist environments (six languages by two repo sizes), each a floor of small items plus one or more anchors graded in units (and a precision unit in five), a 30 minute budget, units as the score, the one_item_off guard charge, and admission checks 1 to 10 (PLAN-v6.md, plan-v6.json). A blueprint; the runnable release lock is tasks/frontier-v5-grid/suite.lock.json.",
   "confirmed_decisions": {
     "R10": "pivot to a grid of worklist environments",
     "R11": "six languages by two repo sizes",
@@ -17,7 +17,9 @@
     "R20": "units as the score; one_item_off guard charge; safety stops graded as they stand",
     "R21": "admission checks 1 to 10, with the ceiling rule at a release lock (no lock while more than three environments are at the ceiling)",
     "R22": "the release grid file's seven batches replace four environments at a time",
-    "R23": "freeze PLAN-v6; lock release 2.0.0 as tasks/frontier-v5-grid with private cells hashed"
+    "R23": "freeze PLAN-v6; lock release 2.0.0 as tasks/frontier-v5-grid with private cells hashed",
+    "R24": "three runs per model; headline is the mean of three, reliability the units done in all three",
+    "R25": "owner's override of check 4's lock guard: release 2.0.0 locked with seven environments at the ceiling (owner, 2026-11-27, \"Yes, lock and run Terra\"); revisit if GPT-6.1 Terra's launch sweep is also at the ceiling in most cells"
   },
   "previous_freeze": {
     "id": "frontier-v5-freeze-v5",
@@ -28,15 +30,15 @@
     }
   },
   "open_decisions_policy": "Resolved through dated docs/DECISIONS.md entries citing this freeze, never by editing frozen files. Composition, scoring or admission changes require a new plan with its own freeze; changes to an environment are a new release with its own lock.",
-  "known_outcomes_available": "Three pilot cells (2026-11-21 to 2026-11-23). First calibration of all twelve environments, 2026-11-24 (176 units, 36 runs at 30 minutes): GPT-6 Astra 166, GPT-6.1 Terra 160, GPT-6.2 Sol 163 corrected (150 as scored); nine environments finished by at least one model got added anchor work (52 units, 228 in all). Re-calibration of those nine, 2026-11-25 (182 units, 27 runs): GPT-6.2 Sol 179, finishing eight of the nine; GPT-6.1 Terra [[P2: Terra units of 182]]; GPT-6 Astra [[P2: Astra units of 182]].",
+  "known_outcomes_available": "Three pilot cells (2026-11-21 to 2026-11-23). First calibration of all twelve environments, 2026-11-24 (176 units, 36 runs at 30 minutes): GPT-6 Astra 166, GPT-6.1 Terra 160, GPT-6.2 Sol 163 corrected (150 as scored); nine environments finished by at least one model got added anchor work (52 units, 228 in all). Re-calibration of those nine, 2026-11-25 (182 units, 18 runs): GPT-6.2 Sol 179, finishing eight; GPT-6.1 Terra 179, finishing seven; GPT-6 Astra not run. Budget probe, 2026-11-25: GPT-6.2 Sol at 20 minutes 177 of 182, finishing seven; the budget stays 30. Round 3, 2026-11-26 (five smaller-tier cells moved to new repos, two larger cells with a further anchor; 161 units, 7 runs, GPT-6.2 Sol only): 157, finishing five of seven. Repeat runs, 2026-11-26 (binaryen, grpc-java, jsoup, vercel/ai; 72 units, 36 runs): GPT-6.2 Sol 56, 62, 60; GPT-6.1 Terra 58, 58, 58; GPT-6 Astra 63, 62, 62; Sol finished vercel/ai once. Verifier hardening in all twelve environments and entry clarifications in three (2026-11-26 to 2026-11-27); precision units in five, measured 2026-11-27 at private commit b03ab9a (119 units, 5 runs, GPT-6.2 Sol only): 119. Release 2.0.0 locked at b03ab9a (twelve environments, 257 units, lock digest sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b) with check 4 failed in seven environments by the owner's decision R25. Launch sweep results are not part of this freeze.",
   "files_sha256": {
-    "docs/frontier-v5/PLAN-v6.md": "[[P4: sha256 of PLAN-v6.md after P1 to P3 are filled]]",
-    "docs/frontier-v5/plan-v6.json": "[[P4: sha256 of plan-v6.json after P1 to P3 are filled]]"
+    "docs/frontier-v5/PLAN-v6.md": "49fe9c65b5bb818a4cdece80cdde00ffead07409121977483a700c71caef7007",
+    "docs/frontier-v5/plan-v6.json": "f7d6b153818e7e20a30def5ebf6f66d19e1fe57ebe8657aa36273bec159e6e79"
   },
   "related": {
     "release_lock": "tasks/frontier-v5-grid/suite.lock.json (release 2.0.0)",
     "grid_engine": "docs/frontier-v5/GRID-ENGINE.md",
     "rollout": "docs/frontier-v5/ROLLOUT.md",
-    "decisions_log": "docs/DECISIONS.md entries dated 2026-11-21 (R10 to R14) and 2026-11-23 to 2026-11-25 (R15 to R23)"
+    "decisions_log": "docs/DECISIONS.md entries dated 2026-11-21 (R10 to R14) and 2026-11-23 to 2026-11-27 (R15 to R25, and the 2026-11-27 entry on the release 2.0.0 cells)"
   }
 }

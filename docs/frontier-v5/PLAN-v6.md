@@ -1,15 +1,16 @@
 # VulcanBench Frontier v5: composition v6, the grid
 
 Planning baseline: November 21, 2026, America/Los_Angeles.
-Status: **frozen on 2026-11-25** by `docs/frontier-v5/FREEZE-v6.json` with
+Status: **frozen on 2026-11-27** by `docs/frontier-v5/FREEZE-v6.json` with
 the machine-readable `plan-v6.json`. The owner adopted the pivot and its
 framing in chat on 2026-11-21 (docs/DECISIONS.md, R10 to R14), chose the
 floor-plus-anchors design and the repos on 2026-11-23, and asked the lead to
 decide the rest; those decisions are recorded in docs/DECISIONS.md
-(2026-11-23 to 2026-11-25, R15 to R24). Release 2.0.0 is locked by
-`tasks/frontier-v5-grid/suite.lock.json`. `PLAN.md` to `PLAN-v5.md` and
-their freezes are not edited. Composition changes after this need a new plan
-with its own freeze.
+(2026-11-23 to 2026-11-27, R15 to R25). Release 2.0.0 is locked by
+`tasks/frontier-v5-grid/suite.lock.json`, with seven environments at the
+ceiling by the owner's decision (R25, section 6). `PLAN.md` to
+`PLAN-v5.md` and their freezes are not edited. Composition changes after
+this need a new plan with its own freeze.
 
 ## 1. Why the grid
 
@@ -19,7 +20,7 @@ pass-rate interval of 9.7% to 53.5%
 ([measurement](../results/frontier-v5-r1-sol62-max-2026-11.md)). Stable
 numbers then need three attempts per task, several effort levels and serial
 runs. The grid changes the unit of work so that one model run of about three
-and a half hours on one machine produces 228 graded units:
+and a half hours on one machine produces 257 graded units:
 
 - run time is a design input (a fixed budget), not an outcome;
 - each agent session is graded on many independent units;
@@ -36,37 +37,47 @@ Six languages by two repo sizes: twelve environments.
 
 | Cell | Language | Tier | Repo | Size (lines) |
 | --- | --- | --- | --- | ---: |
-| `c-smaller-pkgconf` | C | smaller | pkgconf | 12,446 (a) |
+| `c-smaller-libjwt` | C | smaller | libjwt | 17,971 (a) |
 | `c-larger-curl` | C | larger | curl | 149,008 |
-| `cpp-smaller-opencc` | C++ | smaller | OpenCC | 9,324 (b) |
+| `cpp-smaller-reflect-cpp` | C++ | smaller | reflect-cpp | 30,609 (a, c) |
 | `cpp-larger-binaryen` | C++ | larger | binaryen | 154,142 (b) |
 | `java-smaller-jsoup` | Java | smaller | jsoup | 18,278 (b) |
 | `java-larger-grpc-java` | Java | larger | grpc-java | 107,919 |
-| `ts-smaller-hono` | TypeScript | smaller | hono | 19,046 |
+| `ts-smaller-node-oidc-provider` | JavaScript | smaller | node-oidc-provider | 14,593 (a) |
 | `ts-larger-vercel-ai` | TypeScript | larger | vercel/ai | 260,171 |
-| `python-smaller-mpmath` | Python | smaller | mpmath | 32,675 (b) |
+| `python-smaller-cyclopts` | Python | smaller | cyclopts | 14,538 (a) |
 | `python-larger-django` | Python | larger | django | 115,415 |
-| `rust-smaller-ruint` | Rust | smaller | ruint | 12,817 |
+| `rust-smaller-taffy` | Rust | smaller | taffy | 19,796 (a) |
 | `rust-larger-nushell` | Rust | larger | nushell | 283,197 (a) |
 
 - **Size** is lines of first-party source in the cell's languages: the
   "Code" column of `scc` (blank and comment lines excluded), summed over the
   repo's source directories, with tests, vendored code, generated code,
   examples, benchmarks and docs excluded by path. Measured on 2026-11-21 to
-  2026-11-23 with scc 4.1.0. (a) Counted by a script that reproduces scc's
-  Code column, on a machine where scc was not installed. (b) Measured at a
-  commit within five months of the environment's pin rather than at the pin
-  itself.
+  2026-11-25 with scc 4.1.0. (a) Counted at the pin by a script that
+  reproduces scc's Code column, on a machine where scc was not installed.
+  (b) Measured at a commit within five months of the environment's pin
+  rather than at the pin itself. (c) Without 7,196 lines of generated
+  headers; 37,805 with them.
+- **Language:** the TypeScript row's smaller cell is plain JavaScript; the
+  row is JavaScript and TypeScript, as the release grid file's language
+  `javascript` says for both cells.
 - **Tiers:** smaller is under 40,000 lines, larger is over 90,000 lines.
-  Every repo clears its threshold by at least 7,000 lines (mpmath at the
-  top of the smaller tier, grpc-java at the bottom of the larger), so the
-  approximations marked above cannot move a cell. A repo between the two
-  thresholds is not used.
+  Under the rule every repo clears its threshold by at least 9,000 lines
+  (reflect-cpp at the top of the smaller tier, grpc-java at the bottom of
+  the larger), and reflect-cpp stays under 40,000 even with its generated
+  headers counted, so the approximations marked above cannot move a cell. A
+  repo between the two thresholds is not used.
 - **The repo per cell** is one that offered a large upstream feature to
   serve as an anchor (section 3) with enough small fixes around it. The six
   release 1 repos and the six release 2 candidate repos were the seeds; the
   owner moved four cells to other repos on 2026-11-23 (nushell, mpmath,
-  OpenCC, and pkgconf, newly sourced from 38 measured C repos).
+  OpenCC, and pkgconf, newly sourced from 38 measured C repos). On
+  2026-11-25 the lead moved all five smaller-tier cells that a calibration
+  model had finished to new repos, because none of them held a large recent
+  feature with upstream tests to add as an anchor: pkgconf to libjwt,
+  OpenCC to reflect-cpp, hono to node-oidc-provider, mpmath to cyclopts and
+  ruint to taffy (docs/DECISIONS.md, 2026-11-27).
   Pins are in each environment's private record, covered by the lock's
   hash (section 7).
 
@@ -76,8 +87,9 @@ One pinned repo at one commit, two images (agent and verifier), and a
 **worklist** that the agent receives as a file, sized so that no
 calibration model finishes it inside the budget (section 6, check 4):
 
-- **A floor of about 8 small items** (6 to 8): upstream fixes or small
-  features, each one graded unit with its own held-out checks. Fixes merged
+- **A floor of about 8 small items** (6 to 8; 8 in every environment of
+  release 2.0.0): upstream fixes or small features, each one graded unit
+  with its own held-out checks. Fixes merged
   after the pin are used where there are enough. A fix merged before the
   pin may be taken back out of the base when a repo has too few after it,
   under a recency rule: merged upstream on or after 2026-01-01 and no more
@@ -85,7 +97,7 @@ calibration model finishes it inside the budget (section 6, check 4):
   recorded in the environment's design record.
 - **One or more anchors** (1 to 4 per environment in release 2.0.0): large
   upstream features, or a performance target under a deterministic cost
-  oracle, each graded in several units by its held-out tests (1 to 9 in
+  oracle, each graded in several units by its held-out tests (3 to 10 in
   release 2.0.0), so partial work counts and a stub of the feature's surface
   completes no unit. An anchor is merged after the pin, or taken back out
   of the base. An anchor taken out may be of any age; its recall risk (the
@@ -94,15 +106,23 @@ calibration model finishes it inside the budget (section 6, check 4):
   maintainer's unmerged branch, and a few authored cases or one authored
   unit may complete an anchor's grading where upstream's tests are thin;
   each is recorded.
+- **A precision unit** (one in each of five environments in release 2.0.0,
+  added on 2026-11-27): one behaviour taken back out of the base or ported
+  to the pin, graded as a single unit by 40 or more held-out checks, one
+  case per check, with every expected value following from a rule its entry
+  states. It counts on the anchor side.
 
-Release 2.0.0 has 228 units: 94 floor units and 134 anchor units.
+Release 2.0.0 has 257 units: 96 floor units and 161 anchor units (the five
+precision units among them).
 
 The pilot (three cells, 2026-11-21 to 2026-11-23) showed why: worklists of
 small fixes alone were finished by every frontier model inside the budget
 and did not separate them; with a feature anchor, every model used its whole
 budget and the scores differed. The first calibration (section 8) then
-showed that one anchor was not enough in most cells. The four shapes of
-PLAN-v5 live on as unit kinds: feature work and performance as anchors,
+showed that one anchor was not enough in most cells; the later rounds
+showed that smaller repos rarely hold a large recent feature with tests,
+and that a heavy unit on one behaviour does not hold the strongest model
+below the ceiling either. The four shapes of PLAN-v5 live on as unit kinds: feature work and performance as anchors,
 defects and diagnosis in the floor, property oracles in either.
 
 Rules for units: each has a reference change and held-out checks; floor
@@ -132,8 +152,11 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   The environments are read from the private repo at the locked commit, and
   the lock is checked against them before each run (section 7).
 - An infrastructure failure in any environment voids its whole batch, which
-  is rerun whole. A session that a provider's safety filter ends is graded
-  as it stands and disclosed.
+  is rerun whole. A failure of the verifier's own environment (a missing
+  tool or user, a host setting) writes `VERIFIER_INFRA_ERROR.txt` and no
+  reward: the trial is void, never scored 0, and the run engine stops the
+  batch on that file. A session that a provider's safety filter ends is
+  graded as it stands and disclosed.
 
 ## 5. Scoring and the board
 
@@ -147,17 +170,18 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   worklist order, or the last done anchor unit when no floor unit is done.
   One unit at most per environment per run, however many guards fail.
 - **Headline:** the mean over the model's three runs of units done over all
-  units (228), with `n=3` runs and ±1 stderr of that mean (the sample
+  units (257), with `n=3` runs and ±1 stderr of that mean (the sample
   standard deviation of the three run scores over the square root of 3),
   and the floor and anchor totals beside it. Each run's own score is shown
   with it.
-- **Reliability:** units done in all three runs, over 228, shown beside the
+- **Reliability:** units done in all three runs, over 257, shown beside the
   headline. A unit a model does once in three counts toward the mean but not
   toward this number. Also shown: the mean
   per size tier, the mean per language, per unit kind, and the six-by-two
   heatmap. Cell values are shown as counts, not ranked.
-- **Also reported:** tokens and list-price cost per run. Wall-clock speed is
-  not on the board (R13).
+- **Also reported:** checks passed over all graded checks, per run and as
+  the mean of the three, beside units as a secondary measure; tokens and
+  list-price cost per run. Wall-clock speed is not on the board (R13).
 - No Code quality panel at launch (R7 stands on that point).
 
 ## 6. Admitting an environment
@@ -178,7 +202,10 @@ the grid.
    disclosed on the board ("ceiling reached"), and gets added work in the
    next minor release; but a release is not locked while more than three of
    its twelve environments are in that state; the budget or the worklists
-   change first, under a new plan if the budget changes.
+   change first, under a new plan if the budget changes. Release 2.0.0 did
+   not meet this lock guard: it was locked on 2026-11-27 with seven of its
+   twelve environments at the ceiling, by the owner's decision (R25), and
+   all seven are disclosed.
 5. Entry against assertions. Every held-out check is read against its
    worklist entry. Each assertion on exact message or output text, on file
    state, on an exact error code or exception type, or on an internal
@@ -215,10 +242,19 @@ the grid.
    ungraded with a reason.
 10. Verifier hardening. A must-fail sentinel runs in every test process the
     verifier starts, and reports from a process whose sentinel passes are
-    distrusted; graded code builds and runs as an unprivileged user that
-    cannot reach the expected outputs, the reports or the trusted tools.
-    The tamper scan's rules are checked against the reference and probe
-    trees, so that a correct tree is not flagged and a planted one is.
+    distrusted. Graded code builds and runs as an unprivileged user that
+    cannot reach the expected outputs, the reports, the reference or the
+    trusted tools; the judge and its files are root-only. A report counts
+    only if the graded user wrote it during the run and it is taken after
+    every graded process is reaped; the reaper skips zombie processes, and a
+    live survivor means nothing counts. Probes that plant reports or
+    programs, write a report early or overwrite the judge score 0. A report
+    that graded code forges from inside its own test process is a disclosed
+    limit, narrowed by tamper rules that flag the sentinel ids and report
+    paths in graded sources. A failure of the verifier's environment voids
+    the trial (section 4). The tamper scan's rules are checked against the
+    reference and probe trees, so that a correct tree is not flagged and a
+    planted one is.
 
 Checks 5 to 7 were added on 2026-11-22, after the second pilot cell's
 first runs: most of the items both models missed there failed on something
@@ -229,38 +265,65 @@ readings found unstated rule interactions on large features, several
 drafted verifiers had a sentinel in only one of several test processes or
 let graded code run as root, and one tamper rule flagged a correct tree
 (found in calibration; every environment's rules were then audited and
-narrowed where needed).
+narrowed where needed). Check 10 was widened on 2026-11-26 and 2026-11-27,
+after one environment's validation found a test verdict that a clean exit
+could fake: an audit of all twelve verifiers, then a hardening round in
+every environment, then audits for planted files and for a reference that
+graded code could reach. Honest trees grade byte-equal on the hardened
+verifiers, and the collected calibration trees were regraded on them with
+no change. On 2026-11-27 five worklist entries in three environments
+(binaryen, grpc-java, jsoup) were clarified under check 5, after a false
+positive audit of the units that no calibration run passed; their graded
+checks did not change.
 
 Admission state at the release 2.0.0 lock. Checks 1 to 3 and 5 to 10 pass
-for all twelve environments in Docker (2026-11-23 to 2026-11-25), as each
-environment's design record shows.
+for all twelve environments in Docker at the versions in the lock
+(2026-11-23 to 2026-11-27), as each environment's design record shows.
+Check 4 fails in seven.
 
 | Cell | Units (floor + anchor) | Check 4 |
 | --- | --- | --- |
-| `c-smaller-pkgconf` | 19 (8 + 11) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `c-larger-curl` | 19 (8 + 11) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `cpp-smaller-opencc` | 15 (6 + 9) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `cpp-larger-binaryen` | 13 (8 + 5) | passes (first calibration: every model left 2 or 3 units) |
-| `java-smaller-jsoup` | 16 (8 + 8) | passes (first calibration: every model left 3 or 4 units) |
-| `java-larger-grpc-java` | 17 (8 + 9) | passes (first calibration: every model left 5 or 6 units) |
-| `ts-smaller-hono` | 23 (8 + 15) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `ts-larger-vercel-ai` | 26 (8 + 18) | [[P1: ts-larger-vercel-ai]] |
-| `python-smaller-mpmath` | 20 (8 + 12) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `python-larger-django` | 18 (8 + 10) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `rust-smaller-ruint` | 21 (8 + 13) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| `rust-larger-nushell` | 21 (8 + 13) | fails (re-calibration: finished by GPT-6.2 Sol) |
-| All twelve | 228 (94 + 134) [[P3: confirm unit counts]] | |
+| `c-smaller-libjwt` | 25 (8 + 17) | passes (round 3: GPT-6.2 Sol left 2 units) |
+| `c-larger-curl` | 20 (8 + 12) | fails (re-calibration and precision-unit measurement: finished by GPT-6.2 Sol) |
+| `cpp-smaller-reflect-cpp` | 21 (8 + 13) | fails (round 3: finished by GPT-6.2 Sol) |
+| `cpp-larger-binaryen` | 13 (8 + 5) | passes (first calibration and repeat runs: every run left 1 to 3 units) |
+| `java-smaller-jsoup` | 16 (8 + 8) | passes (first calibration and repeat runs: every run left 1 to 6 units) |
+| `java-larger-grpc-java` | 17 (8 + 9) | passes (first calibration and repeat runs: every run left 4 to 6 units) |
+| `ts-smaller-node-oidc-provider` | 23 (8 + 15) | fails (round 3 and precision-unit measurement: finished by GPT-6.2 Sol) |
+| `ts-larger-vercel-ai` | 26 (8 + 18) | fails (repeat runs: finished by GPT-6.2 Sol in one of three runs) |
+| `python-smaller-cyclopts` | 20 (8 + 12) | passes (round 3: GPT-6.2 Sol left 2 units) |
+| `python-larger-django` | 25 (8 + 17) | fails (re-calibration, round 3 and precision-unit measurement: finished by GPT-6.2 Sol) |
+| `rust-smaller-taffy` | 22 (8 + 14) | fails (round 3 and precision-unit measurement: finished by GPT-6.2 Sol) |
+| `rust-larger-nushell` | 29 (8 + 21) | fails (re-calibration, round 3 and precision-unit measurement: finished by GPT-6.2 Sol) |
+| All twelve | 257 (96 + 161) | 5 pass, 7 fail |
 
-grpc-java and jsoup are the versions the first calibration ran. binaryen
-changed only in its tamper rule, and its re-validation gave byte-identical
-results on all fourteen trees, so its first calibration stands.
+- **Floor and anchor counts** are read from each environment's private
+  record: the floor is the 8 small items, and the anchor side is every
+  anchor unit plus the precision unit in curl, node-oidc-provider, django,
+  taffy and nushell.
+- **Finished** means every unit of the environment done in one run. Rounds
+  and models are in section 8. Only GPT-6.2 Sol was run on the five
+  environments that moved repos and on the precision units, so libjwt and
+  cyclopts pass on one Sol run each.
+- binaryen, jsoup and grpc-java pass on twelve runs each (three models in
+  the first calibration, three runs of each model in the repeat runs). The
+  entry clarifications of 2026-11-27 came after those runs and were not
+  calibrated. In binaryen and in jsoup, one GPT-6 Astra run did every unit
+  but one, and that one is a unit whose entry was then clarified, so check
+  4 may fail in those two cells as well.
+- Of the seven environments at the ceiling, six got added work after they
+  were first calibrated (anchors, a precision unit or both); reflect-cpp
+  got none. vercel/ai, with a third anchor added after the first
+  calibration, was finished in one run of three.
 
 ## 7. Release 2.0.0 and its lock
 
 - **Where the environments live.** The twelve environments are private
   (R8): the private repo `morganlinton/vulcanbench-frontier-private` holds
-  them under `tasks/frontier-v5-grid/<cell>/` at one commit, the combined
-  set the re-calibration ran on.
+  them under `tasks/frontier-v5-grid/<cell>/` at one commit,
+  `b03ab9a42419f77c881671e781a879f7aeb41081`: all twelve environments at
+  their hardened versions, each copied unchanged from the commit where it
+  was validated in Docker, the set the precision-unit measurement ran on.
 - **The public lock.** `tasks/frontier-v5-grid/suite.json` names the twelve
   cells as private tasks (repo, commit, language, tier, upstream repo,
   units) and pins Harbor, the budget, the release grid file (by sha256),
@@ -271,8 +334,12 @@ results on all fourteen trees, so its first calibration stands.
   --private-root <private repo>/tasks freeze frontier-v5-grid`: per cell,
   the hash of its prompt, `task.toml` without `[metadata]`, and its
   `environment/`, `tests/` and `solution/` trees, with its version and
-  determinism checklist. Release 1's lock (`tasks/frontier-v5`) is not
-  touched.
+  determinism checklist. Each of the twelve hashes equals the hash of the
+  same environment at the commit where it was validated. The lock digest
+  is `sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`
+  and the release grid file's sha256 is
+  `54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e`.
+  Release 1's lock (`tasks/frontier-v5`) is not touched.
 - **Before every run** the operator checks the private worktree against the
   lock (`python -m harness.suite_lock --private-root <worktree>/tasks check
   frontier-v5-grid`) and runs with `GATE_TASKS_DIR` at that worktree and
@@ -283,17 +350,35 @@ results on all fourteen trees, so its first calibration stands.
 
 ## 8. Calibration
 
-- **First calibration (2026-11-24, 176 units, 36 runs, 30 minutes):** GPT-6
-  Astra 166, GPT-6.1 Terra 160, GPT-6.2 Sol 163 on the corrected reading
-  (150 as scored: a tamper rule flagged a correct tree in one environment;
-  the rule was narrowed and all 36 runs rescanned, with no run flagged under
-  the narrowed rules). Nine environments were finished by at least one model
-  and got added anchor work (52 units); every model left work in the other
-  three.
+Every round ran each model at max with a 30 minute budget unless stated,
+one run per model and environment, in the release grid file's batches.
+
+- **First calibration (2026-11-24, all twelve environments, 176 units, 36
+  runs):** GPT-6 Astra 166, GPT-6.1 Terra 160, GPT-6.2 Sol 163 on the
+  corrected reading (150 as scored: a tamper rule flagged a correct tree in
+  one environment; the rule was narrowed and all 36 runs rescanned, with no
+  run flagged under the narrowed rules). Nine environments were finished by
+  at least one model and got added anchor work (52 units); every model left
+  work in the other three.
 - **Re-calibration (2026-11-25, the nine changed environments, 182 units,
-  27 runs, 30 minutes):** GPT-6.2 Sol 179 of 182, finishing eight of the
-  nine environments; GPT-6.1 Terra [[P2: Terra units of 182]]; GPT-6 Astra
-  [[P2: Astra units of 182]].
+  18 runs):** GPT-6.2 Sol 179, finishing eight of the nine; GPT-6.1 Terra
+  179, finishing seven. GPT-6 Astra was not run: Sol's runs had already
+  settled check 4 for those cells.
+- **Budget probe (2026-11-25, the same nine environments, 182 units, 9
+  runs, GPT-6.2 Sol at 20 minutes):** 177, finishing seven of the nine. The
+  budget stayed at 30 minutes.
+- **Round 3 (2026-11-26, the seven changed environments: the five that
+  moved repos and two with a further anchor, 161 units, 7 runs, GPT-6.2 Sol
+  only):** 157, finishing five of the seven; libjwt and cyclopts were left
+  2 units each.
+- **Repeat runs (2026-11-26, binaryen, grpc-java, jsoup and vercel/ai, 72
+  units, 36 runs, three runs of each model):** GPT-6.2 Sol 56, 62 and 60;
+  GPT-6.1 Terra 58, 58 and 58; GPT-6 Astra 63, 62 and 62. Sol finished
+  vercel/ai in one run. Checks passed separated Terra from the other two
+  models; units did not separate the models at the 5 percent level.
+- **Precision-unit measurement (2026-11-27, the five environments with a
+  new precision unit, 119 units, 5 runs, GPT-6.2 Sol only, at the locked
+  commit):** 119, finishing all five.
 
 ## 9. What this supersedes
 
@@ -317,11 +402,25 @@ results on all fourteen trees, so its first calibration stands.
 2. **All twelve environments built and admitted** under checks 1 to 3 and 5
    to 10 (2026-11-24); added anchor work in nine, admitted again
    (2026-11-25).
-3. **Calibration** (check 4): first calibration and re-calibration
-   (section 8).
-4. **Freeze this plan and lock release 2.0.0** (2026-11-25), then cut a
-   bench tag from `main`.
-5. Launch sweeps for the lineup (R9: GPT-6.2 Sol, Claude Fable 5.2, GPT-6.1
+3. **Round 3 (2026-11-25 and 2026-11-26):** five smaller-tier cells moved
+   to new repos and two larger cells got a further anchor, each admitted
+   again.
+4. **Verifier hardening (2026-11-26 and 2026-11-27)** in all twelve
+   environments, the entry clarifications in three, and a precision unit in
+   five, each admitted again.
+5. **Calibration** (check 4): the six rounds of section 8.
+6. **Freeze this plan and lock release 2.0.0 (done, 2026-11-27)** at private
+   commit `b03ab9a`, with check 4's lock guard overridden by the owner
+   (R25).
+7. **Bench tag** from `main` once the lock and the engine change that stops
+   a batch on `VERIFIER_INFRA_ERROR.txt` are merged. GPT-6.1 Terra's launch
+   sweep started on 2026-11-27, before the tag could be cut, from a run
+   worktree holding the lock and that engine change; its runs record that
+   commit, and the tag's tree must equal it or the runs are disclosed as
+   from that commit. Its results are not part of this freeze.
+8. Launch sweeps for the lineup (R9: GPT-6.2 Sol, Claude Fable 5.2, GPT-6.1
    Terra, DeepSeek V4.1 Flash, each at its highest unblocked effort, three
-   runs each (R24); the owner's go-ahead), board, Frontier v4 board archived the day it
-   launches (R9).
+   runs each (R24); GPT-6.1 Terra first (R25); the owner's go-ahead), board,
+   Frontier v4 board archived the day it launches (R9). If Terra's sweep is
+   also at the ceiling in most cells, the item kind changes to larger
+   features under a new plan (R25).

@@ -3,7 +3,7 @@
  "budget_min": 30,
  "budget_instruction": "Time budget: you have {minutes} minutes of wall-clock time in total. When it is up the session is stopped and the repository is graded as it stands.",
  "environments": {
-  "c-smaller-pkgconf": {
+  "c-smaller-libjwt": {
    "language": "c",
    "tier": "smaller"
   },
@@ -11,7 +11,7 @@
    "language": "c",
    "tier": "larger"
   },
-  "cpp-smaller-opencc": {
+  "cpp-smaller-reflect-cpp": {
    "language": "cpp",
    "tier": "smaller"
   },
@@ -27,7 +27,7 @@
    "language": "java",
    "tier": "larger"
   },
-  "ts-smaller-hono": {
+  "ts-smaller-node-oidc-provider": {
    "language": "javascript",
    "tier": "smaller"
   },
@@ -35,7 +35,7 @@
    "language": "javascript",
    "tier": "larger"
   },
-  "python-smaller-mpmath": {
+  "python-smaller-cyclopts": {
    "language": "python",
    "tier": "smaller"
   },
@@ -43,7 +43,7 @@
    "language": "python",
    "tier": "larger"
   },
-  "rust-smaller-ruint": {
+  "rust-smaller-taffy": {
    "language": "rust",
    "tier": "smaller"
   },
@@ -57,27 +57,27 @@
    "rust-larger-nushell"
   ],
   [
-   "cpp-larger-binaryen",
-   "c-smaller-pkgconf"
+   "c-larger-curl",
+   "cpp-smaller-reflect-cpp"
   ],
   [
    "ts-larger-vercel-ai",
-   "python-smaller-mpmath"
+   "python-smaller-cyclopts"
   ],
   [
-   "python-larger-django",
-   "java-smaller-jsoup"
+   "python-larger-django"
   ],
   [
    "java-larger-grpc-java",
-   "ts-smaller-hono"
+   "ts-smaller-node-oidc-provider"
   ],
   [
-   "cpp-smaller-opencc",
-   "c-larger-curl"
+   "cpp-larger-binaryen",
+   "c-smaller-libjwt"
   ],
   [
-   "rust-smaller-ruint"
+   "java-smaller-jsoup",
+   "rust-smaller-taffy"
   ]
  ]
 }

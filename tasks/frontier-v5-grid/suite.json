@@ -3,35 +3,35 @@
   "version": "2.0.0",
   "plan": "docs/frontier-v5/PLAN-v6.md (frozen by docs/frontier-v5/FREEZE-v6.json); release lock design in docs/DECISIONS.md 2026-11-25",
   "tasks": [],
-  "units_total": 228,
+  "units_total": 257,
   "private_tasks": {
-    "c-smaller-pkgconf": {
+    "c-smaller-libjwt": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "c",
       "tier": "smaller",
-      "upstream": "pkgconf/pkgconf",
-      "units": 19
+      "upstream": "benmcollins/libjwt",
+      "units": 25
     },
     "c-larger-curl": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "c",
       "tier": "larger",
       "upstream": "curl/curl",
-      "units": 19
+      "units": 20
     },
-    "cpp-smaller-opencc": {
+    "cpp-smaller-reflect-cpp": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "cpp",
       "tier": "smaller",
-      "upstream": "BYVoid/OpenCC",
-      "units": 15
+      "upstream": "getml/reflect-cpp",
+      "units": 21
     },
     "cpp-larger-binaryen": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "cpp",
       "tier": "larger",
       "upstream": "WebAssembly/binaryen",
@@ -39,7 +39,7 @@
     },
     "java-smaller-jsoup": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "java",
       "tier": "smaller",
       "upstream": "jhy/jsoup",
@@ -47,59 +47,59 @@
     },
     "java-larger-grpc-java": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "java",
       "tier": "larger",
       "upstream": "grpc/grpc-java",
       "units": 17
     },
-    "ts-smaller-hono": {
+    "ts-smaller-node-oidc-provider": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "javascript",
       "tier": "smaller",
-      "upstream": "honojs/hono",
+      "upstream": "panva/node-oidc-provider",
       "units": 23
     },
     "ts-larger-vercel-ai": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "javascript",
       "tier": "larger",
       "upstream": "vercel/ai",
       "units": 26
     },
-    "python-smaller-mpmath": {
+    "python-smaller-cyclopts": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "python",
       "tier": "smaller",
-      "upstream": "mpmath/mpmath",
+      "upstream": "BrianPugh/cyclopts",
       "units": 20
     },
     "python-larger-django": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "python",
       "tier": "larger",
       "upstream": "django/django",
-      "units": 18
+      "units": 25
     },
-    "rust-smaller-ruint": {
+    "rust-smaller-taffy": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "rust",
       "tier": "smaller",
-      "upstream": "alloy-rs/ruint",
-      "units": 21
+      "upstream": "DioxusLabs/taffy",
+      "units": 22
     },
     "rust-larger-nushell": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "b6e4d8cb741d1c52683e2bf58fc473db71a08479",
+      "commit": "",
       "language": "rust",
       "tier": "larger",
       "upstream": "nushell/nushell",
-      "units": 21
+      "units": 29
     }
   },
   "pins": {
@@ -107,12 +107,12 @@
     "runner": "scripts/frontier-v5/run_gate.sh --grid",
     "grid_file": {
       "path": "tasks/frontier-v5-grid/grid.json",
-      "sha256": "1ae338293422ffef88dd73a91ff1effc2c183cc3b8904f05896884e2a7012a63"
+      "sha256": "54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e"
     },
     "budget_min": 30,
     "effort": "each model's highest unblocked level (max); ultra is blocked",
     "runs_per_model": 3,
-    "host": "arm64 (the rust-smaller-ruint cost units are calibrated on arm64 only)",
+    "host": "arm64 (every cell was validated and calibrated on arm64)",
     "calibration_references": [
       {
         "name": "GPT-6.2 Sol",

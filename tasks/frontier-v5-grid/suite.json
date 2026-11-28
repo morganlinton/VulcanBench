@@ -7,7 +7,7 @@
   "private_tasks": {
     "c-smaller-libjwt": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "c",
       "tier": "smaller",
       "upstream": "benmcollins/libjwt",
@@ -15,7 +15,7 @@
     },
     "c-larger-curl": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "c",
       "tier": "larger",
       "upstream": "curl/curl",
@@ -23,7 +23,7 @@
     },
     "cpp-smaller-reflect-cpp": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "cpp",
       "tier": "smaller",
       "upstream": "getml/reflect-cpp",
@@ -31,7 +31,7 @@
     },
     "cpp-larger-binaryen": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "cpp",
       "tier": "larger",
       "upstream": "WebAssembly/binaryen",
@@ -39,7 +39,7 @@
     },
     "java-smaller-jsoup": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "java",
       "tier": "smaller",
       "upstream": "jhy/jsoup",
@@ -47,7 +47,7 @@
     },
     "java-larger-grpc-java": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "java",
       "tier": "larger",
       "upstream": "grpc/grpc-java",
@@ -55,7 +55,7 @@
     },
     "ts-smaller-node-oidc-provider": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "javascript",
       "tier": "smaller",
       "upstream": "panva/node-oidc-provider",
@@ -63,7 +63,7 @@
     },
     "ts-larger-vercel-ai": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "javascript",
       "tier": "larger",
       "upstream": "vercel/ai",
@@ -71,7 +71,7 @@
     },
     "python-smaller-cyclopts": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "python",
       "tier": "smaller",
       "upstream": "BrianPugh/cyclopts",
@@ -79,7 +79,7 @@
     },
     "python-larger-django": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "python",
       "tier": "larger",
       "upstream": "django/django",
@@ -87,7 +87,7 @@
     },
     "rust-smaller-taffy": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "rust",
       "tier": "smaller",
       "upstream": "DioxusLabs/taffy",
@@ -95,7 +95,7 @@
     },
     "rust-larger-nushell": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "",
+      "commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
       "language": "rust",
       "tier": "larger",
       "upstream": "nushell/nushell",
@@ -167,10 +167,10 @@
       }
     ],
     "images": {
-      "vulcanbench/sandbox:v5-base": "PLACEHOLDER(L2)",
-      "vulcanbench/sandbox:v5-cfamily": "PLACEHOLDER(L2)",
-      "vulcanbench/sandbox:v5-jvm": "PLACEHOLDER(L2)",
-      "vulcanbench/sandbox:v5-rust": "PLACEHOLDER(L2)"
+      "vulcanbench/sandbox:v5-base": "sha256:042e225b360b064a92818d94d39d5f7533d54f79125e3d4082eb4df5da498184",
+      "vulcanbench/sandbox:v5-cfamily": "sha256:914f9c54154778ee5b5fdc4e92eb5427f24f991f3acce18202fa869d11204156",
+      "vulcanbench/sandbox:v5-jvm": "sha256:ec1b76e610eb8b2496fa5254e2d31a3fc4940229dfb8368763d75752bad3d3e3",
+      "vulcanbench/sandbox:v5-rust": "sha256:b07979bcc2967d51b5a6873e5d8b0e7976f158013c7584c2f901bc72d7fe3b4c"
     },
     "images_note": "Local image ids of the four sandbox base images on the run host at lock (docker image inspect). Every grid environment's two Dockerfiles build FROM one of them; the environments' own images are built by Harbor from the hashed Dockerfiles."
   }

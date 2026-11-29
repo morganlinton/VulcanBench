@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Import Harbor jobs from run_gate.sh into Frontier v5 grid run records.
 
-usage: scripts/frontier-v5/import_harbor.py --out DIR [--bases DIR]
+usage: scripts/frontier-v5/import_harbor.py --out DIR [--bases DIR] [--run N]
                                             [--include-infra] <job-dir> [...]
 
 Every trial of every named Harbor job (``$GATE_OUT/jobs/<job>``, written by
@@ -19,12 +19,15 @@ environment, and becomes one run directory, ``<out>/<job>/<trial>/``, holding:
                       environment's base tree is given (``--bases``)
 
 The record carries: the job, trial, environment, reference, agent and CLI
-version, model and effort; the job's concurrency; agent minutes (Harbor's
+version, model and effort; the batch, the run index and the retry number
+(below); the job's concurrency; agent minutes (Harbor's
 agent-execution phase) and whether the session reached its wall-clock
 budget (``budget_sec``, from the environment's ``[agent] timeout_sec`` and
 Harbor's multiplier, and ``budget_reached``: Harbor's ``AgentTimeoutError``,
 PLAN-v6 section 4); tokens and the API-equivalent cost at list price; the items done, the
-item total, per-kind counts, the tamper flag and failed guards; the patch
+item total, per-kind counts, the held-out checks passed and graded
+(``checks_passed``, ``checks_total``: summed over the items, and 0 passed when
+the tamper scan flags the tree), the tamper flag and failed guards; the patch
 summary; the tool-call summary; and whether the run is scored.
 
 A run is **scored** when its verifier wrote a consistent ``items.json`` and
@@ -61,6 +64,17 @@ at the budget never writes that result event, so its usage is summed from
 the assistant messages in the stream instead (each message id once), and
 ``cost.basis`` says so. Harbor's own figure is kept beside it
 (``harness_reported_usd``).
+
+**Run index.** A model's launch is three whole runs (PLAN-v6 section 4,
+R24), and the board groups records by run, so each record carries ``run``
+(an integer, or null when unknown). ``--run N`` sets it for every job named
+on the command line; otherwise it is read from the job name, where
+``run_gate.sh`` launch jobs end ``-grid-b<batch>-launch-r<run>[-retry]-<commit>``
+(any ``-r<digits>`` part after ``-grid-b<batch>``). ``retry`` is 0 for a
+first attempt, 1 for a ``-retry`` job and N for ``-retry<N>``: a retry job
+reruns its batch whole and replaces the earlier attempt of the same batch
+and run on the board. A job name with no run part and no ``--run`` gives
+``run: null``, which the board refuses rather than guess.
 
 ``--bases DIR`` holds each environment's pristine artifact trees at
 ``DIR/<environment>/<artifact source path>``, copied once from the
@@ -538,8 +552,36 @@ def batch_of(job: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def run_of(job: str) -> tuple[int | None, int]:
+    """(run index, retry number) from a grid job name, ``...-grid-b<n>...-r<run>[-retry[N]]...``.
+
+    The run part must follow ``-grid-b<n>`` and be a whole dash-separated
+    part: ``-r2`` and ``-r2-retry`` count, ``-rerun`` does not. None when the
+    name has no run part.
+    """
+    m = re.search(r"-grid-b\d+(.*)$", job)
+    tail = m.group(1) if m else ""
+    r = re.search(r"-r(\d+)(?:-retry(\d*))?(?=-|$)", tail)
+    if not r:
+        return None, 0
+    retry = 0 if r.group(2) is None else int(r.group(2) or 1)
+    return int(r.group(1)), retry
+
+
+def checks_of(graded: grid_items.TrialItems) -> tuple[int, int]:
+    """(held-out checks passed, checks graded) over a trial's items; none pass if tampered."""
+    total = sum(int(it["checks_total"]) for it in graded.items.values())
+    if not graded.tamper_clean:
+        return 0, total
+    return sum(int(it["checks_passed"]) for it in graded.items.values()), total
+
+
 def import_trial(
-    trial: Path, job_cfg: dict[str, Any], out: Path, bases: Path | None
+    trial: Path,
+    job_cfg: dict[str, Any],
+    out: Path,
+    bases: Path | None,
+    run: int | None = None,
 ) -> dict[str, Any]:
     result = _load(trial / "result.json")
     cfg = _load(trial / "config.json")
@@ -551,6 +593,7 @@ def import_trial(
     task = task_from_trial(trial) or ""
     job = job_cfg.get("job_name") or trial.parent.name
     ref, effort = ref_and_effort(job, kwargs.get("reasoning_effort"))
+    named_run, retry = run_of(job)
     agent_dir = trial / "agent"
     exc = (result.get("exception_info") or {}).get("exception_type")
 
@@ -611,6 +654,7 @@ def import_trial(
             + "\n"
         )
     ok = graded is not None and graded.consistent and not problems
+    checks_passed, checks_total = checks_of(graded) if ok and graded else (None, None)
 
     record = {
         "schema": SCHEMA,
@@ -621,6 +665,8 @@ def import_trial(
         "task_checksum": result.get("task_checksum"),
         "ref": ref,
         "batch": batch_of(job),
+        "run": run if run is not None else named_run,
+        "retry": retry,
         "agent": agent,
         "agent_version": (result.get("agent_info") or {}).get("version") or kwargs.get("version"),
         "model": model,
@@ -643,6 +689,8 @@ def import_trial(
         "items_done": graded.items_done if ok and graded else None,
         "items_total": graded.items_total if ok and graded else None,
         "items_by_kind": graded.by_kind if ok and graded else None,
+        "checks_passed": checks_passed,
+        "checks_total": checks_total,
         "tamper_clean": graded.tamper_clean if graded else None,
         "guards_total": graded.guards_total if graded else None,
         "guards_failed": len(graded.guards_failed) if graded else None,
@@ -655,7 +703,9 @@ def import_trial(
     return record
 
 
-def import_job(job: Path, out: Path, bases: Path | None) -> list[dict[str, Any]]:
+def import_job(
+    job: Path, out: Path, bases: Path | None, run: int | None = None
+) -> list[dict[str, Any]]:
     cfg = _load(job / "config.json")
     records = []
     for d in sorted(job.glob("*__*")):
@@ -664,7 +714,7 @@ def import_job(job: Path, out: Path, bases: Path | None) -> list[dict[str, Any]]
         if not _load(d / "result.json").get("finished_at"):
             print(f"skip {job.name}/{d.name}: still running (no finished_at)", file=sys.stderr)
             continue
-        records.append(import_trial(d, cfg, out, bases))
+        records.append(import_trial(d, cfg, out, bases, run))
     return records
 
 
@@ -676,16 +726,24 @@ def main(argv: list[str] | None = None) -> int:
         "--bases", type=Path, default=None, help="pristine artifact trees per environment"
     )
     ap.add_argument("--include-infra", action="store_true", help="also import INFRA-* jobs")
+    ap.add_argument(
+        "--run",
+        type=int,
+        default=None,
+        help="run index for every job given (default: the job name's -r<N> part)",
+    )
     args = ap.parse_args(argv)
+    if args.run is not None and args.run < 1:
+        ap.error("--run must be 1 or more")
     records = []
     for job in args.jobs:
         if job.name.startswith("INFRA-") and not args.include_infra:
             print(f"skip {job.name} (set aside as INFRA)", file=sys.stderr)
             continue
-        records += import_job(job, args.out, args.bases)
+        records += import_job(job, args.out, args.bases, args.run)
     for r in records:
         print(
-            f"{r['job']}/{r['trial']}: scored={r['scored']} items={r['items_done']}/{r['items_total']}"
+            f"{r['job']}/{r['trial']}: run={r['run']} scored={r['scored']} items={r['items_done']}/{r['items_total']}"
             f" budget_reached={r['budget_reached']} minutes={r['agent_minutes']}"
             f" calls={r['tool_calls'].get('count')}"
             f"{' flags=' + ','.join(r['flags']) if r['flags'] else ''}"

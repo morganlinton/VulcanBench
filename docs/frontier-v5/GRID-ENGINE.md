@@ -144,10 +144,30 @@ guard is charged is the verifier's to apply (by clearing `done`); the
 engine reports the failed guards beside the count.
 
 The importer records each run's budget (`budget_sec`: the environment's
-`[agent] timeout_sec` times Harbor's multiplier), and the board gives one
-row per model, effort and budget, so calibration runs at different budgets
-sit side by side. Per row: items done over items with `n=` and
-±1 binomial stderr; the same per size tier, per language and per item kind;
-the six-by-two cells as counts; tokens and API-equivalent cost. No speed
-column (R13). Unscored runs are excluded, never zeros, and mark the row
-partial. Two scored runs of one model on one environment are refused.
+`[agent] timeout_sec` times Harbor's multiplier), its run index (`run`,
+from `--run N` or the job name's `-r<N>` part, as in
+`terra-max-grid-b3-launch-r2-b03ab9a`; null otherwise), its retry number
+(`retry`: 1 for a `-retry` job) and the held-out checks passed and graded.
+Import each run's jobs with the run in the name, or pass `--run N`:
+
+```bash
+scripts/frontier-v5/import_harbor.py --run 1 --out runs-grid ~/vulcanbench-gate/jobs/sol62-max-grid-b*-r1-*
+```
+
+The board gives one row per model, effort and budget, so calibration runs
+at different budgets sit side by side, and groups each row's records by run
+index. A retry job replaces the earlier attempt of its batch and run. A run
+counts only when it is whole, every grid environment scored; a partial run
+(an infrastructure void not yet rerun, or batches not yet run) is never
+reported and is listed under `pending` with the number of environments
+scored. Per row: `n_runs`, the mean over the whole runs of units done over
+all units with ±1 stderr of that mean (null at one run), each run's score,
+reliability (units done in every run, over the total), the same means per
+size tier, per language and per unit kind, the six-by-two cells as counts
+(mean and per run), checks passed over checks graded, and tokens and
+API-equivalent cost per run. A row with fewer than three whole runs is
+`provisional` (R27). No speed column (R13). Unscored records are excluded,
+never zeros. A record with no run index, two scored records of one row on
+one environment in one run, and runs of one row with different unit totals
+on an environment are refused. Floor and anchor totals are not shown: the
+verifier's `items.json` does not mark which units are which.

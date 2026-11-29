@@ -16,7 +16,8 @@ R24 still governs how runs are made: whole runs only, in the release grid
 file's batches and order. The board shows each model's run count, and the
 headline is the mean over the whole runs made so far. A model with fewer
 than three runs is labelled provisional, and its standard error is not
-shown at one run. Its entry is updated as each further whole run lands, and
+shown at one run. Its reliability is the units done in all of its whole
+runs so far (at one run, its units done), also marked provisional. Its entry is updated as each further whole run lands, and
 the label drops at three runs. No partial run is ever reported: a run is
 graded only whole, as in R24. Claude Fable 5.2 launches on the board at one
 whole run instead of waiting for three. The lead asked "Should the board

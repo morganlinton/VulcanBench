@@ -257,7 +257,7 @@
       "date": "2026-11-29",
       "owner": "Yes, launch at 1 run",
       "amends": "R24's reporting; R24 still governs how runs are made (whole runs only, same batches and order)",
-      "rule": "a model may appear on the launch board with fewer than three whole runs; the board shows each model's run count and the headline is the mean over the whole runs made so far; a model with fewer than three runs is labelled provisional and its standard error is not shown at one run; its entry is updated as each further whole run lands, and the label drops at three runs",
+      "rule": "a model may appear on the launch board with fewer than three whole runs; the board shows each model's run count and the headline is the mean over the whole runs made so far; a model with fewer than three runs is labelled provisional and its standard error is not shown at one run; its reliability is the units done in all of its whole runs so far (at one run, its units done), also marked provisional; its entry is updated as each further whole run lands, and the label drops at three runs",
       "partial_runs": "never reported; a run is graded only whole (R24)",
       "launch": "Claude Fable 5.2 at one whole run: it runs on a subscription whose weekly usage window holds about one whole run, so its three runs take about three weeks",
       "revisit": "if Fable's later runs cannot be made within four weekly windows of launch, the owner decides whether it stays on the board at fewer runs; any other model reported with fewer than three runs needs its own owner decision"

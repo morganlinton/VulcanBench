@@ -190,6 +190,8 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   The board shows each model's run count, and the headline is the mean over
   the whole runs made so far. A model with fewer than three runs is
   labelled provisional, and its standard error is not shown at one run. Its
+  reliability is the units done in all of its whole runs so far (at one run,
+  its units done), also marked provisional. Its
   entry is updated as each further whole run lands, and the label drops at
   three runs. No partial run is ever reported. Claude Fable 5.2 launches at
   one run: it runs on a subscription whose weekly usage window holds about

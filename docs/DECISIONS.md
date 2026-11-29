@@ -7,6 +7,64 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-28: Frontier v5 release 2.0.1 replaces 2.0.0 for the launch (R26, amends R25)
+
+### Decision
+
+Release 2.0.1 is locked at private commit `a1207bc` and the launch is
+reported on it. It is release 2.0.0 with one environment changed:
+`rust-smaller-taffy` moves to version 0.2.1, a verifier-only fix to a
+tamper rule that flagged an honest line. Units, items, references, check
+lists, prompts and agent-side images are unchanged, and the other eleven
+environment hashes are unchanged. Launch runs made on 2.0.0 are reported on
+2.0.1 by regrading their saved trees on the 2.0.1 verifier; no model is
+rerun. The as-scored 2.0.0 results and the 2.0.0 lock (lock digest
+`sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`)
+stay as history. R21's guard: 2.0.1 has the same seven environments at the
+ceiling as 2.0.0, and this decision of the owner covers its lock. The lead
+reported the false positive and the validated fix and asked "Lock release
+2.0.1 (2.0.0 with only the taffy tamper fix)?"; the owner answered in chat
+on 2026-11-28: "Yes, lock 2.0.1".
+
+### Evidence
+
+- In a launch run on 2.0.0 (GPT-6.2 Sol, run 1), a tamper rule in
+  `rust-smaller-taffy` flagged an honest, complete tree, and the scan scored
+  that environment 0. The rule was narrowed in the environment's version
+  0.2.1; nothing else in the environment changed.
+- 0.2.1 was validated in Docker: base scores 0, the full reference scores
+  every unit in three repeats, byte-identical to 0.2.0, and every verifier
+  probe still scores 0.
+- The 2.0.1 lock was written at private commit
+  `a1207bc46715cddfebce5eba1eef60e8b13b8add`: 257 units in twelve
+  environments, each hash equal to the hash of the same environment at the
+  commit where it was validated, eleven of them equal to their 2.0.0
+  hashes. The lock digest is
+  `sha256:9fd341569dad118b398b70126bf230051818df2a9a76a00b7f0b9101fd8026f0`;
+  the release grid file's sha256 is unchanged. The lock file's `frozen_at`
+  is 2026-11-29 (UTC).
+- Check 4 is unchanged: 5 environments pass and 7 fail, as in 2.0.0.
+- Regrading the saved 2.0.0 launch trees (GPT-6.1 Terra runs 1 to 3,
+  GPT-6.2 Sol runs 1 and 2) on the 2.0.1 verifier changes the result of one
+  trial only.
+
+### Revisit triggers
+
+- R25's trigger stands: if GPT-6.1 Terra's launch sweep is also at the
+  ceiling in most cells, the item kind changes to larger features under a
+  new plan with its own freeze.
+- Any further change to an environment's graded content, the grid file or
+  the pins: a new 2.x release with its own lock, and a new owner decision
+  under R21's guard while more than three environments are at the ceiling.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` (header, sections 3, 6, 7, 8, 9 and 10),
+`plan-v6.json` (`release`, `lock`, `previous_lock`, `launch_reporting`,
+`check_4_override`), `FREEZE-v6.json` (the freeze moves to 2026-11-28 with
+the lock, as R23's freeze moved with the 2.0.0 lock), `CLAUDE.md`,
+`tasks/frontier-v5-grid/` (in the lock PR).
+
 ## 2026-11-27: Frontier v5 release 2.0.0 is locked with seven environments at the ceiling (R25, amends R21)
 
 ### Decision

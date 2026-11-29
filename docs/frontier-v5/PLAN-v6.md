@@ -1,14 +1,16 @@
 # VulcanBench Frontier v5: composition v6, the grid
 
 Planning baseline: November 21, 2026, America/Los_Angeles.
-Status: **frozen on 2026-11-27** by `docs/frontier-v5/FREEZE-v6.json` with
+Status: **frozen on 2026-11-28** by `docs/frontier-v5/FREEZE-v6.json` with
 the machine-readable `plan-v6.json`. The owner adopted the pivot and its
 framing in chat on 2026-11-21 (docs/DECISIONS.md, R10 to R14), chose the
 floor-plus-anchors design and the repos on 2026-11-23, and asked the lead to
 decide the rest; those decisions are recorded in docs/DECISIONS.md
-(2026-11-23 to 2026-11-27, R15 to R25). Release 2.0.0 is locked by
+(2026-11-23 to 2026-11-28, R15 to R26). Release 2.0.1 is locked by
 `tasks/frontier-v5-grid/suite.lock.json`, with seven environments at the
-ceiling by the owner's decision (R25, section 6). `PLAN.md` to
+ceiling by the owner's decisions (R25 and R26, section 6); it replaced
+release 2.0.0 for the launch with a verifier-only fix in one environment
+(R26, section 7). `PLAN.md` to
 `PLAN-v5.md` and their freezes are not edited. Composition changes after
 this need a new plan with its own freeze.
 
@@ -88,17 +90,17 @@ One pinned repo at one commit, two images (agent and verifier), and a
 calibration model finishes it inside the budget (section 6, check 4):
 
 - **A floor of about 8 small items** (6 to 8; 8 in every environment of
-  release 2.0.0): upstream fixes or small features, each one graded unit
+  release 2.0.1): upstream fixes or small features, each one graded unit
   with its own held-out checks. Fixes merged
   after the pin are used where there are enough. A fix merged before the
   pin may be taken back out of the base when a repo has too few after it,
   under a recency rule: merged upstream on or after 2026-01-01 and no more
   than 12 months before the pin. Every reversal and hand resolution is
   recorded in the environment's design record.
-- **One or more anchors** (1 to 4 per environment in release 2.0.0): large
+- **One or more anchors** (1 to 4 per environment in release 2.0.1): large
   upstream features, or a performance target under a deterministic cost
   oracle, each graded in several units by its held-out tests (3 to 10 in
-  release 2.0.0), so partial work counts and a stub of the feature's surface
+  release 2.0.1), so partial work counts and a stub of the feature's surface
   completes no unit. An anchor is merged after the pin, or taken back out
   of the base. An anchor taken out may be of any age; its recall risk (the
   feature is public and may be in training data) is recorded in the design
@@ -106,14 +108,14 @@ calibration model finishes it inside the budget (section 6, check 4):
   maintainer's unmerged branch, and a few authored cases or one authored
   unit may complete an anchor's grading where upstream's tests are thin;
   each is recorded.
-- **A precision unit** (one in each of five environments in release 2.0.0,
+- **A precision unit** (one in each of five environments in release 2.0.1,
   added on 2026-11-27): one behaviour taken back out of the base or ported
   to the pin, graded as a single unit by 40 or more held-out checks, one
   case per check, with every expected value following from a rule its entry
   states. It counts on the anchor side.
 
-Release 2.0.0 has 257 units: 96 floor units and 161 anchor units (the five
-precision units among them).
+Release 2.0.1 has 257 units: 96 floor units and 161 anchor units (the five
+precision units among them), the same units as release 2.0.0.
 
 The pilot (three cells, 2026-11-21 to 2026-11-23) showed why: worklists of
 small fixes alone were finished by every frontier model inside the budget
@@ -205,7 +207,9 @@ the grid.
    change first, under a new plan if the budget changes. Release 2.0.0 did
    not meet this lock guard: it was locked on 2026-11-27 with seven of its
    twelve environments at the ceiling, by the owner's decision (R25), and
-   all seven are disclosed.
+   all seven are disclosed. Release 2.0.1, which replaced it for the launch
+   on 2026-11-28 with a verifier-only fix in one environment, has the same
+   seven at the ceiling; the owner's decision R26 covers its lock.
 5. Entry against assertions. Every held-out check is read against its
    worklist entry. Each assertion on exact message or output text, on file
    state, on an exact error code or exception type, or on an internal
@@ -274,12 +278,17 @@ verifiers, and the collected calibration trees were regraded on them with
 no change. On 2026-11-27 five worklist entries in three environments
 (binaryen, grpc-java, jsoup) were clarified under check 5, after a false
 positive audit of the units that no calibration run passed; their graded
-checks did not change.
+checks did not change. On 2026-11-28 a tamper rule in one environment
+(`rust-smaller-taffy`) flagged an honest, complete tree in a launch run on
+release 2.0.0. The rule was narrowed in that environment's version 0.2.1,
+which was admitted again in Docker (base 0, the full reference scoring every
+unit in three repeats, byte-identical to 0.2.0, every probe still 0) and
+released as 2.0.1 (section 7, R26).
 
-Admission state at the release 2.0.0 lock. Checks 1 to 3 and 5 to 10 pass
+Admission state at the release 2.0.1 lock. Checks 1 to 3 and 5 to 10 pass
 for all twelve environments in Docker at the versions in the lock
-(2026-11-23 to 2026-11-27), as each environment's design record shows.
-Check 4 fails in seven.
+(2026-11-23 to 2026-11-28), as each environment's design record shows.
+Check 4 fails in seven, as at the release 2.0.0 lock.
 
 | Cell | Units (floor + anchor) | Check 4 |
 | --- | --- | --- |
@@ -315,15 +324,25 @@ Check 4 fails in seven.
   were first calibrated (anchors, a precision unit or both); reflect-cpp
   got none. vercel/ai, with a third anchor added after the first
   calibration, was finished in one run of three.
+- `rust-smaller-taffy` is at version 0.2.1 in release 2.0.1 (0.2.0 in
+  2.0.0). The change is in its verifier only, so its units and its check 4
+  state are those of 0.2.0.
 
-## 7. Release 2.0.0 and its lock
+## 7. Release 2.0.1 and its lock
 
 - **Where the environments live.** The twelve environments are private
   (R8): the private repo `morganlinton/vulcanbench-frontier-private` holds
   them under `tasks/frontier-v5-grid/<cell>/` at one commit,
-  `b03ab9a42419f77c881671e781a879f7aeb41081`: all twelve environments at
+  `a1207bc46715cddfebce5eba1eef60e8b13b8add`: all twelve environments at
   their hardened versions, each copied unchanged from the commit where it
-  was validated in Docker, the set the precision-unit measurement ran on.
+  was validated in Docker. Eleven are the environments of release 2.0.0,
+  the set the precision-unit measurement ran on; `rust-smaller-taffy` is at
+  0.2.1.
+- **What 2.0.1 changed.** Release 2.0.1 is release 2.0.0 with one
+  environment changed: `rust-smaller-taffy` 0.2.1, a verifier-only fix to a
+  tamper rule that flagged an honest line in a launch run (section 6). Its
+  units, items, references, check lists, prompts and agent-side images are
+  unchanged, and the other eleven environment hashes are unchanged (R26).
 - **The public lock.** `tasks/frontier-v5-grid/suite.json` names the twelve
   cells as private tasks (repo, commit, language, tier, upstream repo,
   units) and pins Harbor, the budget, the release grid file (by sha256),
@@ -335,11 +354,22 @@ Check 4 fails in seven.
   the hash of its prompt, `task.toml` without `[metadata]`, and its
   `environment/`, `tests/` and `solution/` trees, with its version and
   determinism checklist. Each of the twelve hashes equals the hash of the
-  same environment at the commit where it was validated. The lock digest
-  is `sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`
+  same environment at the commit where it was validated. Release 2.0.1 was
+  locked on 2026-11-28 (the lock file's `frozen_at` is 2026-11-29, UTC).
+  The lock digest is
+  `sha256:9fd341569dad118b398b70126bf230051818df2a9a76a00b7f0b9101fd8026f0`
   and the release grid file's sha256 is
-  `54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e`.
-  Release 1's lock (`tasks/frontier-v5`) is not touched.
+  `54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e`,
+  unchanged from 2.0.0. Release 1's lock (`tasks/frontier-v5`) is not
+  touched.
+- **Release 2.0.0, the earlier lock.** Release 2.0.0 was locked on
+  2026-11-27 at private commit `b03ab9a42419f77c881671e781a879f7aeb41081`
+  with lock digest
+  `sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`
+  (R23, R25). Its lock stays as history.
+- **Launch runs made on 2.0.0** are reported on 2.0.1 by regrading their
+  saved trees on the 2.0.1 verifier; no model is rerun. Their as-scored
+  2.0.0 results stay as history (R26).
 - **Before every run** the operator checks the private worktree against the
   lock (`python -m harness.suite_lock --private-root <worktree>/tasks check
   frontier-v5-grid`) and runs with `GATE_TASKS_DIR` at that worktree and
@@ -377,8 +407,8 @@ one run per model and environment, in the release grid file's batches.
   vercel/ai in one run. Checks passed separated Terra from the other two
   models; units did not separate the models at the 5 percent level.
 - **Precision-unit measurement (2026-11-27, the five environments with a
-  new precision unit, 119 units, 5 runs, GPT-6.2 Sol only, at the locked
-  commit):** 119, finishing all five.
+  new precision unit, 119 units, 5 runs, GPT-6.2 Sol only, at private
+  commit `b03ab9a`, the release 2.0.0 lock):** 119, finishing all five.
 
 ## 9. What this supersedes
 
@@ -392,6 +422,9 @@ one run per model and environment, in the release grid file's batches.
   replaced by the release grid file's batches (section 4, R22).
 - The progress score rule (option C) applies to the release 1 measurement
   only.
+- Release 2.0.0 (section 7): replaced by release 2.0.1 for the launch
+  (R26). Its lock and the as-scored results of launch runs made on it stay
+  as history; those runs are reported on 2.0.1 by regrading.
 
 ## 10. Order of work
 
@@ -411,13 +444,18 @@ one run per model and environment, in the release grid file's batches.
 5. **Calibration** (check 4): the six rounds of section 8.
 6. **Freeze this plan and lock release 2.0.0 (done, 2026-11-27)** at private
    commit `b03ab9a`, with check 4's lock guard overridden by the owner
-   (R25).
-7. **Bench tag** from `main` once the lock and the engine change that stops
-   a batch on `VERIFIER_INFRA_ERROR.txt` are merged. GPT-6.1 Terra's launch
-   sweep started on 2026-11-27, before the tag could be cut, from a run
-   worktree holding the lock and that engine change; its runs record that
-   commit, and the tag's tree must equal it or the runs are disclosed as
-   from that commit. Its results are not part of this freeze.
+   (R25); **lock release 2.0.1 in its place (done, 2026-11-28)** at private
+   commit `a1207bc`, with the verifier-only fix in `rust-smaller-taffy`
+   and the same seven environments at the ceiling (R26).
+7. **Bench tag** from `main` once the 2.0.1 lock and the engine change that
+   stops a batch on `VERIFIER_INFRA_ERROR.txt` are merged. GPT-6.1 Terra's
+   launch sweep started on 2026-11-27, before the tag could be cut, from a
+   run worktree holding the 2.0.0 lock and that engine change. Later launch
+   runs are made from a run worktree holding the 2.0.1 lock and the same
+   engine change. Runs record their commit, and the tag's tree must equal
+   it or the runs are disclosed as from that commit. Runs made on 2.0.0 are
+   reported on 2.0.1 by regrading their saved trees on the 2.0.1 verifier,
+   with no model rerun (R26). Launch results are not part of this freeze.
 8. Launch sweeps for the lineup (R9: GPT-6.2 Sol, Claude Fable 5.2, GPT-6.1
    Terra, DeepSeek V4.1 Flash, each at its highest unblocked effort, three
    runs each (R24); GPT-6.1 Terra first (R25); the owner's go-ahead), board,

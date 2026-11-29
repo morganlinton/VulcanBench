@@ -237,7 +237,7 @@
     "budget_min": 30,
     "budget_scope": "every environment, both tiers, every model",
     "budget_told": "release grid file budget_instruction",
-    "effort": "each model's highest unblocked level; three runs per model (R24), made in sequence, each a whole pass over the twelve environments",
+    "effort": "each model's highest unblocked level; three runs per model (R24), made in sequence, each a whole pass over the twelve environments; a model may appear on the board before all three are made, labelled provisional (R27, scoring.fewer_runs)",
     "batches": "the release grid file's seven fixed batches of one or two environments, same for every model",
     "model_run_hours": "about 3 to 3.5 per run on one machine, about 10 for three runs",
     "runner": "harbor 0.24.0 via scripts/frontier-v5/run_gate.sh --grid, from a bench tag cut after the lock",
@@ -252,6 +252,16 @@
     "guard_charge": "when any guard fails, any case outside the graded lists fails, or fewer cases run than the environment's minimum: one done unit off the environment's count, the last done floor unit in worklist order, else the last done anchor unit; at most one per environment per run",
     "headline": "mean over three runs of units done / units total, n=3 runs and ±1 stderr of the mean (sample sd / sqrt(3)), each run's score and the floor and anchor totals beside it",
     "reliability": "units done in all three runs / units total, beside the headline",
+    "fewer_runs": {
+      "decision": "R27",
+      "date": "2026-11-29",
+      "owner": "Yes, launch at 1 run",
+      "amends": "R24's reporting; R24 still governs how runs are made (whole runs only, same batches and order)",
+      "rule": "a model may appear on the launch board with fewer than three whole runs; the board shows each model's run count and the headline is the mean over the whole runs made so far; a model with fewer than three runs is labelled provisional and its standard error is not shown at one run; its entry is updated as each further whole run lands, and the label drops at three runs",
+      "partial_runs": "never reported; a run is graded only whole (R24)",
+      "launch": "Claude Fable 5.2 at one whole run: it runs on a subscription whose weekly usage window holds about one whole run, so its three runs take about three weeks",
+      "revisit": "if Fable's later runs cannot be made within four weekly windows of launch, the owner decides whether it stays on the board at fewer runs; any other model reported with fewer than three runs needs its own owner decision"
+    },
     "breakdowns": [
       "size tier",
       "language",
@@ -402,7 +412,7 @@
     "GPT-6.1 Terra",
     "DeepSeek V4.1 Flash"
   ],
-  "launch_effort": "each model's highest unblocked level, three runs each",
+  "launch_effort": "each model's highest unblocked level, three runs each; Claude Fable 5.2 launches on the board at one run, provisional (R27)",
   "check_4_override": {
     "decision": "R25",
     "date": "2026-11-27",

@@ -6,11 +6,12 @@ the machine-readable `plan-v6.json`. The owner adopted the pivot and its
 framing in chat on 2026-11-21 (docs/DECISIONS.md, R10 to R14), chose the
 floor-plus-anchors design and the repos on 2026-11-23, and asked the lead to
 decide the rest; those decisions are recorded in docs/DECISIONS.md
-(2026-11-23 to 2026-11-28, R15 to R26). Release 2.0.1 is locked by
+(2026-11-23 to 2026-11-29, R15 to R27). Release 2.0.1 is locked by
 `tasks/frontier-v5-grid/suite.lock.json`, with seven environments at the
 ceiling by the owner's decisions (R25 and R26, section 6); it replaced
 release 2.0.0 for the launch with a verifier-only fix in one environment
-(R26, section 7). `PLAN.md` to
+(R26, section 7). A model may appear on the launch board with fewer than
+three whole runs, labelled provisional (R27, sections 4 and 5). `PLAN.md` to
 `PLAN-v5.md` and their freezes are not edited. Composition changes after
 this need a new plan with its own freeze.
 
@@ -148,6 +149,9 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   every run, so contention is equal across models. A run takes about 3 to
   3.5 hours on one machine, so a model's three runs take about 10 hours.
   The three runs are made in sequence, and a run is graded only whole.
+  A model may appear on the board before its three runs are made, with its
+  run count shown and labelled provisional until the third lands; no
+  partial run is reported (R27, section 5).
 - Runs go through Harbor 0.24.0 with `scripts/frontier-v5/run_gate.sh
   --grid` (R6 stands), from a bench tag cut after the release lock, on an
   arm64 host (one environment's cost units are calibrated on arm64 only).
@@ -181,6 +185,18 @@ fix, and nothing in the tree gives a check away (section 6, checks 5 to 7).
   toward this number. Also shown: the mean
   per size tier, the mean per language, per unit kind, and the six-by-two
   heatmap. Cell values are shown as counts, not ranked.
+- **Fewer than three runs (R27).** A model may appear on the board with
+  fewer than three whole runs; the runs themselves are made as above (R24).
+  The board shows each model's run count, and the headline is the mean over
+  the whole runs made so far. A model with fewer than three runs is
+  labelled provisional, and its standard error is not shown at one run. Its
+  entry is updated as each further whole run lands, and the label drops at
+  three runs. No partial run is ever reported. Claude Fable 5.2 launches at
+  one run: it runs on a subscription whose weekly usage window holds about
+  one whole run, so its three runs take about three weeks. If its later
+  runs cannot be made within four weekly windows of launch, the owner
+  decides whether it stays on the board at fewer runs; any other model
+  reported with fewer than three runs needs its own owner decision.
 - **Also reported:** checks passed over all graded checks, per run and as
   the mean of the three, beside units as a secondary measure; tokens and
   list-price cost per run. Wall-clock speed is not on the board (R13).
@@ -458,7 +474,8 @@ one run per model and environment, in the release grid file's batches.
    with no model rerun (R26). Launch results are not part of this freeze.
 8. Launch sweeps for the lineup (R9: GPT-6.2 Sol, Claude Fable 5.2, GPT-6.1
    Terra, DeepSeek V4.1 Flash, each at its highest unblocked effort, three
-   runs each (R24); GPT-6.1 Terra first (R25); the owner's go-ahead), board,
-   Frontier v4 board archived the day it launches (R9). If Terra's sweep is
+   runs each (R24); GPT-6.1 Terra first (R25); the owner's go-ahead), board
+   (Claude Fable 5.2 on it at one run, provisional, updated as its runs 2
+   and 3 land in later weekly usage windows: R27), Frontier v4 board archived the day it launches (R9). If Terra's sweep is
    also at the ceiling in most cells, the item kind changes to larger
    features under a new plan (R25).

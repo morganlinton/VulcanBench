@@ -7,6 +7,52 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-29: Frontier v5 board launches with Claude Fable 5.2 at one run (R27, amends R24's reporting)
+
+### Decision
+
+A model may appear on the launch board with fewer than three whole runs.
+R24 still governs how runs are made: whole runs only, in the release grid
+file's batches and order. The board shows each model's run count, and the
+headline is the mean over the whole runs made so far. A model with fewer
+than three runs is labelled provisional, and its standard error is not
+shown at one run. Its entry is updated as each further whole run lands, and
+the label drops at three runs. No partial run is ever reported: a run is
+graded only whole, as in R24. Claude Fable 5.2 launches on the board at one
+whole run instead of waiting for three. The lead asked "Should the board
+launch with Fable at 1 of 3 runs and update as more land?"; the owner
+answered in chat on 2026-11-29: "Yes, launch at 1 run".
+
+### Evidence
+
+- Claude Fable 5.2 runs on the owner's Claude Ultra subscription only: no
+  API and no usage credits. Overage is disabled at the organization level,
+  so nothing is billed. Fable's launch sweep started on 2026-11-29 on
+  release 2.0.1.
+- Eight of the twelve environments of run 1 took the account's weekly usage
+  windows from 41% to 76% (`seven_day`) and from 0% to 70%
+  (`seven_day_overage_included`). Past 75% the account reports
+  `allowed_warning`, and the run engine's usage check refuses to start a
+  batch. Both windows reset on 2026-12-01 at 23:00 PST.
+- About one whole Fable run fits in one weekly window, so three runs take
+  about three weeks. Run 1 finishes after the reset (around 2026-12-02);
+  runs 2 and 3 follow in later weekly windows.
+
+### Revisit triggers
+
+- If Fable's later runs cannot be made within four weekly windows of
+  launch, the owner decides whether it stays on the board at fewer than
+  three runs.
+- Any other model reported with fewer than three runs needs its own owner
+  decision.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` (header, sections 4, 5 and 10),
+`plan-v6.json` (`run.effort`, `scoring.fewer_runs`, `launch_effort`),
+`FREEZE-v6.json` (R27 and the file hashes; the freeze date stays
+2026-11-28, the date of the 2.0.1 lock).
+
 ## 2026-11-28: Frontier v5 release 2.0.1 replaces 2.0.0 for the launch (R26, amends R25)
 
 ### Decision

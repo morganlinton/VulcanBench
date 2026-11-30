@@ -599,6 +599,44 @@ def test_ref_effort_and_batch_of() -> None:
     assert ih.batch_of("terra-max-grid-b3-rerun") == 3 and ih.batch_of("odd") is None
 
 
+def test_run_of_reads_the_launch_job_name() -> None:
+    assert ih.run_of("terra-max-grid-b3-launch-r2-b03ab9a") == (2, 0)
+    assert ih.run_of("terra-max-grid-b3-launch-r2-retry-b03ab9a") == (2, 1)
+    assert ih.run_of("terra-max-grid-b3-launch-r12-retry3-b03ab9a") == (12, 3)
+    assert ih.run_of("sol62-max-grid-b1-r1") == (1, 0)
+    assert ih.run_of(JOB) == (None, 0) and ih.run_of("terra-max-grid-b3-rerun") == (None, 0)
+    # Only after -grid-b<n>: a reference ending -r<digits> is not a run.
+    assert ih.run_of("x-r9-max-grid-b1") == (None, 0)
+
+
+def test_run_index_and_checks_are_recorded(tmp_path: Path) -> None:
+    job = make_job(
+        tmp_path / "jobs",
+        "sol62-max-grid-b2-launch-r3-retry-b03ab9a",
+        "codex",
+        "gpt-6.2-sol",
+        failing=("range-limit",),
+    )
+    out = tmp_path / "out"
+    assert ih.main([str(job), "--out", str(out)]) == 0
+    r = run_json(out, job)
+    assert (r["batch"], r["run"], r["retry"]) == (2, 3, 1)
+    assert (r["checks_passed"], r["checks_total"]) == (23, 24)
+    # --run wins over the name, and a name without a run part gives null.
+    plain = make_job(tmp_path / "jobs", JOB, "codex", "gpt-6.2-sol")
+    assert ih.main([str(plain), "--out", str(tmp_path / "o1")]) == 0
+    assert run_json(tmp_path / "o1", plain)["run"] is None
+    assert ih.main([str(job), "--out", str(tmp_path / "o2"), "--run", "1"]) == 0
+    assert run_json(tmp_path / "o2", job)["run"] == 1
+
+
+def test_a_tampered_tree_passes_no_checks(tmp_path: Path) -> None:
+    job = make_job(tmp_path / "jobs", JOB, "codex", "gpt-6.2-sol", tamper_clean=False)
+    assert ih.main([str(job), "--out", str(tmp_path / "out")]) == 0
+    r = run_json(tmp_path / "out", job)
+    assert (r["checks_passed"], r["checks_total"]) == (0, 24)
+
+
 def test_codex_cyber_flag_is_a_recorded_safety_refusal(tmp_path: Path) -> None:
     job = make_job(
         tmp_path / "jobs",

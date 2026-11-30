@@ -1,0 +1,177 @@
+{
+  "display_name": "VulcanBench Frontier v5 (frontier-v5), release 2: the grid",
+  "version": "2.0.1",
+  "plan": "docs/frontier-v5/PLAN-v6.md (frozen by docs/frontier-v5/FREEZE-v6.json); release lock design in docs/DECISIONS.md 2026-11-25",
+  "tasks": [],
+  "units_total": 257,
+  "private_tasks": {
+    "c-smaller-libjwt": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "c",
+      "tier": "smaller",
+      "upstream": "benmcollins/libjwt",
+      "units": 25
+    },
+    "c-larger-curl": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "c",
+      "tier": "larger",
+      "upstream": "curl/curl",
+      "units": 20
+    },
+    "cpp-smaller-reflect-cpp": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "cpp",
+      "tier": "smaller",
+      "upstream": "getml/reflect-cpp",
+      "units": 21
+    },
+    "cpp-larger-binaryen": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "cpp",
+      "tier": "larger",
+      "upstream": "WebAssembly/binaryen",
+      "units": 13
+    },
+    "java-smaller-jsoup": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "java",
+      "tier": "smaller",
+      "upstream": "jhy/jsoup",
+      "units": 16
+    },
+    "java-larger-grpc-java": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "java",
+      "tier": "larger",
+      "upstream": "grpc/grpc-java",
+      "units": 17
+    },
+    "ts-smaller-node-oidc-provider": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "javascript",
+      "tier": "smaller",
+      "upstream": "panva/node-oidc-provider",
+      "units": 23
+    },
+    "ts-larger-vercel-ai": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "javascript",
+      "tier": "larger",
+      "upstream": "vercel/ai",
+      "units": 26
+    },
+    "python-smaller-cyclopts": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "python",
+      "tier": "smaller",
+      "upstream": "BrianPugh/cyclopts",
+      "units": 20
+    },
+    "python-larger-django": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "python",
+      "tier": "larger",
+      "upstream": "django/django",
+      "units": 25
+    },
+    "rust-smaller-taffy": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "rust",
+      "tier": "smaller",
+      "upstream": "DioxusLabs/taffy",
+      "units": 22
+    },
+    "rust-larger-nushell": {
+      "repo": "morganlinton/vulcanbench-frontier-private",
+      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "language": "rust",
+      "tier": "larger",
+      "upstream": "nushell/nushell",
+      "units": 29
+    }
+  },
+  "pins": {
+    "harness": "harbor 0.24.0",
+    "runner": "scripts/frontier-v5/run_gate.sh --grid",
+    "grid_file": {
+      "path": "tasks/frontier-v5-grid/grid.json",
+      "sha256": "54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e"
+    },
+    "budget_min": 30,
+    "effort": "each model's highest unblocked level (max); ultra is blocked",
+    "runs_per_model": 3,
+    "host": "arm64 (every cell was validated and calibrated on arm64)",
+    "calibration_references": [
+      {
+        "name": "GPT-6.2 Sol",
+        "agent": "codex",
+        "model": "gpt-6.2-sol",
+        "cli_version": "0.166.0",
+        "effort": "max"
+      },
+      {
+        "name": "GPT-6.1 Terra",
+        "agent": "codex",
+        "model": "gpt-6.1-terra",
+        "cli_version": "0.159.0",
+        "effort": "max"
+      },
+      {
+        "name": "GPT-6 Astra",
+        "agent": "codex",
+        "model": "gpt-6-astra",
+        "cli_version": "0.159.0",
+        "effort": "max"
+      }
+    ],
+    "launch_lineup": [
+      {
+        "name": "GPT-6.2 Sol",
+        "ref": "sol62",
+        "agent": "codex",
+        "model": "gpt-6.2-sol",
+        "cli_version": "0.166.0"
+      },
+      {
+        "name": "Claude Fable 5.2",
+        "ref": "fable52",
+        "agent": "claude-code",
+        "model": "claude-fable-5-2",
+        "cli_version": "2.1.321"
+      },
+      {
+        "name": "GPT-6.1 Terra",
+        "ref": "terra",
+        "agent": "codex",
+        "model": "gpt-6.1-terra",
+        "cli_version": "0.159.0"
+      },
+      {
+        "name": "DeepSeek V4.1 Flash",
+        "ref": "dsflash",
+        "agent": "dsh",
+        "model": "deepseek-flash",
+        "cli_version": "0.2.1-rc.2"
+      }
+    ],
+    "images": {
+      "vulcanbench/sandbox:v5-base": "sha256:042e225b360b064a92818d94d39d5f7533d54f79125e3d4082eb4df5da498184",
+      "vulcanbench/sandbox:v5-cfamily": "sha256:914f9c54154778ee5b5fdc4e92eb5427f24f991f3acce18202fa869d11204156",
+      "vulcanbench/sandbox:v5-jvm": "sha256:ec1b76e610eb8b2496fa5254e2d31a3fc4940229dfb8368763d75752bad3d3e3",
+      "vulcanbench/sandbox:v5-rust": "sha256:b07979bcc2967d51b5a6873e5d8b0e7976f158013c7584c2f901bc72d7fe3b4c"
+    },
+    "images_note": "Local image ids of the four sandbox base images on the run host at lock (docker image inspect). Every grid environment's two Dockerfiles build FROM one of them; the environments' own images are built by Harbor from the hashed Dockerfiles."
+  }
+}

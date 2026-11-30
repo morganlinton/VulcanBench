@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "budget_min": 30,
+ "budget_instruction": "Time budget: you have {minutes} minutes of wall-clock time in total. When it is up the session is stopped and the repository is graded as it stands.",
+ "environments": {
+  "c-smaller-libjwt": {
+   "language": "c",
+   "tier": "smaller"
+  },
+  "c-larger-curl": {
+   "language": "c",
+   "tier": "larger"
+  },
+  "cpp-smaller-reflect-cpp": {
+   "language": "cpp",
+   "tier": "smaller"
+  },
+  "cpp-larger-binaryen": {
+   "language": "cpp",
+   "tier": "larger"
+  },
+  "java-smaller-jsoup": {
+   "language": "java",
+   "tier": "smaller"
+  },
+  "java-larger-grpc-java": {
+   "language": "java",
+   "tier": "larger"
+  },
+  "ts-smaller-node-oidc-provider": {
+   "language": "javascript",
+   "tier": "smaller"
+  },
+  "ts-larger-vercel-ai": {
+   "language": "javascript",
+   "tier": "larger"
+  },
+  "python-smaller-cyclopts": {
+   "language": "python",
+   "tier": "smaller"
+  },
+  "python-larger-django": {
+   "language": "python",
+   "tier": "larger"
+  },
+  "rust-smaller-taffy": {
+   "language": "rust",
+   "tier": "smaller"
+  },
+  "rust-larger-nushell": {
+   "language": "rust",
+   "tier": "larger"
+  }
+ },
+ "batches": [
+  [
+   "rust-larger-nushell"
+  ],
+  [
+   "c-larger-curl",
+   "cpp-smaller-reflect-cpp"
+  ],
+  [
+   "ts-larger-vercel-ai",
+   "python-smaller-cyclopts"
+  ],
+  [
+   "python-larger-django"
+  ],
+  [
+   "java-larger-grpc-java",
+   "ts-smaller-node-oidc-provider"
+  ],
+  [
+   "cpp-larger-binaryen",
+   "c-smaller-libjwt"
+  ],
+  [
+   "java-smaller-jsoup",
+   "rust-smaller-taffy"
+  ]
+ ]
+}

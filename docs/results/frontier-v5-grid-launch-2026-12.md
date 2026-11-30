@@ -4,11 +4,11 @@
 > 2026-12-01 21:00 PST) and Claude Fable 5.2's run 1 finishes after its
 > weekly usage window resets on 2026-12-01. The numbers below are the runs
 > made so far, staged on release 2.0.1, and will be replaced when those runs
-> land. DeepSeek V4.1 Flash is not set up on the run machine yet.
+> land. DeepSeek V4.1 Flash joins after launch (R28).
 
 Measured November 27 to December 2, 2026 (America/Los_Angeles), on release
 2.0.1 of the grid ([PLAN-v6](../frontier-v5/PLAN-v6.md), decisions R24 to
-R27 in [DECISIONS](../DECISIONS.md)): twelve environments, six languages by
+R28 in [DECISIONS](../DECISIONS.md)): twelve environments, six languages by
 two size tiers, 257 units of held-out work, a 30 minute wall-clock budget per
 environment, each model at its highest unblocked effort in its own harness.
 A run is one pass over all twelve environments in the release grid file's
@@ -111,5 +111,6 @@ for Sol and 133.7 for Terra; the one diagnosis unit was done in every run.
 - **Claude Fable 5.2**: runs on a Claude subscription whose weekly usage
   window holds about one whole run, so its runs land about one a week; it
   launches at one run, provisional (R27).
-- **DeepSeek V4.1 Flash**: its harness and key are not set up on the run
-  machine.
+- **DeepSeek V4.1 Flash**: the board launches without it, by the owner's
+  decision (R28). It is added as its whole runs land, once its harness and
+  key are set up and its metered runs are approved.

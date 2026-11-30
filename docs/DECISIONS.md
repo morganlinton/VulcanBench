@@ -7,6 +7,40 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-30: Frontier v5 board launches without DeepSeek V4.1 Flash (R28, amends R9's lineup)
+
+### Decision
+
+The Frontier v5 board launches with three of R9's four launch models: GPT-6.2
+Sol, GPT-6.1 Terra and Claude Fable 5.2 (at one run, provisional, R27).
+DeepSeek V4.1 Flash joins later, under the same rules, once its harness and
+key are set up on the run machine and the owner approves its runs (metered
+API spend). The lead recommended launching with the other three and adding
+DeepSeek later, and asked "Should the Dec 2 launch go ahead without DeepSeek,
+adding it later?"; the owner answered in chat on 2026-11-30: "Launch without
+it".
+
+### Evidence
+
+- DeepSeek V4.1 Flash runs through the `dsh` harness with a DeepSeek API key
+  (`run_gate.sh` reference `dsflash`). On 2026-11-29 the run machine had
+  neither the `dsh` CLI nor a key file.
+- The other three models' launch runs are made or queued on release 2.0.1;
+  holding the board for DeepSeek's setup and runs would delay the launch
+  without changing the other rows.
+
+### Revisit triggers
+
+- When DeepSeek V4.1 Flash is set up and its runs are approved, its rows are
+  added to the board as whole runs land, provisional below three runs (R27).
+- Any other change to the launch lineup needs its own owner decision.
+
+### What this touched
+
+- The launch board and the launch results write-up list DeepSeek V4.1 Flash
+  as not yet run. PLAN-v6 (frozen) is unchanged; this entry amends R9's
+  lineup for the launch only.
+
 ## 2026-11-29: Frontier v5 board launches with Claude Fable 5.2 at one run (R27, amends R24's reporting)
 
 ### Decision

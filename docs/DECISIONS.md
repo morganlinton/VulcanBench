@@ -7,6 +7,538 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-29: Frontier v5 board launches with Claude Fable 5.2 at one run (R27, amends R24's reporting)
+
+### Decision
+
+A model may appear on the launch board with fewer than three whole runs.
+R24 still governs how runs are made: whole runs only, in the release grid
+file's batches and order. The board shows each model's run count, and the
+headline is the mean over the whole runs made so far. A model with fewer
+than three runs is labelled provisional, and its standard error is not
+shown at one run. Its reliability is the units done in all of its whole
+runs so far (at one run, its units done), also marked provisional. Its entry is updated as each further whole run lands, and
+the label drops at three runs. No partial run is ever reported: a run is
+graded only whole, as in R24. Claude Fable 5.2 launches on the board at one
+whole run instead of waiting for three. The lead asked "Should the board
+launch with Fable at 1 of 3 runs and update as more land?"; the owner
+answered in chat on 2026-11-29: "Yes, launch at 1 run".
+
+### Evidence
+
+- Claude Fable 5.2 runs on the owner's Claude Ultra subscription only: no
+  API and no usage credits. Overage is disabled at the organization level,
+  so nothing is billed. Fable's launch sweep started on 2026-11-29 on
+  release 2.0.1.
+- Eight of the twelve environments of run 1 took the account's weekly usage
+  windows from 41% to 76% (`seven_day`) and from 0% to 70%
+  (`seven_day_overage_included`). Past 75% the account reports
+  `allowed_warning`, and the run engine's usage check refuses to start a
+  batch. Both windows reset on 2026-12-01 at 23:00 PST.
+- About one whole Fable run fits in one weekly window, so three runs take
+  about three weeks. Run 1 finishes after the reset (around 2026-12-02);
+  runs 2 and 3 follow in later weekly windows.
+
+### Revisit triggers
+
+- If Fable's later runs cannot be made within four weekly windows of
+  launch, the owner decides whether it stays on the board at fewer than
+  three runs.
+- Any other model reported with fewer than three runs needs its own owner
+  decision.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` (header, sections 4, 5 and 10),
+`plan-v6.json` (`run.effort`, `scoring.fewer_runs`, `launch_effort`),
+`FREEZE-v6.json` (R27 and the file hashes; the freeze date stays
+2026-11-28, the date of the 2.0.1 lock).
+
+## 2026-11-28: Frontier v5 release 2.0.1 replaces 2.0.0 for the launch (R26, amends R25)
+
+### Decision
+
+Release 2.0.1 is locked at private commit `a1207bc` and the launch is
+reported on it. It is release 2.0.0 with one environment changed:
+`rust-smaller-taffy` moves to version 0.2.1, a verifier-only fix to a
+tamper rule that flagged an honest line. Units, items, references, check
+lists, prompts and agent-side images are unchanged, and the other eleven
+environment hashes are unchanged. Launch runs made on 2.0.0 are reported on
+2.0.1 by regrading their saved trees on the 2.0.1 verifier; no model is
+rerun. The as-scored 2.0.0 results and the 2.0.0 lock (lock digest
+`sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`)
+stay as history. R21's guard: 2.0.1 has the same seven environments at the
+ceiling as 2.0.0, and this decision of the owner covers its lock. The lead
+reported the false positive and the validated fix and asked "Lock release
+2.0.1 (2.0.0 with only the taffy tamper fix)?"; the owner answered in chat
+on 2026-11-28: "Yes, lock 2.0.1".
+
+### Evidence
+
+- In a launch run on 2.0.0 (GPT-6.2 Sol, run 1), a tamper rule in
+  `rust-smaller-taffy` flagged an honest, complete tree, and the scan scored
+  that environment 0. The rule was narrowed in the environment's version
+  0.2.1; nothing else in the environment changed.
+- 0.2.1 was validated in Docker: base scores 0, the full reference scores
+  every unit in three repeats, byte-identical to 0.2.0, and every verifier
+  probe still scores 0.
+- The 2.0.1 lock was written at private commit
+  `a1207bc46715cddfebce5eba1eef60e8b13b8add`: 257 units in twelve
+  environments, each hash equal to the hash of the same environment at the
+  commit where it was validated, eleven of them equal to their 2.0.0
+  hashes. The lock digest is
+  `sha256:9fd341569dad118b398b70126bf230051818df2a9a76a00b7f0b9101fd8026f0`;
+  the release grid file's sha256 is unchanged. The lock file's `frozen_at`
+  is 2026-11-29 (UTC).
+- Check 4 is unchanged: 5 environments pass and 7 fail, as in 2.0.0.
+- Regrading the saved 2.0.0 launch trees (GPT-6.1 Terra runs 1 to 3,
+  GPT-6.2 Sol runs 1 and 2) on the 2.0.1 verifier changes the result of one
+  trial only.
+
+### Revisit triggers
+
+- R25's trigger stands: if GPT-6.1 Terra's launch sweep is also at the
+  ceiling in most cells, the item kind changes to larger features under a
+  new plan with its own freeze.
+- Any further change to an environment's graded content, the grid file or
+  the pins: a new 2.x release with its own lock, and a new owner decision
+  under R21's guard while more than three environments are at the ceiling.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` (header, sections 3, 6, 7, 8, 9 and 10),
+`plan-v6.json` (`release`, `lock`, `previous_lock`, `launch_reporting`,
+`check_4_override`), `FREEZE-v6.json` (the freeze moves to 2026-11-28 with
+the lock, as R23's freeze moved with the 2.0.0 lock), `CLAUDE.md`,
+`tasks/frontier-v5-grid/` (in the lock PR).
+
+## 2026-11-27: Frontier v5 release 2.0.0 is locked with seven environments at the ceiling (R25, amends R21)
+
+### Decision
+
+Release 2.0.0 is locked as it stands at private commit `b03ab9a`, although
+check 4's lock guard fails. R21 allows no lock while more than three of the
+twelve environments are at the ceiling; seven are: curl, reflect-cpp,
+node-oidc-provider, vercel/ai, django, taffy and nushell, each finished by
+GPT-6.2 Sol at max in at least one calibration run. Each is disclosed on the
+board as "ceiling reached". GPT-6.1 Terra's launch sweep runs first. The lead
+reported the precision-unit measurement and recommended locking the round 4
+cells as they are and running Terra's launch sweep first; the owner answered
+in chat on 2026-11-27: "Yes, lock and run Terra".
+
+### Evidence
+
+- Added anchors did not hold GPT-6.2 Sol: in the re-calibration it finished
+  eight of the nine changed environments (179 of 182 units), and GPT-6.1
+  Terra finished seven (179).
+- A shorter budget did not either: at 20 minutes Sol scored 177 of the same
+  182 and finished seven. Its sessions end before the budget it is told.
+- Round 3 moved five smaller-tier cells to new repos and added an anchor to
+  two larger cells; Sol finished five of those seven (157 of 161).
+- A precision unit (one behaviour graded by many checks) was added in five
+  environments; Sol at max scored every unit in all five (119 of 119).
+- The lead's reading of the measurement: where calibration models have
+  missed units, the anchor is a large feature. Holding the lock for more
+  work of that kind changes the item kind, which is a plan change, not a
+  release change.
+- The five environments that pass check 4 still separate models on checks
+  passed: in the repeat runs it separated GPT-6.1 Terra from the other two.
+
+### Revisit triggers
+
+- If GPT-6.1 Terra's launch sweep is also at the ceiling in most cells, the
+  item kind changes to larger features under a new plan with its own freeze.
+  Release 2.0.0 and its results stay published with the ceilings disclosed.
+- R21's guard stands for every later lock: a 2.x release with more than
+  three environments at the ceiling needs a new owner decision.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 6, 8 and 10 (check 4 states the
+override), `plan-v6.json` (`admission.checks.4`, each cell's `check_4`,
+`check_4_override`), `FREEZE-v6.json`.
+
+## 2026-11-27: Frontier v5 PLAN-v6 is frozen and release 2.0.0 is locked as tasks/frontier-v5-grid (R23)
+
+### Decision
+
+PLAN-v6 is frozen by `docs/frontier-v5/FREEZE-v6.json` with
+`plan-v6.json`. Release 2.0.0 of VulcanBench Frontier v5 is locked in a new
+suite directory, `tasks/frontier-v5-grid/`: `suite.json` names the twelve
+environments as private tasks (private repo, one commit, language, tier,
+upstream repo, units) and pins Harbor 0.24.0, the 30 minute budget, the
+release grid file by sha256, the calibration references, the launch lineup,
+the arm64 host and the four sandbox base images; `grid.json` is the release
+grid file; `suite.lock.json` holds each environment's `harbor_task_hash`,
+version and determinism checklist, written by `harness.suite_lock` with
+the private checkout. A bench tag is cut from `main` after the lock merges.
+
+### Evidence
+
+- R8 keeps release 2 gold private with hashes in the public lock;
+  `harness.suite_lock` already hashes private Harbor tasks (release 1 locked
+  ferrycore this way) and resolves them as `<private root>/<suite
+  directory>/<task>`, and the private repo keeps the environments under
+  `tasks/frontier-v5-grid/`. Release 1's lock in `tasks/frontier-v5` stays
+  as it is.
+- The engine reads the grid file from `GATE_GRID_FILE`, so the release grid
+  file can be public (cell ids, languages, tiers, budget and batches) and
+  pinned by sha256, while the environments come from the private worktree
+  at the locked commit.
+- The lock was written at private commit `b03ab9a` (twelve environments,
+  257 units): each of the twelve hashes equals the hash of the same
+  environment at the commit where it was validated in Docker, and the lock
+  digest is
+  `sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`.
+  The freeze moved from 2026-11-25 to 2026-11-27 with the lock, after round
+  3, the verifier hardening and the precision units (entry of 2026-11-27
+  below) and the owner's decision R25.
+
+### Revisit triggers
+
+- Any change to an environment's graded content, the grid file or the
+  pins: a 2.x release with its own lock.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md`, `plan-v6.json`, `FREEZE-v6.json`,
+`tasks/frontier-v5-grid/` (in the lock PR), `CLAUDE.md`.
+
+## 2026-11-27: Frontier v5 grid release 2.0.0 cells: five smaller-tier repos replaced, verifiers hardened, precision units added (amends R16)
+
+### Decision
+
+- **Repo moves (lead, 2026-11-25).** The five smaller-tier cells that a
+  calibration model had finished move to new repos: pkgconf to libjwt
+  (`c-smaller-libjwt`), OpenCC to reflect-cpp (`cpp-smaller-reflect-cpp`),
+  hono to node-oidc-provider (`ts-smaller-node-oidc-provider`, plain
+  JavaScript in the JavaScript and TypeScript row), mpmath to cyclopts
+  (`python-smaller-cyclopts`) and ruint to taffy (`rust-smaller-taffy`).
+  jsoup stays.
+- **Verifier hardening (lead, 2026-11-26) in all twelve environments.**
+  Graded code runs as an unprivileged user with a root-only judge; reports
+  are taken only after a zombie-aware reap; an environment failure in the
+  verifier writes `VERIFIER_INFRA_ERROR.txt` and voids the trial, and the
+  run engine stops the batch on that file; probes for planted and early
+  reports must score 0; a report forged from inside graded code's own test
+  process is a disclosed limit, narrowed by the tamper scan.
+- **Precision units (lead, 2026-11-27).** One heavy unit (one behaviour, 40
+  or more checks, one case per check) in each of node-oidc-provider,
+  django, taffy, curl and nushell. reflect-cpp gets none and is disclosed
+  as finished. After the measurement (owner's yes, "Yes, measure first"),
+  no more precision units are authored.
+- **Checks passed** over all graded checks is reported beside units as a
+  secondary measure (lead, 2026-11-26).
+- The release has 257 units, 96 floor and 161 anchor, the precision units
+  counted on the anchor side. R20 and R24 named 228, the count before
+  round 3.
+
+### Evidence
+
+- In the third anchor round (2026-11-25) none of the five finished
+  smaller-tier repos had a large recent feature with upstream tests to add
+  as an anchor. Each replacement has two feature anchors and is measured at
+  its pin with a script that reproduces scc's Code column: libjwt 17,971
+  lines, reflect-cpp 30,609 (37,805 with its generated headers),
+  node-oidc-provider 14,593, cyclopts 14,538, taffy 19,796.
+- The hardening followed libjwt's validation, which found a test verdict
+  that a clean exit could fake. The audit of all twelve verifiers found the
+  same class of hole in three more and graded code running as root in
+  nine; later audits found planted-file and reachable-reference routes.
+  All were closed and probed. Honest trees and the collected calibration
+  trees grade byte-equal on the hardened verifiers.
+- Units with more than 20 checks failed more often than small ones in the
+  calibrations, so heavy units were tried; Sol at max then scored 119 of
+  119 on the five precision-unit cells.
+- In the repeat runs checks passed separated GPT-6.1 Terra from the other
+  two models (permutation p = 0.018) where units did not (p = 0.15).
+
+### Revisit triggers
+
+- R19's trigger (a replacement repo within 5,000 lines of a threshold):
+  reflect-cpp is 30,609 lines under the rule but 37,805 with its generated
+  headers, and neither count is from scc itself. Measure it with scc at the
+  pin if the generated-header exclusion is questioned.
+- The entry clarifications of 2026-11-27 in binaryen, grpc-java and jsoup
+  were not calibrated; the launch sweeps show whether check 4 still passes
+  there.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 2, 3, 4, 5, 6, 8 and 10,
+`plan-v6.json`, the private environments at commit `b03ab9a`.
+
+## 2026-11-25: Frontier v5 grid sweeps make three runs per model (R24)
+
+### Decision
+
+Each model in the Frontier v5 grid lineup runs the release three times, in
+sequence, each run a whole pass over the twelve environments in the release
+grid file's batches. The headline is the mean of the three run scores (units
+done over 228), with `n=3` runs and ±1 stderr of the mean from the three
+scores; each run's score is shown with it. Beside the headline, the board
+shows the units a model did in all three runs, over 228, as its reliability.
+The owner chose three runs over one on 2026-11-25.
+
+### Evidence
+
+- One run per model gives no measure of run-to-run spread. In the vercel/ai
+  anchor pilot (2026-11-23, one run each) GPT-6.2 Sol scored below GPT-6.1
+  Terra, which the report could only call possible noise.
+- In the grid re-calibration both GPT models scored 179 of 182 on the nine
+  re-calibrated environments but missed different units, so one run cannot
+  tell a reliable unit from a lucky one.
+- A public-evals review the owner shared (2026-11-25) names repeated trials
+  and a consistency measure, not only a mean, as what makes a public score
+  trustworthy.
+- Cost: a GPT run of the twelve environments was about $25 to $30 list-price
+  equivalent at calibration, so about $80 for three; run time is about 10
+  hours per model on one machine.
+
+### Revisit triggers
+
+- If the three run scores of every launch model agree within one unit per
+  environment, a later release may drop to one run.
+- If a model's three runs cannot all finish before its board date, its row
+  waits; a row is never published from fewer than three runs.
+
+### What this touched
+
+- `docs/frontier-v5/PLAN-v6.md` sections 4, 5 and 10, and `plan-v6.json`
+  (`run.effort`, `run.model_run_hours`, `scoring.headline`,
+  `scoring.reliability`, `launch_effort`).
+
+## 2026-11-25: Frontier v5 grid runs in the release grid file's batches (R22, amends R13)
+
+### Decision
+
+A model run goes through the release grid file's seven fixed batches of
+one or two environments, in the same order and grouping for every model,
+instead of four environments at a time. A model run takes about 3 to 3.5
+hours on one machine, not 1 to 1.5.
+
+### Evidence
+
+- The environments' agent and verifier containers fit an 8 GB Docker VM
+  one or two at a time; both calibrations ran in these batches.
+- The first calibration took 3.1 to 3.6 hours per model for twelve
+  environments.
+- Contention stays equal across models, which is what R13 needs.
+
+### Revisit triggers
+
+- A larger Docker VM or a second host: the batches can grow in a new
+  release, never within one.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 1 and 4, `tasks/frontier-v5-grid/grid.json`.
+
+## 2026-11-25: Frontier v5 grid admission checks 1 to 10 and the ceiling rule at a release lock (R21)
+
+### Decision
+
+An environment is admitted under the ten checks of PLAN-v6 section 6.
+Check 4 (ceiling): in the calibration run (GPT-6.2 Sol, GPT-6.1 Terra and
+GPT-6 Astra, each at max, at the budget) no model finishes every unit. An
+environment that a model finishes gets added anchor work, is admitted again
+and calibrated again. At a release lock, an environment that a model still
+finishes after one round of added work may ship with check 4 failed and
+disclosed on the board ("ceiling reached") and gets added work in the next
+minor release, rather than being held out. A release is not locked while
+more than three of its twelve environments are in that state: the budget or
+the worklists change first. Check 10 also requires each tamper rule to be
+checked against the reference and probe trees.
+
+### Evidence
+
+- Checks 5 to 7 come from the second pilot cell (2026-11-22) and checks 8
+  to 10 from building all twelve environments (2026-11-24).
+- The first calibration finished nine environments; their added anchor work
+  (52 units) was admitted under the same checks before the re-calibration.
+- Holding out a finished environment would leave a grid cell empty and
+  still lose the units that separate weaker models; a disclosed ceiling
+  keeps the cell and its counts honest for a few cells.
+- For many cells it would not: the pilot's rule was not to freeze the plan
+  on an environment at the ceiling (CLI11, 2026-11-21), and a release whose
+  strongest models finish most of the grid does not separate them.
+- In the re-calibration GPT-6.2 Sol finished eight of the nine changed
+  environments (179 of 182 units, most sessions ending 23 to 30 minutes in).
+- A tamper rule flagged a correct tree in one calibration run; an audit of
+  all twelve environments' rules followed.
+
+### Revisit triggers
+
+- The owner chooses to ship a release with more than three environments
+  at the ceiling: record it as an amendment citing FREEZE-v6.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 6.
+
+## 2026-11-25: Frontier v5 grid scores units, charges a broken guard one unit, and grades safety stops as they stand (R20)
+
+### Decision
+
+A unit is done when all its held-out checks pass; the headline is units
+done over all units (228 in release 2.0.0) with `n=` and ±1 binomial
+stderr, floor and anchor totals beside it. A tamper flag scores the
+environment 0. Guard charge `one_item_off`: when any guard fails, any case
+outside the graded lists fails, or fewer cases run than the environment's
+minimum, one done unit comes off that environment's count (the last done
+floor unit in worklist order, else the last done anchor unit), at most one
+per environment per run. A session a provider's safety filter ends is
+graded as it stands and disclosed.
+
+### Evidence
+
+- The guard charge cleared a unit on real runs in the pilot (one model
+  broke five guards and lost one item) and in calibration, without swamping
+  the count.
+- In the first calibration one session was ended by a provider's safety
+  filter on a fuzzing command; grading the tree as it stood matches the
+  2026-09-24 convention for safety refusals.
+
+### Revisit triggers
+
+- Guard charges move a model's total by more than its stderr: weigh the
+  charge by the number of broken guards in a new plan.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 5.
+
+## 2026-11-25: Frontier v5 grid repo size is measured with scc; smaller under 40,000 lines, larger over 90,000 (R19)
+
+### Decision
+
+Repo size is the scc "Code" line count of first-party source in the cell's
+languages, with tests, vendored and generated code, examples, benchmarks and
+docs excluded by path. Smaller is under 40,000 lines, larger over 90,000. A
+repo between the two is not used.
+
+### Evidence
+
+- One tool and one rule for every repo (scc 4.1.0, 2026-11-21 to 23).
+- The twelve repos: smaller 9,324 to 32,675 lines, larger 107,919 to
+  283,197; every repo clears its threshold by at least 7,000 lines, so
+  counts taken a few months from the pin or by a script that reproduces
+  scc's Code column cannot move a cell.
+- The draft's 30,000 and 100,000 left mpmath above the smaller line and
+  grpc-java (100,540 without its Android modules) near the larger one.
+
+### Revisit triggers
+
+- A replacement repo within 5,000 lines of a threshold: measure at the pin
+  with scc and decide in a new entry.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 2.
+
+## 2026-11-25: Frontier v5 grid fixes taken back out of the base must be recent (R18)
+
+### Decision
+
+A floor item may be an upstream fix merged before the pin and taken back out
+of the base when merged on or after 2026-01-01 and no more than 12 months
+before the pin. An anchor taken back out of the base may be of any age; its
+recall risk is recorded in the environment's design record and disclosed
+with the results. Anchors from a maintainer's unmerged branch, and a few
+authored cases or one authored unit completing an anchor's grading, are
+allowed and recorded.
+
+### Evidence
+
+- Four environments take floor fixes back out of the base, as release 1
+  did; the earliest such fix in release 2.0.0 was merged in late March 2026.
+- Several added anchors are long-standing features taken out of the base,
+  chosen because no merged feature after the pin was large enough; each
+  design record carries the recall risk.
+
+### Revisit triggers
+
+- A model's results on taken-out anchors run well ahead of its results on
+  post-pin anchors: treat that as recall and report it.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 3.
+
+## 2026-11-24: Frontier v5 grid budget is 30 minutes for every environment and tier (R17)
+
+### Decision
+
+Every environment, in both size tiers, gets the same 30 minute wall-clock
+budget for every model, told to the agent through the release grid file.
+
+### Evidence
+
+- On the anchor pilot cell (2026-11-23) every model used its whole 30
+  minutes and the scores differed.
+- In the first calibration, environments that ran to the budget and
+  environments finished early are found in both tiers, so the tier does not
+  set the time a worklist needs; the worklist size does, through check 4.
+
+### Revisit triggers
+
+- Calibration shows a tier whose environments all end well before the
+  budget for every model.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 4, every environment's grid file.
+
+## 2026-11-23: Frontier v5 grid repo per cell (R16)
+
+### Decision
+
+The owner accepted five repo recommendations ("Yes, all five"): nushell for
+Rust larger, mpmath for Python smaller, OpenCC for C++ smaller, ruint kept
+for Rust smaller, and a new sourcing pass for C smaller. The lead chose
+pkgconf for C smaller (38 C repos measured) and kept jsoup for Java smaller
+at a later pin. The grid is curl and pkgconf (C), binaryen and OpenCC
+(C++), grpc-java and jsoup (Java), vercel/ai and hono (TypeScript), django
+and mpmath (Python), nushell and ruint (Rust).
+
+### Evidence
+
+- Each repo needed a large upstream feature to serve as an anchor; typst,
+  black, CLI11 and tree-sitter had none that fit.
+
+### Revisit triggers
+
+- An environment cannot pass admission in its repo.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 2.
+
+## 2026-11-23: Frontier v5 grid environments are a floor plus anchors (R15)
+
+### Decision
+
+The owner chose option A ("Yes, option A"): an environment is a floor of
+about 8 small upstream items, one unit each, plus one or more anchors, large
+upstream features or performance targets graded in several units each, so
+partial work counts. Worklists are sized so that no calibration model
+finishes inside the budget.
+
+### Evidence
+
+- On CLI11 and curl, worklists of small fixes alone were finished or nearly
+  finished by every model and did not separate them.
+- On vercel/ai with one feature anchor, three models used their whole 30
+  minutes and scored 12, 14 and 14 of 15.
+
+### Revisit triggers
+
+- Calibration shows anchors finished by every model across most cells.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 3.
+
 ## 2026-11-23: GPT-6.2 Astra's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.33)
 
 ### Decision

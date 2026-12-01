@@ -1,10 +1,10 @@
 # VulcanBench Frontier v5 grid: launch results (release 2.0.1)
 
-> **DRAFT, not final.** GPT-6.2 Sol has 2 of its 3 runs (run 3 starts
-> 2026-12-01 21:00 PST) and Claude Fable 5.2's run 1 finishes after its
-> weekly usage window resets on 2026-12-01. The numbers below are the runs
-> made so far, staged on release 2.0.1, and will be replaced when those runs
-> land. DeepSeek V4.1 Flash joins after launch (R28).
+> **DRAFT, not final. Launch held (R30).** Four environments that every
+> model fully solved (reflect-cpp, django, taffy, curl) are being replaced in
+> release 2.1, and the headline is now environments fully solved (R29). The
+> numbers below are the release 2.0.1 runs made so far and will be rebuilt
+> on release 2.1. DeepSeek V4.1 Flash joins after launch (R28).
 
 Measured November 27 to December 2, 2026 (America/Los_Angeles), on release
 2.0.1 of the grid ([PLAN-v6](../frontier-v5/PLAN-v6.md), decisions R24 to

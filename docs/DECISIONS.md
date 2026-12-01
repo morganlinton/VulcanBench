@@ -7,6 +7,52 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-30: Frontier v5 headline is environments fully solved (R29, amends PLAN-v6 section 5)
+
+### Decision
+
+The Frontier v5 board's headline is the share of environments fully solved:
+an environment counts as solved in a run when every one of its units is done
+after the guard charge, so a guard charge or a tamper flag means not solved.
+The headline is the mean over a model's whole runs of solved environments
+over the twelve, with ±1 stderr over runs (not shown at one run), each run's
+solved count beside it, and the environments solved in every run as its
+reliability. Units done over 257, the headline PLAN-v6 section 5 froze,
+stays on the board unchanged as the second measure. Rows sort by the solved
+share, then by units. R27 applies as before: fewer than three whole runs is
+provisional. The owner raised that units gave a frontier model a near-full
+score on a new suite; the lead showed both scorings on the launch runs made
+so far and asked "Should the launch headline switch to environments fully
+solved?"; the owner answered in chat on 2026-11-30: "Yes, strict headline".
+
+### Evidence
+
+- A unit is already pass or fail on its own held-out checks, but 257 small
+  units over twelve environments credit every finished piece of an
+  unfinished environment. On the launch runs made so far, on release 2.0.1:
+  GPT-6.2 Sol does 94% of units and fully solves 6 and 5 of 12 environments
+  (46%); GPT-6.1 Terra does 89% of units and solves 3, 4 and 5 (33%). The
+  gap between them grows from 5 points to 13.
+- The new headline needs no rerun: it is computed from the same graded runs.
+- With twelve environments each one is worth about 8 points, so the
+  headline moves in coarse steps and its stderr is wider than the units
+  stderr. Three environments are solved by both models in every run so far.
+
+### Revisit triggers
+
+- The ceiling is not fixed by this decision. The next release makes the
+  work harder (larger items, more work per environment than the budget
+  allows, the environments at the ceiling replaced or extended) under its
+  own plan.
+- If a model solves more than nine of twelve environments in a run, the
+  headline is at its own ceiling and the next release is due.
+
+### What this touched
+
+- `scripts/frontier-v5/grid_board.py` reports the solved fields and sorts by
+  them; the launch board and results write-up lead with them. PLAN-v6's
+  frozen text is unchanged; this entry amends its section 5 headline.
+
 ## 2026-11-30: Frontier v5 board launches without DeepSeek V4.1 Flash (R28, amends R9's lineup)
 
 ### Decision

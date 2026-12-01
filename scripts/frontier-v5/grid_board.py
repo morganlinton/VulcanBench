@@ -34,18 +34,31 @@ one row and run index is refused (the operator removes the superseded one).
 
 Per row, over its whole runs (``n_runs``):
 
-- **headline**: ``rate``, the mean over the runs of units done over all
-  units (``units_total``, read from the data, 257 for release 2.0.x), with
-  ``units_done_mean``, ``run_scores`` (each run's own score) and ``rate_se``,
-  ±1 stderr of the mean: the sample standard deviation of the run scores
-  over sqrt(n_runs); null at one run. ``provisional`` is true below three
-  runs (R27). The run records do not say which units are floor items and
-  which belong to an anchor, so floor and anchor totals are not shown.
+- **headline, environments fully solved** (R29): an environment is solved in
+  a run when every one of its units is done after the guard charge, so a
+  guard charge or a tamper flag means not solved. ``solved_rate`` is the
+  mean over the runs of environments solved over all grid environments
+  (``envs_total``), with ``envs_solved_mean``, ``solved_per_run`` (each
+  run's count, also ``envs_solved`` in ``runs``) and ``solved_rate_se``,
+  ±1 stderr of the mean: the sample standard deviation of the per-run
+  solved shares over sqrt(n_runs); null at one run.
+  ``envs_solved_all_runs`` counts environments solved in every whole run
+  (the strict reliability) and ``solved_envs`` maps each environment solved
+  at least once to the number of whole runs that solved it.
+  ``provisional`` is true below three runs (R27).
+- **units done** (the secondary measure): ``rate``, the mean over the runs
+  of units done over all units (``units_total``, read from the data, 257
+  for release 2.0.x), with ``units_done_mean``, ``run_scores`` (each run's
+  own score) and ``rate_se``, ±1 stderr computed the same way. The run
+  records do not say which units are floor items and which belong to an
+  anchor, so floor and anchor totals are not shown.
 - **reliability**: ``reliable_done``, units done in every one of the row's
   runs (from each run's ``items.json``), and ``reliability`` over the total.
 - **per size tier**, **per language** and **per kind**: the mean units done
   per run (``done``), the total, the mean rate and each run's count
-  (``per_run``).
+  (``per_run``); tiers and languages also give the mean environments
+  solved per run (``solved``), the environments in the tier or language
+  (``solved_total``) and each run's solved count (``solved_per_run``).
 - **cells**: the six-by-two heatmap as counts, ``{"language": {"tier":
   {"done", "total", "per_run"}}}`` where ``done`` is the mean count over the
   runs and ``per_run`` lists each run's count; never ranked.
@@ -64,7 +77,8 @@ Per row, over its whole runs (``n_runs``):
   zeroed by the tamper scan, over the whole runs; ``flags`` counts each flag
   (``safety-refusal``).
 
-No speed column (R13). Rows sort by mean rate, descending. Item ids are read
+No speed column (R13). Rows sort by the solved share, descending, then by the
+units rate, descending. Item ids are read
 from ``items.json`` only to count units done in every run; they are never
 written to the board.
 """
@@ -98,6 +112,13 @@ ROW_FIELDS = [
     "budget_min",
     "n_runs",
     "provisional",
+    "envs_total",
+    "envs_solved_mean",
+    "solved_rate",
+    "solved_rate_se",
+    "solved_per_run",
+    "envs_solved_all_runs",
+    "solved_envs",
     "rate",
     "rate_se",
     "units_done_mean",
@@ -219,16 +240,27 @@ def _r(v: float | None, nd: int = 4) -> float | None:
     return None if v is None else round(v, nd)
 
 
-def per_run_counts(counts: list[list[int]]) -> dict[str, Any]:
-    """The mean of per-run [done, total] counts: {"done", "total", "rate", "per_run"}."""
+def per_run_counts(counts: list[list[int]], *, envs: bool = False) -> dict[str, Any]:
+    """The mean of per-run [done, total, ...] counts: {"done", "total", "rate", "per_run"}.
+
+    With ``envs``, the third and fourth counts (environments solved, and
+    environments) add {"solved", "solved_total", "solved_per_run"}.
+    """
     total = counts[0][1]
-    rate, _ = mean_se([d / t for d, t in counts]) if total else (None, None)
-    return {
-        "done": _r(sum(d for d, _ in counts) / len(counts), 2),
+    rate, _ = mean_se([c[0] / c[1] for c in counts]) if total else (None, None)
+    out: dict[str, Any] = {
+        "done": _r(sum(c[0] for c in counts) / len(counts), 2),
         "total": total,
         "rate": _r(rate),
-        "per_run": [d for d, _ in counts],
+        "per_run": [c[0] for c in counts],
     }
+    if envs:
+        out.update(
+            solved=_r(sum(c[2] for c in counts) / len(counts), 2),
+            solved_total=counts[0][3],
+            solved_per_run=[c[2] for c in counts],
+        )
+    return out
 
 
 def _sum(values: Iterable[Any]) -> int | None:
@@ -316,6 +348,22 @@ def _whole_runs(
     return whole, partial_runs, pending, excluded, replaced
 
 
+def solved(r: dict[str, Any]) -> bool:
+    """Whether a scored record solves its environment: every unit done after the guard charge.
+
+    ``items_done`` is the count after the guard charge (the verifier clears
+    ``done``) and is 0 when the tamper scan flags the tree; a tamper flag
+    means not solved whatever the count says.
+    """
+    total = int(r.get("items_total") or 0)
+    return (
+        bool(r.get("scored"))
+        and r.get("tamper_clean") is not False
+        and total > 0
+        and int(r.get("items_done") or 0) == total
+    )
+
+
 def _run_summary(run: int, by_env: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """One whole run's own numbers (the row's ``runs`` entries)."""
     recs = list(by_env.values())
@@ -327,6 +375,7 @@ def _run_summary(run: int, by_env: dict[str, dict[str, Any]]) -> dict[str, Any]:
     costs = [_cost(r) for r in recs]
     return {
         "run": run,
+        "envs_solved": sum(1 for r in recs if solved(r)),
         "units_done": done,
         "units_total": total,
         "rate": _r(done / total) if total else None,
@@ -352,7 +401,11 @@ def _run_summary(run: int, by_env: dict[str, dict[str, Any]]) -> dict[str, Any]:
 def _breakdown(
     whole: dict[int, dict[str, dict[str, Any]]], grid: dict[str, dict[str, str]]
 ) -> dict[str, dict[Any, list[list[int]]]]:
-    """Per-run [done, total] counts per tier, language, kind and heatmap cell."""
+    """Per-run [done, total, solved, environments] counts per tier, language, kind and cell.
+
+    The solved and environment counts are 0 for kinds (an environment has
+    units of several kinds).
+    """
     out: dict[str, dict[Any, list[list[int]]]] = {
         "tier": {},
         "language": {},
@@ -364,19 +417,22 @@ def _breakdown(
         for env, r in by_env.items():
             g = grid[env]
             d, t = int(r["items_done"]), int(r["items_total"])
+            s = int(solved(r))
             slots = [
-                ("tier", g["tier"], d, t),
-                ("language", g["language"], d, t),
-                ("cell", (g["language"], g["tier"]), d, t),
+                ("tier", g["tier"], d, t, s, 1),
+                ("language", g["language"], d, t, s, 1),
+                ("cell", (g["language"], g["tier"]), d, t, s, 1),
             ]
             slots += [
-                ("kind", k, int(kd), int(kt))
+                ("kind", k, int(kd), int(kt), 0, 0)
                 for k, (kd, kt) in (r.get("items_by_kind") or {}).items()
             ]
-            for axis, slot, sd, st in slots:
-                c = per[axis].setdefault(slot, [0, 0])
+            for axis, slot, sd, st, ss, se in slots:
+                c = per[axis].setdefault(slot, [0, 0, 0, 0])
                 c[0] += sd
                 c[1] += st
+                c[2] += ss
+                c[3] += se
         for axis, counts in per.items():
             for slot, c in counts.items():
                 out[axis].setdefault(slot, []).append(c)
@@ -448,6 +504,12 @@ def _row(
     n = len(run_rows)
     units_total = run_rows[0]["units_total"]
     rate, se = mean_se([x["units_done"] / units_total for x in run_rows] if units_total else [])
+    envs_total = len(grid)
+    solved_per_run = [x["envs_solved"] for x in run_rows]
+    solved_rate, solved_se = mean_se([s / envs_total for s in solved_per_run])
+    solved_envs = {
+        env: c for env in grid if (c := sum(1 for by_env in whole.values() if solved(by_env[env])))
+    }
     reliable = _reliable_done(row_key, whole, grid)
     checks_all = all(x["checks_passed"] is not None for x in run_rows)
     priced = [x["cost_usd"] for x in run_rows if x["cost_usd"] is not None]
@@ -465,6 +527,13 @@ def _row(
         "budget_min": None if budget is None else round(float(budget) / 60, 2),
         "n_runs": n,
         "provisional": n < PROVISIONAL_BELOW,
+        "envs_total": envs_total,
+        "envs_solved_mean": _r(sum(solved_per_run) / n, 2),
+        "solved_rate": _r(solved_rate),
+        "solved_rate_se": _r(solved_se),
+        "solved_per_run": solved_per_run,
+        "envs_solved_all_runs": sum(1 for c in solved_envs.values() if c == n),
+        "solved_envs": solved_envs,
         "rate": _r(rate),
         "rate_se": _r(se),
         "units_done_mean": _r(sum(x["units_done"] for x in run_rows) / n, 2),
@@ -478,9 +547,11 @@ def _row(
         "checks_total": run_rows[0]["checks_total"] if checks_all else None,
         "checks_rate": _r(mean_se([x["checks_rate"] for x in run_rows])[0]) if checks_all else None,
         "n_envs": len(grid),
-        "tiers": {t: per_run_counts(parts["tier"][t]) for t in TIERS if t in parts["tier"]},
+        "tiers": {
+            t: per_run_counts(parts["tier"][t], envs=True) for t in TIERS if t in parts["tier"]
+        },
         "languages": {
-            lang: per_run_counts(parts["language"][lang])
+            lang: per_run_counts(parts["language"][lang], envs=True)
             for lang in LANGUAGES
             if lang in parts["language"]
         },
@@ -536,8 +607,14 @@ def aggregate(
         for run, by_env in sorted(whole.items()):
             cells += [_cell(row_key, run, env, by_env[env], grid) for env in grid]
 
-    def key(row: dict[str, Any]) -> tuple[float, str, str, float]:
-        return (-(row["rate"] or 0.0), row["model"], row["effort"], row["budget_min"] or 0.0)
+    def key(row: dict[str, Any]) -> tuple[float, float, str, str, float]:
+        return (
+            -(row["solved_rate"] or 0.0),
+            -(row["rate"] or 0.0),
+            row["model"],
+            row["effort"],
+            row["budget_min"] or 0.0,
+        )
 
     def ident(x: dict[str, Any]) -> tuple[Any, ...]:
         return (x["ref"], x["model"], x["agent"], x["effort"], x["budget_min"])
@@ -584,12 +661,19 @@ def main(argv: list[str] | None = None) -> int:
     notes = [
         "a run is one pass over every grid environment; only whole runs (every environment"
         " scored) count, and partial runs are never reported (pending lists them, unscored)",
-        "rate = mean over the row's whole runs of units done / units; stderr = sample standard"
-        " deviation of the run scores / sqrt(n_runs), null at one run",
+        "headline (R29): environments fully solved; an environment is solved in a run when"
+        " every one of its units is done after the guard charge (a guard charge or a tamper"
+        " flag means not solved); solved_rate = mean over the row's whole runs of environments"
+        " solved / grid environments; stderr = sample standard deviation of the per-run solved"
+        " shares / sqrt(n_runs), null at one run; rows sort by it, then by units rate",
+        "units done are the secondary measure: rate = mean over the row's whole runs of units"
+        " done / units, with its stderr computed the same way",
         f"provisional = fewer than {PROVISIONAL_BELOW} whole runs (R27)",
-        "reliability = units done in every one of the row's runs / units",
+        "envs_solved_all_runs = environments solved in every one of the row's runs;"
+        " reliability = units done in every one of the row's runs / units",
         "tiers, languages, kinds and cells: mean units done per run, with each run's count;"
-        " cells are counts, not ranks",
+        " tiers and languages also give environments solved per run; cells are counts, not"
+        " ranks",
         "floor and anchor totals are not shown: the run records do not mark them",
         "an environment the tamper scan flags scores 0 units and 0 checks",
         "a retry job replaces the earlier attempt of its batch and run",
@@ -626,8 +710,12 @@ def main(argv: list[str] | None = None) -> int:
     write_csv(args.out / "grid-cells.csv", CELL_FIELDS, cells)
     for r in rows:
         se = "" if r["rate_se"] is None else f" ±{r['rate_se']}"
+        sse = "" if r["solved_rate_se"] is None else f" ±{r['solved_rate_se']}"
         print(
             f"{r['model']} {r['effort']} {r['budget_min']} min: "
+            f"{r['envs_solved_mean']}/{r['envs_total']} environments solved = "
+            f"{r['solved_rate']}{sse} (runs {r['solved_per_run']}, all runs "
+            f"{r['envs_solved_all_runs']}); "
             f"{r['units_done_mean']}/{r['units_total']} units = {r['rate']}{se} "
             f"(n={r['n_runs']} runs{', provisional' if r['provisional'] else ''}; "
             f"runs {r['run_scores']}), reliability {r['reliable_done']}/{r['units_total']}, "

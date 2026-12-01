@@ -7,6 +7,50 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-11-30: Free environments are replaced before the Frontier v5 launch (R30, amends R25 and R26)
+
+### Decision
+
+An environment that every launch model fully solves in every run measures
+nothing under the R29 headline, so it is retired and replaced by a new
+environment in the same slot (language and size tier) before the board
+launches. On the launch runs so far, cpp-smaller-reflect-cpp,
+python-larger-django and rust-smaller-taffy were fully solved by every
+model in every run, and c-larger-curl in all but one run, one unit short;
+all four are replaced. A replacement is admitted under PLAN-v6 section 6 and
+must also meet a difficulty target: in a screen before authoring, the
+strongest calibration model fully solves it in roughly 30 to 60% of runs.
+The replacements form release 2.1 with its own lock. The eight kept
+environments are unchanged (same hashes), so their release 2.0.1 runs count
+toward release 2.1 runs, and each model's runs are completed with sessions
+on the four new environments. The public launch waits for release 2.1. The
+lead recommended holding rather than launching on nine environments and
+asked "Hold the public launch until the replacement environments are built
+and run?"; the owner answered in chat on 2026-11-30: "Hold for replacements",
+after saying "obviously if we have a free environment, we need to throw that
+out and create a new one to replace it".
+
+### Evidence
+
+- Fully solved on the launch runs made so far: cpp-smaller-reflect-cpp 6 of
+  6 runs, python-larger-django 6 of 6, rust-smaller-taffy 5 of 5,
+  c-larger-curl 5 of 6 (GPT-6.1 Terra one unit short once).
+- Twelve pass or fail environments already give a wide stderr (R29);
+  launching on nine would widen it further.
+
+### Revisit triggers
+
+- After release 2.1's runs, an environment solved by every model in every
+  run is retired the same way in the next minor release.
+- If a replacement misses the difficulty target in its screen, a different
+  candidate is screened; a slot is not filled with an environment that does
+  not meet it.
+
+### What this touched
+
+- The launch date moves from 2026-12-02 to after release 2.1. R25 and R26's
+  locks and results stay as history.
+
 ## 2026-11-30: Frontier v5 headline is environments fully solved (R29, amends PLAN-v6 section 5)
 
 ### Decision

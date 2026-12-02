@@ -106,6 +106,28 @@ workspace (not board data):
   served `amazon-ergo`, agent `vulcanbench`, five tool calls in
   `tool-calls.jsonl`, economics marks the API-equivalent unavailable.
 
+### Amendment, 2026-12-01 evening: full transcripts, Pro+ plan, sweep relaunched
+
+- The first sweep run (`legacy-settlecore-binary-parity` at Low, from tag
+  `bench/2026-12-01-amazon-ergo-frontier-v4`) archived only the first 20,000
+  characters of its `messages.jsonl`: the adapter passed the whole file to
+  `sanitize`, which caps every string at `MAX_FIELD_CHARS`, so its
+  `tool-calls.jsonl` held 3 of 254 calls. The smoke run's archive was the same
+  size and the cap went unnoticed. The operator stopped the sweep before a
+  second run finished. The adapter now sanitizes each JSON line on its own
+  (`sanitize_records`); on the interrupted matchcore transcript (189,029
+  characters, 230 lines, 39 tool calls) the old archive kept 20,027 characters
+  and the new one keeps every line and all 39 calls. The settlecore run keeps
+  its score (the verifier never reads the transcript); its full tool calls are
+  in its stream log, which was saved event by event, and its
+  `tool-calls.jsonl` is rebuilt from that log. Three interrupted partial runs
+  were moved to `runs-effort-amazon-ergo-kiro/stopped-interrupted/`.
+- Credits. That one Low run used 117.8 credits over 260 model requests and
+  64 minutes, against 0.35 for `hello-world`. The owner moved from Kiro Pro to
+  Kiro Pro+ the same evening; runs from here record `plan_name: Kiro Pro+`,
+  and the settlecore run keeps `Kiro Pro`, the plan it ran on. A credit
+  refusal still stops the sweep.
+
 ### Revisit triggers
 
 - Kiro changes Ergo out of "Experimental", changes its credit multiplier, or

@@ -69,7 +69,7 @@ VERSION = "3.8.1"
 BINARY_SHA256 = "433df44c1e94a4c3c90008b99fbd3e323977c24f6b08d0695aeb95f5f479f2c6"
 DEFAULT_BINARY = Path.home() / f".local/share/vulcanbench/kiro-cli-{VERSION}/kiro-cli"
 BINARY_ENV = "VULCANBENCH_KIRO_BIN"
-PLAN_NAME = "Kiro Pro"
+PLAN_NAME = "Kiro Pro+"
 # VulcanBench model spec -> Kiro model id (`kiro-cli chat --list-models`).
 MODELS = {"amazon-ergo": "amazon-ergo"}
 # The effort levels Kiro lists for each model (Ergo: no none, thinking always on).
@@ -277,6 +277,30 @@ class _Launch:
         self.errors: list[str] = []
         self.effort_refused = False
         self.refusal: str | None = None
+
+
+def sanitize_records(text: str, *, lines: bool = True) -> str:
+    """Redact a JSON file or JSON-lines text record by record.
+
+    ``sanitize`` caps every string at ``MAX_FIELD_CHARS``; applied to a whole
+    file it kept only the first 20,000 characters of a session transcript (the
+    Ergo sweep's first run lost all but 3 of its tool calls that way). Each JSON
+    document or line is sanitized as an object instead, so only an oversized
+    field is shortened, and any other line on its own. ``lines=False`` reads
+    the text as one JSON document (``session.json``).
+    """
+    if not lines:
+        try:
+            return json.dumps(sanitize(json.loads(text)), indent=1) + "\n"
+        except json.JSONDecodeError:
+            pass
+    out = []
+    for line in text.splitlines():
+        try:
+            out.append(json.dumps(sanitize(json.loads(line))))
+        except json.JSONDecodeError:
+            out.append(str(sanitize(line)))
+    return "\n".join(out) + ("\n" if out else "")
 
 
 def find_session(home: Path, session_id: str | None) -> Path | None:
@@ -648,12 +672,14 @@ class KiroAdapter:
             for name in ("session.json", "messages.jsonl"):
                 path = session.directory / name
                 if path.is_file():
-                    (archive / name).write_text(str(sanitize(path.read_text(errors="replace"))))
+                    text = path.read_text(errors="replace")
+                    lines = name.endswith(".jsonl")
+                    (archive / name).write_text(sanitize_records(text, lines=lines))
         for path in sorted((home / "logs").glob("*/*.log")):
             target = archive / "log" / path.name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(str(sanitize(path.read_text(errors="replace"))))
-        (archive / "stderr.txt").write_text(str(sanitize("".join(errors))))
+            target.write_text(sanitize_records(path.read_text(errors="replace")))
+        (archive / "stderr.txt").write_text(sanitize_records("".join(errors)))
         (archive / "boundary.sb").write_text(profile)
         (archive / f"{AGENT_NAME}.json").write_text(agent_json())
         (archive / "cli.json").write_text(json.dumps(SETTINGS, sort_keys=True))

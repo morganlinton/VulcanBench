@@ -255,7 +255,7 @@ def test_run_settings_home_credits_and_archive(tmp_path, monkeypatch):
 
     assert outcome.finished and outcome.subtype == "completed"
     assert outcome.session_id == SID
-    assert outcome.billing == "subscription" and outcome.plan_name == "Kiro Pro"
+    assert outcome.billing == "subscription" and outcome.plan_name == "Kiro Pro+"
     assert outcome.prompt_tokens == 0 and outcome.completion_tokens == 0
     assert outcome.cli_reported_credits == 0.25
     assert outcome.summary()["cli_reported_credits"] == 0.25
@@ -344,3 +344,39 @@ def test_dropped_effort_is_relaunched(tmp_path, monkeypatch):
 def test_effort_dropped_on_every_launch_is_infrastructure(tmp_path, monkeypatch):
     with pytest.raises(ProviderError, match="dropped --effort high on 3 launches"):
         _run(tmp_path, monkeypatch, refusals=3)
+
+
+def test_archive_keeps_a_long_transcript_whole(tmp_path):
+    rows = [
+        {
+            "timestamp": "2026-12-02T01:00:00.000Z",
+            "payload": {
+                "type": "tool_call",
+                "toolCallId": f"call_{i:04d}",
+                "toolName": "execute_bash",
+                "args": {"command": "x" * 200},
+            },
+        }
+        for i in range(300)
+    ]
+    rows.append(
+        {"payload": {"type": "tool_result", "toolCallId": "call_0000", "content": "y" * 50_000}}
+    )
+    text = "\n".join(json.dumps(r) for r in rows) + "\n"
+    assert len(text) > 80_000
+    out = kiro.sanitize_records(text)
+    kept = [json.loads(line) for line in out.splitlines()]
+    assert len(kept) == 301
+    assert kept[299]["payload"]["toolCallId"] == "call_0299"
+    # Only the oversized field is shortened, and it says so.
+    assert "truncated" in kept[300]["payload"]["content"]
+    run = tmp_path / "run"
+    (run / "kiro-session").mkdir(parents=True)
+    (run / "kiro-session/messages.jsonl").write_text(out)
+    assert len(tc.extract(run, "kiro")) == 300
+
+
+def test_one_line_jsonl_stays_one_line():
+    line = json.dumps({"payload": {"type": "user", "content": "hi"}})
+    assert kiro.sanitize_records(line + "\n").splitlines() == [line]
+    assert json.loads(kiro.sanitize_records('{"a": 1}', lines=False)) == {"a": 1}

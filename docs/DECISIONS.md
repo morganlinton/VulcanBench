@@ -128,6 +128,33 @@ workspace (not board data):
   and the settlecore run keeps `Kiro Pro`, the plan it ran on. A credit
   refusal still stops the sweep.
 
+### Amendment, 2026-12-02: Kiro's 300-request turn cap is graded, not retried
+
+- Kiro 3.8.1 ends a headless turn after 300 model requests with
+  `stopReason: max_turn_requests`, and no setting changes it (the binary's
+  settings list has no such key). Two Low runs from tag
+  `bench/2026-12-01-amazon-ergo-frontier-v4-r2` hit it (tallycore 220.0
+  credits, depotcore 191.8). The adapter counted only `end_turn` as an
+  answer, so both were thrown away as failures and would have been rerun,
+  which spends credits again and keeps only the runs that happen to finish
+  under the cap (an upward bias).
+- Decision: a capped run is graded on its workspace as it stands, like a run
+  that reaches the 3-hour timeout, with `subtype: max_turns` (the precedent
+  for a harness's own step cap). It still needs its session record to be
+  scored. The cap is the native harness's own budget, so it is part of what
+  Ergo-in-Kiro is measured on; the results page discloses it and counts
+  capped runs per level.
+- Transient Kiro service errors (`ClientNetworkError`,
+  `ServerConnectionResetError`, and the "offers no effort levels" refusal
+  seen when the model list failed to load during the same network blip at
+  02:29 PST) are now labelled infrastructure. They were already left
+  unscored and rerun; only the label changes. Granarycore (191.6 credits)
+  and stampcore (36.8) were lost to these.
+- The four discarded runs above spent 640.2 credits without a score. Their
+  workspaces were not kept, so they cannot be regraded and are rerun.
+- Runs from here come from a new tag; Low mixes runs from three tags, which
+  the results page lists.
+
 ### Revisit triggers
 
 - Kiro changes Ergo out of "Experimental", changes its credit multiplier, or

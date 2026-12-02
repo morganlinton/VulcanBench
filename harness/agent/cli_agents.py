@@ -71,6 +71,7 @@ CLI_AGENT_PROVIDERS = frozenset(
         "mirror",
         "kimi-code",
         "agy",
+        "kiro",
     }
 )
 
@@ -2073,6 +2074,9 @@ class CliAgentOutcome:
     served_model_switches: int = 0
     # Subscription usage-window snapshot around the task (quota_probe.quota_block).
     quota: dict[str, Any] | None = None
+    # Plan credits the CLI metered for the run (Kiro's ``meteringUsage``) when it
+    # reports credits instead of tokens; provenance, never priced as dollars.
+    cli_reported_credits: float | None = None
 
     def summary(self) -> dict[str, Any]:
         """Provenance block persisted into the run summary."""
@@ -2099,6 +2103,7 @@ class CliAgentOutcome:
             "served_models": self.served_models,
             "served_model_switches": self.served_model_switches,
             "quota": self.quota,
+            "cli_reported_credits": self.cli_reported_credits,
         }
 
 
@@ -2879,6 +2884,11 @@ def get_cli_agent_adapter(spec_or_name: str) -> CliAgentAdapter:  # noqa: PLR091
         from harness.agent.antigravity_cli import AntigravityAdapter  # noqa: PLC0415
 
         return AntigravityAdapter()
+    if name == "kiro":
+        # Same lazy import: kiro_cli builds on this module's helpers.
+        from harness.agent.kiro_cli import KiroAdapter  # noqa: PLC0415
+
+        return KiroAdapter()
     if name == "devin":
         # Same lazy import: devin_cli builds on this module's helpers.
         from harness.agent.devin_cli import DevinAdapter  # noqa: PLC0415

@@ -7,6 +7,53 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-02: Release 2.1 replacements use post-cutoff bug items and a difficulty screen (R31, amends PLAN-v6 sections 3 and 6)
+
+### Decision
+
+Replacement environments for release 2.1 (R30) are admitted only after a
+difficulty screen: a free blind attempt by a helper model and then one
+GPT-6.1 Terra session at max, 30 minutes, which must leave the environment
+not fully solved. Most replacements are built from real bugs whose fixes
+landed after the launch models' training cutoffs (September to November
+2026). Each entry gives one reproduction, the observed wrong result and the
+expected result or an invariant the agent can check, and never the cause,
+file, function, flag or fix; unit names are neutral. Where upstream tests
+assert internals an entry cannot state, held-out checks written for the
+environment replace them, and each is recorded in the environment's design
+notes. Authored variant checks make a fix keyed to the reproduction fail.
+Bug worklists have no floor items. Guards are charged as in PLAN-v6
+section 5. An environment that re-adds code removed from a well-known
+public repository is not used unless its screen shows it is not recalled.
+The owner asked the lead to make the benchmark robust after the strict
+headline (R29) and approved the screens and calibration ("Yes, run the
+checks", 2026-11-30; "Yes, both", 2026-12-02); this entry records the
+lead's design for them.
+
+### Evidence
+
+- Feature re-adds with complete entries were fully solved by Terra in under
+  30 minutes: valkey Path Hash (6 of 6), mypy closed TypedDicts (4 of 4),
+  regress back end (10 of 10); a helper rewrote html5ever's removed tree
+  builder from memory in 9 minutes.
+- Short lists of local bug fixes were fully or almost fully solved in blind
+  attempts (SQLite 12 of 13, PostgreSQL 10 of 10, PRQL 9 of 10).
+- In the band: ada URLPattern (Terra 4 of 6), SQLAlchemy with 11 bug units
+  (9 of 11), PostgreSQL with 26 bug units (22 of 26). Terra's misses were
+  fair against their entries and its trees showed no gaming.
+
+### Revisit triggers
+
+- Calibration (PLAN-v6 check 4) with several GPT-6.2 Sol runs per
+  environment measures the full-solve rate; an environment Sol fully solves
+  in every run is replaced again.
+- If bug supply after the cutoffs runs out for a slot, the slot's source
+  changes rather than the entry rule.
+
+### What this touched
+
+- The four replacement environments of release 2.1 and their screens.
+
 ## 2026-11-30: Free environments are replaced before the Frontier v5 launch (R30, amends R25 and R26)
 
 ### Decision

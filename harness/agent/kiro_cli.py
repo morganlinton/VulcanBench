@@ -118,6 +118,8 @@ APP_SUPPORT = Path.home() / "Library/Application Support/kiro-cli"
 # kills that launch at once and starts again, at most this many launches.
 EFFORT_REFUSED = "failed to set effort"
 EFFORT_ATTEMPTS = 3
+TURN_CAP_STOP = "max_turn_requests"
+TURN_REQUEST_CAP = 300  # observed 2026-12-02 (tallycore, depotcore Low); Kiro 3.8.1
 # Failures that are the account, the plan's credits or the service, not the model's work.
 INFRA_MARKERS = (
     "not logged in",
@@ -137,6 +139,10 @@ INFRA_MARKERS = (
     "internal server",
     "timed out",
     "ECONNRESET",
+    "TRANSIENT",
+    "network error",
+    "connection was interrupted",
+    "offers no effort levels",
 )
 _SESSION_ID = re.compile(r"sess_[0-9a-f-]{36}")
 
@@ -513,11 +519,25 @@ class KiroAdapter:
             and proc.returncode == 0
             and not outcome.timed_out
         )
-        outcome.subtype = "completed" if outcome.finished else f"exit-{proc.returncode}"
-        if outcome.finished and session.directory is None:
+        # Kiro ends a turn after TURN_REQUEST_CAP model requests (no setting changes it). Like a
+        # timeout, that is the harness's own budget running out: the workspace is graded as is.
+        capped = bool(
+            status == "success"
+            and finished.get("stopReason") == TURN_CAP_STOP
+            and proc.returncode == 0
+            and not outcome.timed_out
+        )
+        outcome.subtype = (
+            "completed"
+            if outcome.finished
+            else "max_turns"
+            if capped
+            else f"exit-{proc.returncode}"
+        )
+        if (outcome.finished or capped) and session.directory is None:
             # A run that answered without its session record cannot be audited and must not be scored.
             raise ProviderError("kiro run has no auditable session: session.json not found")
-        if not (outcome.timed_out or outcome.finished):
+        if not (outcome.timed_out or outcome.finished or capped):
             detail = ("".join(errors) + "\n" + json.dumps(stream.error or finished, default=str))[
                 -2000:
             ]
@@ -596,7 +616,10 @@ class KiroAdapter:
                 "plan": PLAN_NAME,
                 "agent_json": AGENT,
                 "settings": SETTINGS,
-                "max_turns_note": "headless mode has no step cap; the wall-clock timeout bounds the run",
+                "max_turns_note": (
+                    f"Kiro ends a turn at {TURN_REQUEST_CAP} model requests (not configurable); "
+                    "a capped run is graded as is, subtype max_turns"
+                ),
             },
         )
         proc = subprocess.Popen(

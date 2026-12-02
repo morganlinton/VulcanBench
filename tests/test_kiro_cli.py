@@ -43,7 +43,7 @@ class _FakeProc:
         return self.returncode if self._done else None
 
 
-def _events(status="success", credits=0.25, sandbox="disabled", text="DONE"):
+def _events(status="success", credits=0.25, sandbox="disabled", text="DONE", stop="end_turn"):
     rows = [
         {"type": "runStarted", "data": {"payloadSchema": "acp", "engine": "v3"}},
         {"type": "sandboxStatus", "data": {"sessionId": SID, "status": sandbox}},
@@ -69,7 +69,7 @@ def _events(status="success", credits=0.25, sandbox="disabled", text="DONE"):
             "data": {
                 "sessionId": SID,
                 "status": status,
-                "stopReason": "end_turn",
+                "stopReason": stop,
                 "finalText": text,
             },
         },
@@ -294,6 +294,33 @@ def test_kiro_sandbox_on_is_refused(tmp_path, monkeypatch):
 def test_finished_run_without_session_record_is_not_scored(tmp_path, monkeypatch):
     with pytest.raises(ProviderError, match="no auditable session"):
         _run(tmp_path, monkeypatch, session=False)
+
+
+def test_turn_request_cap_is_graded_as_max_turns(tmp_path, monkeypatch):
+    outcome, collector, _, _ = _run(tmp_path, monkeypatch, stdout=_events(stop="max_turn_requests"))
+    assert not outcome.finished and not outcome.timed_out
+    assert outcome.subtype == "max_turns"
+    assert any(name == "cli_agent_result" for name, _ in collector.events)
+
+
+def test_turn_request_cap_without_session_record_is_not_scored(tmp_path, monkeypatch):
+    with pytest.raises(ProviderError, match="no auditable session"):
+        _run(tmp_path, monkeypatch, stdout=_events(stop="max_turn_requests"), session=False)
+
+
+def test_transient_network_error_is_not_scored(tmp_path, monkeypatch):
+    lines = [
+        _events()[0],
+        json.dumps(
+            {
+                "type": "runError",
+                "data": {"message": "A network error occurred.", "retryErrorType": "TRANSIENT"},
+            }
+        )
+        + "\n",
+    ]
+    with pytest.raises(ProviderError, match="service or credit failure"):
+        _run(tmp_path, monkeypatch, stdout=lines, returncode=1)
 
 
 def test_credit_failure_is_infrastructure(tmp_path, monkeypatch):

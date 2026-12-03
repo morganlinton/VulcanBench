@@ -19,6 +19,7 @@ MODEL = "amazon-ergo"
 SPEC = f"kiro:{MODEL}"
 SID = "sess_97c1521a-2e65-49fc-b4ba-8853d9adafda"
 CALL = "call_270b709a255a5429b24324fb6fd3ac15"
+LEVELS = frozenset({"low", "medium", "high", "xhigh", "max"})
 
 
 class _Collector:
@@ -145,11 +146,18 @@ def _run(
     session=None,
     tool="execute_bash",
     refusals=0,
+    real_efforts=False,
     **kwargs,
 ):
     workspace = _pin(tmp_path, monkeypatch)
     launched = {}
-    meta = {"modelId": MODEL, "effortLevel": "high", "agentMode": "vulcanbench", **(session or {})}
+    effort = kwargs.setdefault("effort", "high")
+    if effort is not None and not real_efforts:
+        # The general path, for a model Kiro lists levels for (Ergo has none since 2026-12-02).
+        monkeypatch.setattr(kiro, "EFFORTS", {MODEL: LEVELS})
+    meta = {"modelId": MODEL, "effortLevel": effort, "agentMode": "vulcanbench", **(session or {})}
+    if meta["effortLevel"] is None:
+        del meta["effortLevel"]
 
     def fake_popen(cmd, **popen_kwargs):
         env = popen_kwargs["env"]
@@ -194,7 +202,6 @@ def _run(
         collector=collector,
         stream_log_path=stream,
         timeout_s=30,
-        effort="high",
     )
     options.update(kwargs)
     outcome = KiroAdapter().run_task(**options)
@@ -333,6 +340,24 @@ def test_credit_failure_is_infrastructure(tmp_path, monkeypatch):
     ]
     with pytest.raises(ProviderError, match="service or credit failure"):
         _run(tmp_path, monkeypatch, stdout=lines, returncode=1, session=False)
+
+
+def test_ergo_runs_at_kiro_default_without_effort(tmp_path, monkeypatch):
+    assert kiro.EFFORTS[MODEL] == frozenset()
+    outcome, collector, launched, _ = _run(tmp_path, monkeypatch, effort=None)
+    assert "--effort" not in launched["cmd"]
+    assert outcome.finished and outcome.reported_effort is None
+    assert dict(collector.events)["kiro_usage"]["effort_level"] is None
+
+
+def test_ergo_refuses_an_explicit_effort(tmp_path, monkeypatch):
+    with pytest.raises(ProviderError, match="offers no effort levels for amazon-ergo"):
+        _run(tmp_path, monkeypatch, effort="high", real_efforts=True)
+
+
+def test_ergo_default_run_that_records_an_effort_is_refused(tmp_path, monkeypatch):
+    with pytest.raises(ProviderError, match="ran effort 'medium'"):
+        _run(tmp_path, monkeypatch, effort=None, session={"effortLevel": "medium"})
 
 
 def test_unsupported_options_are_refused(tmp_path, monkeypatch):

@@ -1,37 +1,37 @@
 {
   "display_name": "VulcanBench Frontier v5 (frontier-v5), release 2: the grid",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "plan": "docs/frontier-v5/PLAN-v6.md (frozen by docs/frontier-v5/FREEZE-v6.json); release lock design in docs/DECISIONS.md 2026-11-25",
   "tasks": [],
-  "units_total": 257,
+  "units_total": 246,
   "private_tasks": {
     "c-smaller-libjwt": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "c",
       "tier": "smaller",
       "upstream": "benmcollins/libjwt",
       "units": 25
     },
-    "c-larger-curl": {
+    "c-larger-postgres": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "c",
       "tier": "larger",
-      "upstream": "curl/curl",
-      "units": 20
+      "upstream": "postgres/postgres",
+      "units": 26
     },
-    "cpp-smaller-reflect-cpp": {
+    "cpp-smaller-ada": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "cpp",
       "tier": "smaller",
-      "upstream": "getml/reflect-cpp",
-      "units": 21
+      "upstream": "ada-url/ada",
+      "units": 6
     },
     "cpp-larger-binaryen": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "cpp",
       "tier": "larger",
       "upstream": "WebAssembly/binaryen",
@@ -39,7 +39,7 @@
     },
     "java-smaller-jsoup": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "java",
       "tier": "smaller",
       "upstream": "jhy/jsoup",
@@ -47,7 +47,7 @@
     },
     "java-larger-grpc-java": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "java",
       "tier": "larger",
       "upstream": "grpc/grpc-java",
@@ -55,7 +55,7 @@
     },
     "ts-smaller-node-oidc-provider": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "javascript",
       "tier": "smaller",
       "upstream": "panva/node-oidc-provider",
@@ -63,7 +63,7 @@
     },
     "ts-larger-vercel-ai": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "javascript",
       "tier": "larger",
       "upstream": "vercel/ai",
@@ -71,31 +71,31 @@
     },
     "python-smaller-cyclopts": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "python",
       "tier": "smaller",
       "upstream": "BrianPugh/cyclopts",
       "units": 20
     },
-    "python-larger-django": {
+    "python-larger-sqlalchemy": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "python",
       "tier": "larger",
-      "upstream": "django/django",
-      "units": 25
+      "upstream": "sqlalchemy/sqlalchemy",
+      "units": 18
     },
-    "rust-smaller-taffy": {
+    "rust-smaller-taffy-bugs": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "rust",
       "tier": "smaller",
       "upstream": "DioxusLabs/taffy",
-      "units": 22
+      "units": 27
     },
     "rust-larger-nushell": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
       "language": "rust",
       "tier": "larger",
       "upstream": "nushell/nushell",
@@ -107,7 +107,7 @@
     "runner": "scripts/frontier-v5/run_gate.sh --grid",
     "grid_file": {
       "path": "tasks/frontier-v5-grid/grid.json",
-      "sha256": "54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e"
+      "sha256": "4f3c7e5a2a7538d5d8e713f3f436e4258bec6d6422afe21b01a9827086aed668"
     },
     "budget_min": 30,
     "effort": "each model's highest unblocked level (max); ultra is blocked",

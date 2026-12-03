@@ -155,6 +155,33 @@ workspace (not board data):
 - Runs from here come from a new tag; Low mixes runs from three tags, which
   the results page lists.
 
+### Amendment, 2026-12-03: one column at Kiro's default, not an effort sweep
+
+- From 2026-12-01 until 2026-12-02 15:25 PST, Kiro offered low, medium,
+  high, xhigh and max for `amazon-ergo` and saved the chosen level as
+  `effortLevel` in each `session.json`. From 15:25 it offers none for Ergo
+  ("failed to set effort ... model 'amazon-ergo' offers no effort levels"),
+  while other models on the same sign-in (Claude Haiku 5.5) still offer all
+  five. The adapter refused every run from then on, as designed: 1,740
+  refused attempts across Medium to Max, about 13 credits on probes, no run
+  at an unconfirmed level. They are kept in
+  `runs-effort-amazon-ergo-kiro/discarded-unscored/effort-refused-2026-12-02/`.
+- The saved `effortLevel` never proved a level reached the model: Kiro's log
+  does not record the request. The AWS Bedrock model card shows only
+  `medium` (and rejects `none`); Kiro Crew issue #46105 reports Kiro saving
+  `effortLevel: medium` for Ergo while Kiro Crew says Ergo "does not support
+  effort configuration". A public claim that Ergo has a single effort level
+  fits Kiro withdrawing the menu. The only counter-signal is weak: on the 5
+  tasks run at both Low and Medium, Medium showed 5,000 to 13,000 characters
+  of visible thinking where 4 of the 5 Low runs showed none (one run each).
+- Decision (owner, 2026-12-03, "Yes, one column"): Ergo is measured as one
+  column at Kiro's default, run without `--effort`, and each run's
+  `session.json` must show no `effortLevel` (a run that records one is
+  refused). The 23 Low and 5 Medium runs are kept as unpublished evidence;
+  they are not published as effort levels.
+- Smoke: `hello-world` at the default solved, no `--effort` in argv,
+  `effortLevel` absent, 0.51 credits.
+
 ### Revisit triggers
 
 - Kiro changes Ergo out of "Experimental", changes its credit multiplier, or

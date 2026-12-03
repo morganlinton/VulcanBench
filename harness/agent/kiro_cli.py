@@ -13,9 +13,13 @@ Run settings (owner decisions 2026-12-01, docs/DECISIONS.md):
   reports no token counts anywhere (stream, session files or logs), so token
   fields stay zero, the API-equivalent cost is unavailable (no ``kiro:`` price
   alias) and each run's credits are recorded instead.
-- Every effort Kiro offers for the model runs: low, medium, high, xhigh, max,
-  sent with ``--effort``. The level a run actually used is read back from the
-  session's ``session.json`` (``effortLevel``) and must match.
+- Ergo runs at Kiro's default, with no ``--effort`` (amendment 2026-12-03).
+  Kiro listed low, medium, high, xhigh and max for Ergo on 2026-12-01 and
+  withdrew them for Ergo only on 2026-12-02 ("offers no effort levels"); the
+  saved ``effortLevel`` never proved a level reached the model, and Ergo may
+  have a single setting. The run's ``session.json`` must show no
+  ``effortLevel``. A model with listed levels still takes ``--effort``, and
+  the level read back from ``session.json`` must match.
 - Web tools are off, as for every harness on the board. A custom agent lists
   the default agent's file and shell tools only; ``excludedTools`` drops the
   ``web`` category and permission rules deny web fetch, web search, MCP and
@@ -72,8 +76,9 @@ BINARY_ENV = "VULCANBENCH_KIRO_BIN"
 PLAN_NAME = "Kiro Pro+"
 # VulcanBench model spec -> Kiro model id (`kiro-cli chat --list-models`).
 MODELS = {"amazon-ergo": "amazon-ergo"}
-# The effort levels Kiro lists for each model (Ergo: no none, thinking always on).
-EFFORTS = {"amazon-ergo": frozenset({"low", "medium", "high", "xhigh", "max"})}
+# The effort levels Kiro lists for each model; empty = Kiro's default only, no --effort.
+# Ergo: low..max listed 2026-12-01, withdrawn for Ergo on 2026-12-02 (docs/DECISIONS.md).
+EFFORTS: dict[str, frozenset[str]] = {"amazon-ergo": frozenset()}
 AGENT_NAME = "vulcanbench"
 # Kiro V3's read, write and shell built-ins, by tool id (kiro.dev/docs/tools).
 AGENT_TOOLS = (
@@ -400,7 +405,13 @@ class KiroAdapter:
             raise ProviderError("kiro reports credits, not tokens; there is no live cost cap")
         if model not in MODELS:
             raise ProviderError(f"kiro model {model!r} is not configured for VulcanBench")
-        if effort not in EFFORTS[model]:
+        if not EFFORTS[model]:
+            if effort is not None:
+                raise ProviderError(
+                    f"kiro offers no effort levels for {model}; run it without --effort "
+                    "(Kiro's default)"
+                )
+        elif effort not in EFFORTS[model]:
             levels = ", ".join(sorted(EFFORTS[model]))
             raise ProviderError(f"kiro {model} requires an explicit effort: {levels}")
         if timeout_s is None or timeout_s <= 0:
@@ -556,7 +567,7 @@ class KiroAdapter:
         workspace: Path,
         prompt: str,
         kiro_model: str,
-        effort: str,
+        effort: str | None,
         collector: Any,
         model: str,
         outcome: CliAgentOutcome,
@@ -594,8 +605,7 @@ class KiroAdapter:
             AGENT_NAME,
             "--model",
             kiro_model,
-            "--effort",
-            effort,
+            *(["--effort", effort] if effort is not None else []),
             "--trust-all-tools",
             "--output-format",
             "stream-json",

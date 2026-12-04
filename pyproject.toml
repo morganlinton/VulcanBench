@@ -143,6 +143,7 @@ exclude = [
   "harness/maintenance_review_v331.py",
   "harness/maintenance_review_v332.py",
   "harness/maintenance_review_v333.py",
+  "harness/maintenance_review_v334.py",
 ]
 
 [tool.ruff.lint]
@@ -224,6 +225,7 @@ module = [
   "harness.maintenance_review_v331",
   "harness.maintenance_review_v332",
   "harness.maintenance_review_v333",
+  "harness.maintenance_review_v334",
   "harness.maintenance_summary",
   "harness.panel_comparison",
   "harness.panel_receipts",
@@ -306,6 +308,7 @@ omit = [
   "harness/maintenance_review_v331.py",
   "harness/maintenance_review_v332.py",
   "harness/maintenance_review_v333.py",
+  "harness/maintenance_review_v334.py",
   "harness/maintenance_review_v312.py",
   "harness/maintenance_review_v36.py",
   "harness/maintenance_review_v361.py",

@@ -7,6 +7,44 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-03: Amazon Ergo's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.34)
+
+### Decision
+
+Amazon Ergo's Frontier v4 column (Kiro's default, 23 runs) is judged for
+Code quality under protocol v3.34 (the v3.33 protocol on a new population)
+by Muse Spark 1.3 and Grok 4.6. Owner choice in chat, 2026-12-03: the same
+panel as GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon, and neither judge is
+from Amazon.
+
+Both judges retake the exam before any counted call. If one fails, the
+other publishes alone under the single-panel rule and the failure is
+disclosed. The round runs from a run worktree pinned to its own bench tag;
+no sweep overlaps the judging window. The population has one cell, so the
+diagnostics are five repeats from that cell and no pairs; diagnostics do not
+gate publication.
+
+### Evidence
+
+- The Ergo default column finished on 2026-12-03 at 19:49 PST: 23 of 23
+  tasks scored, 14 solved, mean functional 0.833, 1,637.3 Kiro credits,
+  every run from `bench/2026-12-03-amazon-ergo-frontier-v4-default` on Kiro
+  CLI 3.8.1 with no effort level recorded.
+- Hedgecore was run twice. The first attempt ended when Kiro stopped the
+  turn on a single reply's output limit (`stopReason` `max_tokens`, 144 model
+  requests, 75.5 credits), which the adapter does not grade, so the launcher
+  reran it (owner choice in chat, 2026-12-03); the rerun solved it. The first
+  attempt is kept unscored as evidence.
+- Four runs are excluded from judging under the existing rules: depotcore,
+  granarycore and paddockcore hit Kiro's 300-request turn cap and did not
+  finish (graded for function, excluded from judging like timeouts), and
+  cellarcore ended with an empty patch after Ergo wrote a tool call as plain
+  reply text and Kiro ended the turn.
+- Dry run of the population build and freeze on 2026-12-03 (outputs
+  discarded): 19 rows, 4 excluded, 0 missing, 19 quirk keys, largest prompt
+  45,680 characters. The Muse binary and the Cursor `2026.10.01-e373342`
+  digest matched their pins.
+
 ## 2026-12-01: Amazon Ergo on Frontier v4 through Kiro CLI, billed in plan credits
 
 ### Decision

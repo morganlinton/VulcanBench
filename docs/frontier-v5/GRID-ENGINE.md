@@ -160,13 +160,24 @@ index. A retry job replaces the earlier attempt of its batch and run. A run
 counts only when it is whole, every grid environment scored; a partial run
 (an infrastructure void not yet rerun, or batches not yet run) is never
 reported and is listed under `pending` with the number of environments
-scored. Per row: `n_runs`, the mean over the whole runs of units done over
-all units with ±1 stderr of that mean (null at one run), each run's score,
+scored. The headline is environments fully solved (R29): an environment
+is solved in a run when every one of its units is done after the guard
+charge, so a guard charge or a tamper flag means not solved. Per row:
+`n_runs`; `solved_rate`, the mean over the whole runs of environments
+solved over all grid environments (`envs_total`), with `envs_solved_mean`,
+each run's count (`solved_per_run`) and ±1 stderr of that mean
+(`solved_rate_se`: the sample standard deviation of the per-run solved
+shares over the square root of the run count, null at one run);
+`envs_solved_all_runs`, the environments solved in every whole run; and
+`solved_envs`, how many whole runs solved each environment solved at least
+once. Units done stay as the secondary measure: the mean over the whole
+runs of units done over all units with its stderr, each run's score,
 reliability (units done in every run, over the total), the same means per
-size tier, per language and per unit kind, the six-by-two cells as counts
-(mean and per run), checks passed over checks graded, and tokens and
-API-equivalent cost per run. A row with fewer than three whole runs is
-`provisional` (R27). No speed column (R13). Unscored records are excluded,
+size tier, per language and per unit kind (tiers and languages also give
+environments solved per run), the six-by-two cells as counts (mean and per
+run), checks passed over checks graded, and tokens and API-equivalent cost
+per run. Rows sort by the solved share, then by the units rate. A row with
+fewer than three whole runs is `provisional` (R27). No speed column (R13). Unscored records are excluded,
 never zeros. A record with no run index, two scored records of one row on
 one environment in one run, and runs of one row with different unit totals
 on an environment are refused. Floor and anchor totals are not shown: the

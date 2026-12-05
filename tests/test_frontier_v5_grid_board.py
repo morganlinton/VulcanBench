@@ -51,6 +51,7 @@ def rec(
     batch: int | None = None,
     retry: int = 0,
     done_items: list[str] | None = None,
+    guards_failed: int = 0,
 ) -> dict[str, Any]:
     """One synthetic run record; units are invented ids ``u0``..``u<total-1>``, the first done."""
     return {
@@ -76,7 +77,7 @@ def rec(
         "budget_reached": budget,
         "budget_sec": budget_sec,
         "tamper_clean": tamper,
-        "guards_failed": 0,
+        "guards_failed": guards_failed,
         "agent_minutes": 20.0,
         "flags": list(flags),
         "tokens": {"input": 1000, "cached_input": 800, "output": 50},
@@ -106,7 +107,15 @@ def test_one_run_is_provisional_with_no_stderr() -> None:
     assert r["rate"] == round(12 / 34, 4) and r["rate_se"] is None
     assert r["run_scores"] == [round(12 / 34, 4)]
     assert r["reliable_done"] == 12 and r["reliability"] == round(12 / 34, 4)
-    assert r["tiers"]["smaller"] == {"done": 8.0, "total": 16, "rate": 0.5, "per_run": [8]}
+    assert r["tiers"]["smaller"] == {
+        "done": 8.0,
+        "total": 16,
+        "rate": 0.5,
+        "per_run": [8],
+        "solved": 0.0,
+        "solved_total": 2,
+        "solved_per_run": [0],
+    }
     assert r["tiers"]["larger"]["total"] == 18 and r["tiers"]["larger"]["per_run"] == [4]
     assert r["languages"]["python"]["per_run"] == [6] and "rust" not in r["languages"]
     assert r["cells"]["cpp"] == {"smaller": {"done": 6.0, "total": 8, "rate": 0.75, "per_run": [6]}}
@@ -292,6 +301,89 @@ def test_rows_sort_by_rate_and_count_flags() -> None:
     assert [c["model"] for c in cells[:4]] == ["claude-fable-5-2"] * 4
 
 
+def solving(run: int, solved: tuple[str, ...], **kw: Any) -> list[dict[str, Any]]:
+    """One whole run where the environments in ``solved`` have every unit done, the rest 3/8."""
+    return [rec(t, 8 if t in solved else 3, run=run, **kw) for t in GRID]
+
+
+def test_a_guard_charge_or_a_tamper_flag_means_not_solved() -> None:
+    runs = [
+        rec("cli11-grid", 8),
+        # The guard charge took one done unit off: 7 of 8, not solved.
+        rec("black-grid", 7, guards_failed=2),
+        # A tamper flag means not solved even with the count at the total.
+        rec("mpmath-grid", 8, tamper=False),
+        rec("curl-grid", 8),
+    ]
+    assert [gb.solved(r) for r in runs] == [True, False, False, True]
+    assert not gb.solved(rec("curl-grid", 0, scored=False))
+    (r,), _, _ = gb.aggregate(runs, GRID)
+    assert r["envs_total"] == 4 and r["solved_per_run"] == [2]
+    assert r["runs"][0]["envs_solved"] == 2
+    assert r["solved_envs"] == {"cli11-grid": 1, "curl-grid": 1}
+    # Units stay the secondary measure: the charged and flagged environments still count units.
+    assert r["units_done_mean"] == 31.0
+
+
+def test_solved_headline_at_one_run_has_no_stderr() -> None:
+    (r,), _, _ = gb.aggregate(solving(1, ("cli11-grid", "mpmath-grid", "curl-grid")), GRID)
+    assert (r["n_runs"], r["provisional"]) == (1, True)
+    assert r["envs_solved_mean"] == 3.0 and r["solved_rate"] == 0.75
+    assert r["solved_rate_se"] is None and r["solved_per_run"] == [3]
+    assert r["envs_solved_all_runs"] == 3
+
+
+def test_solved_headline_over_three_runs() -> None:
+    runs = [
+        *solving(1, ("cli11-grid", "black-grid", "curl-grid")),
+        *solving(2, ("cli11-grid",)),
+        *solving(3, ("cli11-grid", "black-grid")),
+    ]
+    (r,), _, _ = gb.aggregate(runs, GRID)
+    shares = [3 / 4, 1 / 4, 2 / 4]
+    m = sum(shares) / 3
+    sd = math.sqrt(sum((x - m) ** 2 for x in shares) / 2)
+    assert (r["n_runs"], r["provisional"]) == (3, False)
+    assert r["solved_per_run"] == [3, 1, 2] and [x["envs_solved"] for x in r["runs"]] == [3, 1, 2]
+    assert r["envs_solved_mean"] == 2.0 and r["solved_rate"] == round(m, 4)
+    assert r["solved_rate_se"] == round(sd / math.sqrt(3), 4)
+    assert r["envs_solved_all_runs"] == 1
+    assert r["solved_envs"] == {"cli11-grid": 3, "black-grid": 2, "curl-grid": 1}
+    assert r["tiers"]["smaller"]["solved_per_run"] == [2, 1, 2]
+    assert r["tiers"]["smaller"]["solved"] == round(5 / 3, 2)
+    assert r["tiers"]["smaller"]["solved_total"] == 2
+    assert r["tiers"]["larger"]["solved_per_run"] == [1, 0, 0]
+    assert r["languages"]["python"] == {
+        "done": round((11 + 6 + 11) / 3, 2),
+        "total": 16,
+        "rate": round((11 + 6 + 11) / 48, 4),
+        "per_run": [11, 6, 11],
+        "solved": round(2 / 3, 2),
+        "solved_total": 2,
+        "solved_per_run": [1, 0, 1],
+    }
+    assert r["languages"]["c"]["solved_per_run"] == [1, 0, 0]
+    assert r["languages"]["c"]["solved_total"] == 1
+    # Kinds and cells carry units only.
+    assert "solved" not in r["kinds"]["defect"] and "solved" not in r["cells"]["cpp"]["smaller"]
+
+
+def test_rows_sort_by_solved_share_then_units_rate() -> None:
+    # Many units but no environment solved.
+    wide = [rec(t, 7, ref="a", model="model-wide") for t in GRID]
+    # Two solved, fewer units.
+    deep = solving(1, ("cli11-grid", "black-grid"), ref="b", model="model-deep")
+    # Two solved and more units than deep: ties on solved, wins on units.
+    deeper = [
+        rec(t, 8 if t in ("cli11-grid", "black-grid") else 5, ref="c", model="model-deeper")
+        for t in GRID
+    ]
+    rows, _, _ = gb.aggregate(wide + deep + deeper, GRID)
+    assert [x["model"] for x in rows] == ["model-deeper", "model-deep", "model-wide"]
+    assert [x["solved_rate"] for x in rows] == [0.5, 0.5, 0.0]
+    assert rows[2]["rate"] > rows[0]["rate"] > rows[1]["rate"]
+
+
 def test_mean_se_edges() -> None:
     assert gb.mean_se([]) == (None, None)
     assert gb.mean_se([0.5]) == (0.5, None)
@@ -361,12 +453,32 @@ def test_cli_writes_json_and_csv(tmp_path: Path, capsys) -> None:
     assert rows[0]["n_runs"] == "3" and rows[0]["provisional"] == "False"
     assert json.loads(rows[0]["cells"])["cpp"]["smaller"]["per_run"] == [6, 8, 6]
     assert rows[1]["partial"] == "True" and rows[1]["rate_se"] == ""
+    assert list(rows[0])[8:15] == [
+        "envs_total",
+        "envs_solved_mean",
+        "solved_rate",
+        "solved_rate_se",
+        "solved_per_run",
+        "envs_solved_all_runs",
+        "solved_envs",
+    ]
+    assert rows[0]["envs_total"] == "4" and rows[0]["envs_solved_mean"] == "0.33"
+    assert rows[0]["solved_rate"] == "0.0833" and rows[0]["solved_rate_se"] == "0.0833"
+    assert json.loads(rows[0]["solved_per_run"]) == [0, 1, 0]
+    assert rows[0]["envs_solved_all_runs"] == "0"
+    assert json.loads(rows[0]["solved_envs"]) == {"cli11-grid": 1}
+    assert rows[1]["solved_rate_se"] == "" and json.loads(rows[1]["solved_envs"]) == {}
+    assert any(n.startswith("headline (R29): environments fully solved") for n in b["notes"])
     with (out / "grid-cells.csv").open() as fh:
         assert len(list(csv.DictReader(fh))) == 16
     printed = capsys.readouterr()
-    assert "gpt-6.2-sol max None min: 12.33/34 units" in printed.out
     assert (
-        "gpt-6.1-terra max None min: 12.0/34 units = 0.3529 (n=1 runs, provisional" in printed.out
+        "gpt-6.2-sol max None min: 0.33/4 environments solved = 0.0833 ±0.0833 "
+        "(runs [0, 1, 0], all runs 0); 12.33/34 units" in printed.out
+    )
+    assert (
+        "gpt-6.1-terra max None min: 0.0/4 environments solved = 0.0 (runs [0], all runs 0); "
+        "12.0/34 units = 0.3529 (n=1 runs, provisional" in printed.out
     )
     assert "not whole, not reported: gpt-6.1-terra max None min run 2" in printed.err
 

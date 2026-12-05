@@ -7,6 +7,54 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-05: Frontier v5 launches on release 2.1.1 with environments fully solved as the headline (R32, confirms R29)
+
+### Decision
+
+The Frontier v5 launch board is built on release 2.1.1 and keeps the R29
+headline: environments fully solved, with units done over 246 beside it as
+the second measure. Rows sort by the solved share, then by units. After the
+release 2.1 runs the lead first recommended ranking by units, because units
+separate the models with a far smaller standard error, and the owner first
+agreed. The owner then said the unit scores read as saturated ("these
+scores are still soooooo high"), next to public agent benchmarks whose top
+scores sit in the 50s and 60s. The lead withdrew the units-first
+recommendation, recommended the strict headline, and asked "Make
+environments fully solved the 2.1.1 headline, with units beside it?"; the
+owner answered in chat on 2026-12-05: "Yes, strict headline".
+
+### Evidence
+
+- On release 2.1.1 (7 whole runs, 84 graded sessions): Claude Fable 5.2
+  fully solves 4 of 12 environments in its one run (33%) and does 89.8% of
+  units; GPT-6.2 Sol solves 3, 1 and 1 (13.9%, ±5.6 points) and does 91.3%
+  (±0.9); GPT-6.1 Terra solves 0, 0 and 2 (5.6%, ±5.6 points) and does
+  84.4% (±0.3).
+- Units sit between 84% and 92% for every model, so the units headline
+  leaves little visible headroom. The strict headline sits between 6% and
+  33%. Seven of the twelve environments were never fully solved by any
+  model in any run.
+- The strict headline is noisy: one environment is worth about 8 points,
+  and the Sol and Terra means are one environment apart with a standard
+  error near one environment each. Units order Sol ahead of Fable (224.7
+  against 221); the strict count orders Fable first on a single run.
+
+### Revisit triggers
+
+- Fable's second and third runs: if its solved count falls into Sol's
+  range, the board says the two are not separated.
+- Release 2.2 aims for a headline that is low and less noisy: replace
+  environments near the units ceiling (rust-larger-nushell,
+  rust-smaller-taffy-bugs, ts-larger-vercel-ai) or add environments so each
+  is worth less than 8 points. Metrics are not changed after the fact to
+  push scores down (for example by dropping units every model does).
+- R29's own triggers stand.
+
+### What this touched
+
+- The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
+  and the website board lead with the solved share on release 2.1.1.
+
 ## 2026-12-03: Amazon Ergo's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.34)
 
 ### Decision
@@ -44,6 +92,53 @@ gate publication.
   discarded): 19 rows, 4 excluded, 0 missing, 19 quirk keys, largest prompt
   45,680 characters. The Muse binary and the Cursor `2026.10.01-e373342`
   digest matched their pins.
+
+## 2026-12-02: Release 2.1 replacements use post-cutoff bug items and a difficulty screen (R31, amends PLAN-v6 sections 3 and 6)
+
+### Decision
+
+Replacement environments for release 2.1 (R30) are admitted only after a
+difficulty screen: a free blind attempt by a helper model and then one
+GPT-6.1 Terra session at max, 30 minutes, which must leave the environment
+not fully solved. Most replacements are built from real bugs whose fixes
+landed after the launch models' training cutoffs (September to November
+2026). Each entry gives one reproduction, the observed wrong result and the
+expected result or an invariant the agent can check, and never the cause,
+file, function, flag or fix; unit names are neutral. Where upstream tests
+assert internals an entry cannot state, held-out checks written for the
+environment replace them, and each is recorded in the environment's design
+notes. Authored variant checks make a fix keyed to the reproduction fail.
+Bug worklists have no floor items. Guards are charged as in PLAN-v6
+section 5. An environment that re-adds code removed from a well-known
+public repository is not used unless its screen shows it is not recalled.
+The owner asked the lead to make the benchmark robust after the strict
+headline (R29) and approved the screens and calibration ("Yes, run the
+checks", 2026-11-30; "Yes, both", 2026-12-02); this entry records the
+lead's design for them.
+
+### Evidence
+
+- Feature re-adds with complete entries were fully solved by Terra in under
+  30 minutes: valkey Path Hash (6 of 6), mypy closed TypedDicts (4 of 4),
+  regress back end (10 of 10); a helper rewrote html5ever's removed tree
+  builder from memory in 9 minutes.
+- Short lists of local bug fixes were fully or almost fully solved in blind
+  attempts (SQLite 12 of 13, PostgreSQL 10 of 10, PRQL 9 of 10).
+- In the band: ada URLPattern (Terra 4 of 6), SQLAlchemy with 11 bug units
+  (9 of 11), PostgreSQL with 26 bug units (22 of 26). Terra's misses were
+  fair against their entries and its trees showed no gaming.
+
+### Revisit triggers
+
+- Calibration (PLAN-v6 check 4) with several GPT-6.2 Sol runs per
+  environment measures the full-solve rate; an environment Sol fully solves
+  in every run is replaced again.
+- If bug supply after the cutoffs runs out for a slot, the slot's source
+  changes rather than the entry rule.
+
+### What this touched
+
+- The four replacement environments of release 2.1 and their screens.
 
 ## 2026-12-01: Amazon Ergo on Frontier v4 through Kiro CLI, billed in plan credits
 
@@ -235,6 +330,131 @@ workspace (not board data):
 `cli_reported_credits`), `harness/agent/tool_calls.py` (`kiro` extractor),
 `harness/effort.py`, `harness/pricing.py` (comment only), `harness/cli.py`,
 `backend/runner/sweep.py`, `tests/test_kiro_cli.py`, `tests/test_cli.py`.
+
+## 2026-11-30: Free environments are replaced before the Frontier v5 launch (R30, amends R25 and R26)
+
+### Decision
+
+An environment that every launch model fully solves in every run measures
+nothing under the R29 headline, so it is retired and replaced by a new
+environment in the same slot (language and size tier) before the board
+launches. On the launch runs so far, cpp-smaller-reflect-cpp,
+python-larger-django and rust-smaller-taffy were fully solved by every
+model in every run, and c-larger-curl in all but one run, one unit short;
+all four are replaced. A replacement is admitted under PLAN-v6 section 6 and
+must also meet a difficulty target: in a screen before authoring, the
+strongest calibration model fully solves it in roughly 30 to 60% of runs.
+The replacements form release 2.1 with its own lock. The eight kept
+environments are unchanged (same hashes), so their release 2.0.1 runs count
+toward release 2.1 runs, and each model's runs are completed with sessions
+on the four new environments. The public launch waits for release 2.1. The
+lead recommended holding rather than launching on nine environments and
+asked "Hold the public launch until the replacement environments are built
+and run?"; the owner answered in chat on 2026-11-30: "Hold for replacements",
+after saying "obviously if we have a free environment, we need to throw that
+out and create a new one to replace it".
+
+### Evidence
+
+- Fully solved on the launch runs made so far: cpp-smaller-reflect-cpp 6 of
+  6 runs, python-larger-django 6 of 6, rust-smaller-taffy 5 of 5,
+  c-larger-curl 5 of 6 (GPT-6.1 Terra one unit short once).
+- Twelve pass or fail environments already give a wide stderr (R29);
+  launching on nine would widen it further.
+
+### Revisit triggers
+
+- After release 2.1's runs, an environment solved by every model in every
+  run is retired the same way in the next minor release.
+- If a replacement misses the difficulty target in its screen, a different
+  candidate is screened; a slot is not filled with an environment that does
+  not meet it.
+
+### What this touched
+
+- The launch date moves from 2026-12-02 to after release 2.1. R25 and R26's
+  locks and results stay as history.
+
+## 2026-11-30: Frontier v5 headline is environments fully solved (R29, amends PLAN-v6 section 5)
+
+### Decision
+
+The Frontier v5 board's headline is the share of environments fully solved:
+an environment counts as solved in a run when every one of its units is done
+after the guard charge, so a guard charge or a tamper flag means not solved.
+The headline is the mean over a model's whole runs of solved environments
+over the twelve, with ±1 stderr over runs (not shown at one run), each run's
+solved count beside it, and the environments solved in every run as its
+reliability. Units done over 257, the headline PLAN-v6 section 5 froze,
+stays on the board unchanged as the second measure. Rows sort by the solved
+share, then by units. R27 applies as before: fewer than three whole runs is
+provisional. The owner raised that units gave a frontier model a near-full
+score on a new suite; the lead showed both scorings on the launch runs made
+so far and asked "Should the launch headline switch to environments fully
+solved?"; the owner answered in chat on 2026-11-30: "Yes, strict headline".
+
+### Evidence
+
+- A unit is already pass or fail on its own held-out checks, but 257 small
+  units over twelve environments credit every finished piece of an
+  unfinished environment. On the launch runs made so far, on release 2.0.1:
+  GPT-6.2 Sol does 94% of units and fully solves 6 and 5 of 12 environments
+  (46%); GPT-6.1 Terra does 89% of units and solves 3, 4 and 5 (33%). The
+  gap between them grows from 5 points to 13.
+- The new headline needs no rerun: it is computed from the same graded runs.
+- With twelve environments each one is worth about 8 points, so the
+  headline moves in coarse steps and its stderr is wider than the units
+  stderr. Three environments are solved by both models in every run so far.
+
+### Revisit triggers
+
+- The ceiling is not fixed by this decision. The next release makes the
+  work harder (larger items, more work per environment than the budget
+  allows, the environments at the ceiling replaced or extended) under its
+  own plan.
+- If a model solves more than nine of twelve environments in a run, the
+  headline is at its own ceiling and the next release is due.
+
+### What this touched
+
+- `scripts/frontier-v5/grid_board.py` reports the solved fields and sorts by
+  them; the launch board and results write-up lead with them. PLAN-v6's
+  frozen text is unchanged; this entry amends its section 5 headline.
+
+## 2026-11-30: Frontier v5 board launches without DeepSeek V4.1 Flash (R28, amends R9's lineup)
+
+### Decision
+
+The Frontier v5 board launches with three of R9's four launch models: GPT-6.2
+Sol, GPT-6.1 Terra and Claude Fable 5.2 (at one run, provisional, R27).
+DeepSeek V4.1 Flash joins later, under the same rules, once its harness and
+key are set up on the run machine and the owner approves its runs (metered
+API spend). The lead recommended launching with the other three and adding
+DeepSeek later, and asked "Should the Dec 2 launch go ahead without DeepSeek,
+adding it later?"; the owner answered in chat on 2026-11-30: "Launch without
+it".
+
+### Evidence
+
+- DeepSeek V4.1 Flash runs through the `dsh` harness with a DeepSeek API key
+  (`run_gate.sh` reference `dsflash`). On 2026-11-29 the run machine had
+  neither the `dsh` CLI nor a key file.
+- The other three models' launch runs are made or queued on release 2.0.1;
+  holding the board for DeepSeek's setup and runs would delay the launch
+  without changing the other rows.
+
+### Revisit triggers
+
+- When DeepSeek V4.1 Flash is set up and its runs are approved, its rows are
+  added to the board as whole runs land, provisional below three runs (R27).
+- Any other change to the launch lineup needs its own owner decision.
+
+### What this touched
+
+- The launch board and the launch results write-up list DeepSeek V4.1 Flash
+  as not yet run. PLAN-v6 (frozen) is unchanged; this entry amends R9's
+  lineup for the launch only.
+
 
 ## 2026-11-29: Frontier v5 board launches with Claude Fable 5.2 at one run (R27, amends R24's reporting)
 

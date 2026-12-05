@@ -7,6 +7,54 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-05: Frontier v5 launches on release 2.1.1 with environments fully solved as the headline (R32, confirms R29)
+
+### Decision
+
+The Frontier v5 launch board is built on release 2.1.1 and keeps the R29
+headline: environments fully solved, with units done over 246 beside it as
+the second measure. Rows sort by the solved share, then by units. After the
+release 2.1 runs the lead first recommended ranking by units, because units
+separate the models with a far smaller standard error, and the owner first
+agreed. The owner then said the unit scores read as saturated ("these
+scores are still soooooo high"), next to public agent benchmarks whose top
+scores sit in the 50s and 60s. The lead withdrew the units-first
+recommendation, recommended the strict headline, and asked "Make
+environments fully solved the 2.1.1 headline, with units beside it?"; the
+owner answered in chat on 2026-12-05: "Yes, strict headline".
+
+### Evidence
+
+- On release 2.1.1 (7 whole runs, 84 graded sessions): Claude Fable 5.2
+  fully solves 4 of 12 environments in its one run (33%) and does 89.8% of
+  units; GPT-6.2 Sol solves 3, 1 and 1 (13.9%, ±5.6 points) and does 91.3%
+  (±0.9); GPT-6.1 Terra solves 0, 0 and 2 (5.6%, ±5.6 points) and does
+  84.4% (±0.3).
+- Units sit between 84% and 92% for every model, so the units headline
+  leaves little visible headroom. The strict headline sits between 6% and
+  33%. Seven of the twelve environments were never fully solved by any
+  model in any run.
+- The strict headline is noisy: one environment is worth about 8 points,
+  and the Sol and Terra means are one environment apart with a standard
+  error near one environment each. Units order Sol ahead of Fable (224.7
+  against 221); the strict count orders Fable first on a single run.
+
+### Revisit triggers
+
+- Fable's second and third runs: if its solved count falls into Sol's
+  range, the board says the two are not separated.
+- Release 2.2 aims for a headline that is low and less noisy: replace
+  environments near the units ceiling (rust-larger-nushell,
+  rust-smaller-taffy-bugs, ts-larger-vercel-ai) or add environments so each
+  is worth less than 8 points. Metrics are not changed after the fact to
+  push scores down (for example by dropping units every model does).
+- R29's own triggers stand.
+
+### What this touched
+
+- The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
+  and the website board lead with the solved share on release 2.1.1.
+
 ## 2026-12-02: Release 2.1 replacements use post-cutoff bug items and a difficulty screen (R31, amends PLAN-v6 sections 3 and 6)
 
 ### Decision

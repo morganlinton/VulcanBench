@@ -67,6 +67,7 @@ CLI_HARNESSES = (
     "mirror",
     "kimi-code",
     "agy",
+    "kiro",
 )
 HARNESSES = (*CLI_HARNESSES, "vulcan")
 EFFORT_ORDER = ("minimal", "low", "medium", "high", "extra-high", "max", "ultra")

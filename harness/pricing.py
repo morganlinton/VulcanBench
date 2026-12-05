@@ -168,6 +168,9 @@ _PER_MILLION = 1_000_000.0
 # No "devin:" alias on purpose: Devin's SWE models have no public API price
 # (the catalog lists SWE-2 as cost tier "Free"), so devin: specs stay unpriced
 # and the economics receipt reports the API-equivalent value as unavailable.
+# No "kiro:" alias either: Kiro CLI reports plan credits, never token counts, so
+# there is nothing to price; runs record credits and the API-equivalent value
+# is unavailable (same receipt as Cursor's token-less runs).
 _SPEC_ALIASES = {
     "claude-code:": "anthropic:",
     "codex:": "openai:",

@@ -55,6 +55,44 @@ owner answered in chat on 2026-12-05: "Yes, strict headline".
 - The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
   and the website board lead with the solved share on release 2.1.1.
 
+## 2026-12-03: Amazon Ergo's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.34)
+
+### Decision
+
+Amazon Ergo's Frontier v4 column (Kiro's default, 23 runs) is judged for
+Code quality under protocol v3.34 (the v3.33 protocol on a new population)
+by Muse Spark 1.3 and Grok 4.6. Owner choice in chat, 2026-12-03: the same
+panel as GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon, and neither judge is
+from Amazon.
+
+Both judges retake the exam before any counted call. If one fails, the
+other publishes alone under the single-panel rule and the failure is
+disclosed. The round runs from a run worktree pinned to its own bench tag;
+no sweep overlaps the judging window. The population has one cell, so the
+diagnostics are five repeats from that cell and no pairs; diagnostics do not
+gate publication.
+
+### Evidence
+
+- The Ergo default column finished on 2026-12-03 at 19:49 PST: 23 of 23
+  tasks scored, 14 solved, mean functional 0.833, 1,637.3 Kiro credits,
+  every run from `bench/2026-12-03-amazon-ergo-frontier-v4-default` on Kiro
+  CLI 3.8.1 with no effort level recorded.
+- Hedgecore was run twice. The first attempt ended when Kiro stopped the
+  turn on a single reply's output limit (`stopReason` `max_tokens`, 144 model
+  requests, 75.5 credits), which the adapter does not grade, so the launcher
+  reran it (owner choice in chat, 2026-12-03); the rerun solved it. The first
+  attempt is kept unscored as evidence.
+- Four runs are excluded from judging under the existing rules: depotcore,
+  granarycore and paddockcore hit Kiro's 300-request turn cap and did not
+  finish (graded for function, excluded from judging like timeouts), and
+  cellarcore ended with an empty patch after Ergo wrote a tool call as plain
+  reply text and Kiro ended the turn.
+- Dry run of the population build and freeze on 2026-12-03 (outputs
+  discarded): 19 rows, 4 excluded, 0 missing, 19 quirk keys, largest prompt
+  45,680 characters. The Muse binary and the Cursor `2026.10.01-e373342`
+  digest matched their pins.
+
 ## 2026-12-02: Release 2.1 replacements use post-cutoff bug items and a difficulty screen (R31, amends PLAN-v6 sections 3 and 6)
 
 ### Decision
@@ -101,6 +139,197 @@ lead's design for them.
 ### What this touched
 
 - The four replacement environments of release 2.1 and their screens.
+
+## 2026-12-01: Amazon Ergo on Frontier v4 through Kiro CLI, billed in plan credits
+
+### Decision
+
+The owner asked to benchmark Amazon's new model Ergo and to run the full
+effort sweep on Frontier v4. Amazon Ergo-1.0 (released 2026-12-01, open
+weights, 1.1T total and 55B active parameters) runs on VulcanBench Frontier v4
+in Amazon's own harness (the native-harness rule), one task at a time from a
+tagged run worktree under the flat 3-hour task timeout, like every sweep.
+
+- Harness: Kiro CLI, V3 headless mode
+  (`kiro-cli chat --v3 --no-interactive --output-format stream-json`), adapter
+  `harness/agent/kiro_cli.py`, spec `kiro:amazon-ergo`. Kiro lists Ergo as
+  `amazon-ergo`, an "Experimental preview" at 1.2x credits. Pinned to Kiro CLI
+  3.8.1 by the sha256 of the universal binary from Kiro's official installer,
+  kept in `~/.local/share/vulcanbench/kiro-cli-3.8.1/`. Auto-update is off in
+  the operator's settings and in each run's settings, and the pin directory is
+  not writable inside the sandbox.
+- Billing (owner decision 2026-12-01): the owner's Kiro Pro plan through
+  Kiro's Google sign-in, not an API key; `KIRO_API_KEY` is never passed to a
+  run. Kiro meters runs in credits and reports no token counts anywhere, so
+  each run records its credits (`cli_reported_credits`, from the stream's
+  `meteringUsage`) and the API-equivalent cost is unavailable, the same receipt
+  as Cursor's token-less runs. There is no `kiro:` price alias and no live
+  cost cap. A credit or quota refusal is infrastructure, not a result.
+- Effort (owner decision 2026-12-01: the full sweep): Kiro offers low,
+  medium, high, xhigh and max for Ergo (no none: Ergo always reasons), so Ergo
+  runs Low, Medium, High, Extra-high and Max (115 runs). The adapter sends
+  `--effort` and checks the session's `session.json` (`effortLevel`,
+  `modelId`, `agentMode`) against the request; a mismatch voids the run.
+- Web tools off. A custom agent, `vulcanbench`, lists Kiro V3's read, write
+  and shell built-ins only (`read_file`, `list_directory`, `file_search`,
+  `grep_search`, `code`, `fs_write`, `fs_append`, `str_replace`,
+  `delete_file`, `execute_bash`), excludes the `web` category, sets
+  `includeMcpJson` and `includePowers` off, and denies web fetch, web search,
+  MCP and subagents in its permission rules. The agent sets no `prompt`, so
+  Kiro's own system prompt is unchanged. Kiro's on-demand loader
+  (`load_resource`, `tool_call`) offers only tools from the list. Any call to
+  a tool outside the list voids the run.
+- Private `KIRO_HOME` per run, holding only the custom agent, the run's
+  settings and Kiro's per-run state (sessions, logs, memories), so no earlier
+  session, memory or setting is visible; the real `~/.kiro` is denied. The
+  sign-in token is not under `KIRO_HOME`: Kiro keeps it in
+  `~/Library/Application Support/kiro-cli`, which the run may write (token
+  refresh, Kiro's bundled runtime) and the archive never reads.
+
+Settings that follow the board's existing rules, not new choices:
+`--trust-all-tools` (headless mode has no one to approve a call) inside the
+macOS outer sandbox Antigravity, Kimi Code and Mirror use, with Kiro's own
+`--sandbox` off because it is sandbox-exec too and cannot nest; shell network
+is not isolated, as on every harness. Kiro's defaults otherwise stand,
+including its auxiliary calls (session titles), whose credits Kiro records
+apart from the main agent's (`creditSplit`).
+
+Traces: the stream carries no tool names, so tool calls come from the
+session's `messages.jsonl` (`tool_call` and `tool_result` payloads), which the
+adapter archives with `session.json` and Kiro's logs under `kiro-session/`;
+Kiro's workspace snapshots are left out.
+
+### Evidence
+
+Probes on 2026-12-01, on the Kiro Pro sign-in, at Low, from a scratch
+workspace (not board data):
+
+- `kiro-cli chat --list-models --format json` lists `amazon-ergo` (1M
+  context, 1.2x credits); the session config lists its effort levels as low
+  to max, default medium, thinking not toggleable.
+- A one-word answer used 0.16 credits; a write-a-file-and-run-a-command task
+  under the outer sandbox and custom agent used 0.23 credits in 45 s. The
+  stream's `metadata.meteringUsage` equals the session's `usage_summary` and
+  the main share of `creditSplit`. No input or output token count appears in
+  the stream, `session.json`, `messages.jsonl` or Kiro's logs; the only size
+  figure is a context-usage percentage.
+- A fresh `KIRO_HOME` keeps the sign-in (`kiro-cli whoami`), because the token
+  lives in Application Support.
+- Asked to search the web and fetch a URL, the model never had a web tool and
+  used `curl` in the shell instead; asked to load `tool::web_fetch`,
+  `tool::remote_web_search` and `tool::invoke_sub_agent` through
+  `load_resource`, each call was refused as not in the catalogue. The web audit
+  reads every probe stream as `no_web`.
+- Kiro's context breakdown shows the same prompt size for the custom agent and
+  the default agent (3,026 tokens for the same task) and smaller tool
+  definitions (4,778 against 6,427 tokens), so only tools were removed. Ergo
+  declines to quote its system instructions under either agent.
+- Effort race. The first smoke run printed `failed to set effort 'low': model
+  'amazon-ergo' offers no effort levels` and ran with no `effortLevel` in
+  `session.json`: Kiro had created the session (`session/new`) before its model
+  list arrived (`listAvailableModels` took 917 ms), so `--effort` was dropped.
+  The readback check refused the run. The warning reaches stderr before the
+  first model call, so the adapter now kills that launch on the warning and
+  starts again in a fresh `KIRO_HOME`, up to three launches (each discarded
+  launch is recorded as `kiro_effort_retry`); three in a row is
+  infrastructure.
+- Smoke run through `vulcanbench run` on `hello-world` at Low, from the
+  working checkout (not board data), after the fix: functional 1.0, total
+  0.9977, 208 s wall, 0.35 credits over 7 model requests, `effortLevel: low`,
+  served `amazon-ergo`, agent `vulcanbench`, five tool calls in
+  `tool-calls.jsonl`, economics marks the API-equivalent unavailable.
+
+### Amendment, 2026-12-01 evening: full transcripts, Pro+ plan, sweep relaunched
+
+- The first sweep run (`legacy-settlecore-binary-parity` at Low, from tag
+  `bench/2026-12-01-amazon-ergo-frontier-v4`) archived only the first 20,000
+  characters of its `messages.jsonl`: the adapter passed the whole file to
+  `sanitize`, which caps every string at `MAX_FIELD_CHARS`, so its
+  `tool-calls.jsonl` held 3 of 254 calls. The smoke run's archive was the same
+  size and the cap went unnoticed. The operator stopped the sweep before a
+  second run finished. The adapter now sanitizes each JSON line on its own
+  (`sanitize_records`); on the interrupted matchcore transcript (189,029
+  characters, 230 lines, 39 tool calls) the old archive kept 20,027 characters
+  and the new one keeps every line and all 39 calls. The settlecore run keeps
+  its score (the verifier never reads the transcript); its full tool calls are
+  in its stream log, which was saved event by event, and its
+  `tool-calls.jsonl` is rebuilt from that log. Three interrupted partial runs
+  were moved to `runs-effort-amazon-ergo-kiro/stopped-interrupted/`.
+- Credits. That one Low run used 117.8 credits over 260 model requests and
+  64 minutes, against 0.35 for `hello-world`. The owner moved from Kiro Pro to
+  Kiro Pro+ the same evening; runs from here record `plan_name: Kiro Pro+`,
+  and the settlecore run keeps `Kiro Pro`, the plan it ran on. A credit
+  refusal still stops the sweep.
+
+### Amendment, 2026-12-02: Kiro's 300-request turn cap is graded, not retried
+
+- Kiro 3.8.1 ends a headless turn after 300 model requests with
+  `stopReason: max_turn_requests`, and no setting changes it (the binary's
+  settings list has no such key). Two Low runs from tag
+  `bench/2026-12-01-amazon-ergo-frontier-v4-r2` hit it (tallycore 220.0
+  credits, depotcore 191.8). The adapter counted only `end_turn` as an
+  answer, so both were thrown away as failures and would have been rerun,
+  which spends credits again and keeps only the runs that happen to finish
+  under the cap (an upward bias).
+- Decision: a capped run is graded on its workspace as it stands, like a run
+  that reaches the 3-hour timeout, with `subtype: max_turns` (the precedent
+  for a harness's own step cap). It still needs its session record to be
+  scored. The cap is the native harness's own budget, so it is part of what
+  Ergo-in-Kiro is measured on; the results page discloses it and counts
+  capped runs per level.
+- Transient Kiro service errors (`ClientNetworkError`,
+  `ServerConnectionResetError`, and the "offers no effort levels" refusal
+  seen when the model list failed to load during the same network blip at
+  02:29 PST) are now labelled infrastructure. They were already left
+  unscored and rerun; only the label changes. Granarycore (191.6 credits)
+  and stampcore (36.8) were lost to these.
+- The four discarded runs above spent 640.2 credits without a score. Their
+  workspaces were not kept, so they cannot be regraded and are rerun.
+- Runs from here come from a new tag; Low mixes runs from three tags, which
+  the results page lists.
+
+### Amendment, 2026-12-03: one column at Kiro's default, not an effort sweep
+
+- From 2026-12-01 until 2026-12-02 15:25 PST, Kiro offered low, medium,
+  high, xhigh and max for `amazon-ergo` and saved the chosen level as
+  `effortLevel` in each `session.json`. From 15:25 it offers none for Ergo
+  ("failed to set effort ... model 'amazon-ergo' offers no effort levels"),
+  while other models on the same sign-in (Claude Haiku 5.5) still offer all
+  five. The adapter refused every run from then on, as designed: 1,740
+  refused attempts across Medium to Max, about 13 credits on probes, no run
+  at an unconfirmed level. They are kept in
+  `runs-effort-amazon-ergo-kiro/discarded-unscored/effort-refused-2026-12-02/`.
+- The saved `effortLevel` never proved a level reached the model: Kiro's log
+  does not record the request. The AWS Bedrock model card shows only
+  `medium` (and rejects `none`); Kiro Crew issue #46105 reports Kiro saving
+  `effortLevel: medium` for Ergo while Kiro Crew says Ergo "does not support
+  effort configuration". A public claim that Ergo has a single effort level
+  fits Kiro withdrawing the menu. The only counter-signal is weak: on the 5
+  tasks run at both Low and Medium, Medium showed 5,000 to 13,000 characters
+  of visible thinking where 4 of the 5 Low runs showed none (one run each).
+- Decision (owner, 2026-12-03, "Yes, one column"): Ergo is measured as one
+  column at Kiro's default, run without `--effort`, and each run's
+  `session.json` must show no `effortLevel` (a run that records one is
+  refused). The 23 Low and 5 Medium runs are kept as unpublished evidence;
+  they are not published as effort levels.
+- Smoke: `hello-world` at the default solved, no `--effort` in argv,
+  `effortLevel` absent, 0.51 credits.
+
+### Revisit triggers
+
+- Kiro changes Ergo out of "Experimental", changes its credit multiplier, or
+  starts reporting token counts (then price the runs).
+- A Kiro CLI update: re-pin and re-check the tool catalogue, the effort
+  readback and the sign-in location before any further runs.
+- Plan credits run out during the sweep: the sweep pauses as infrastructure;
+  buying overage credits is the owner's call, never automatic.
+
+### What this touched
+
+`harness/agent/kiro_cli.py` (new), `harness/agent/cli_agents.py` (registry,
+`cli_reported_credits`), `harness/agent/tool_calls.py` (`kiro` extractor),
+`harness/effort.py`, `harness/pricing.py` (comment only), `harness/cli.py`,
+`backend/runner/sweep.py`, `tests/test_kiro_cli.py`, `tests/test_cli.py`.
 
 ## 2026-11-30: Free environments are replaced before the Frontier v5 launch (R30, amends R25 and R26)
 
@@ -225,6 +454,7 @@ it".
 - The launch board and the launch results write-up list DeepSeek V4.1 Flash
   as not yet run. PLAN-v6 (frozen) is unchanged; this entry amends R9's
   lineup for the launch only.
+
 
 ## 2026-11-29: Frontier v5 board launches with Claude Fable 5.2 at one run (R27, amends R24's reporting)
 

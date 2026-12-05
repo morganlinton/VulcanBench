@@ -712,6 +712,40 @@ def _agy(run_dir: Path) -> list[dict[str, Any]]:
 _EXIT_CODE = re.compile(r"Command exited with code (-?\d+)")
 
 
+def _kiro(run_dir: Path) -> list[dict[str, Any]]:
+    """Kiro CLI's session record: tool_call then tool_result payloads, keyed by toolCallId.
+
+    The stream carries no tool names, so the archived ``messages.jsonl`` is the
+    source. Every record has an ISO timestamp; execute_bash reports its exit
+    code in the result text ("Exit Code: N").
+    """
+    calls = _Calls()
+    for row in _jsonl(run_dir / "kiro-session" / "messages.jsonl"):
+        payload = _dict(row.get("payload"))
+        if payload.get("type") == "tool_call":
+            calls.get(
+                payload.get("toolCallId"),
+                payload.get("toolName"),
+                input=payload.get("args"),
+                started_at=_iso(row.get("timestamp")),
+            )
+        elif payload.get("type") == "tool_result":
+            content = payload.get("content")
+            match = _KIRO_EXIT_CODE.search(content) if isinstance(content, str) else None
+            exit_code = int(match.group(1)) if match else None
+            calls.get(
+                payload.get("toolCallId"),
+                ended_at=_iso(row.get("timestamp")),
+                exit_code=exit_code,
+                status=_exit_status(exit_code, failed=payload.get("success") is False),
+                output_chars=_chars(content),
+            )
+    return calls.order
+
+
+_KIRO_EXIT_CODE = re.compile(r"Exit Code: (-?\d+)")
+
+
 EXTRACTORS: dict[str, Callable[[Path], list[dict[str, Any]]]] = {
     "native": _native,
     "claude-code": _claude_code,
@@ -726,6 +760,7 @@ EXTRACTORS: dict[str, Callable[[Path], list[dict[str, Any]]]] = {
     "mirror": _mirror,
     "kimi-code": _kimi_code,
     "agy": _agy,
+    "kiro": _kiro,
 }
 
 

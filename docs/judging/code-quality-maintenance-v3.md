@@ -1745,6 +1745,42 @@ built by `scripts/cii-v4-board/build_gpt62astra_population.py`.
   mean, the same panel as the GPT-6.2 Sol, Gemini 4 Neon, GPT-6.1 Sol,
   GPT-6.1 Terra and Claude Opus 5.5 columns.
 
+## Amendment v3.34, December 3, 2026: Amazon Ergo, judged by Muse Spark 1.3 and Grok 4.6
+
+The v3.33 protocol on a new population. Nothing in the rubric, controls,
+quirk keys, gates, seed, weights, judge settings or Cursor pin changes.
+Protocol id `code-quality-maintenance-v3.34`; run directory
+`runs-code-quality-maintenance-v3.34`; runner
+`harness/maintenance_review_v334.py`, derived from the v3.33 runner.
+Population record: `docs/results/swe-v4-amazon-ergo-2026-12/comparison.json`,
+built by `scripts/cii-v4-board/build_ergo_population.py`.
+
+- Population: the December 2026 Amazon Ergo column of Frontier v4
+  (`amazon-ergo`) through Kiro CLI 3.8.1 on the owner's Kiro Pro+ plan
+  (solver `kiro:amazon-ergo`), one column at Kiro's default with no
+  `--effort` (Kiro withdrew Ergo's effort options on December 2; owner
+  decision December 3), one attempt per task, from
+  `bench/2026-12-03-amazon-ergo-frontier-v4-default`, so task hashes match
+  the suite lock and no bridge is used. The cell freezes at 19: three runs
+  hit Kiro's 300-request turn cap and did not finish, and one ended with an
+  empty patch. Kiro reports credits, not tokens, so rows carry Kiro credits
+  and no token counts.
+- Judges: Muse Spark 1.3 and Grok 4.6, the pair behind the Claude Opus 5.5,
+  GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Neon and GPT-6.2 Astra
+  columns. Both are neutral for an Amazon submission (owner choice in chat,
+  December 3) and retake the exam under v3.34 before any counted call. If
+  either fails, the other publishes alone under the single-panel rule and
+  the failure is disclosed.
+- Cursor: pinned to `2026.10.01-e373342` and the digest v3.24 recorded, as in
+  v3.29 to v3.33. The round judges through the pinned version's own launcher
+  and re-checks its digest before every stage.
+- Diagnostics: one cell, so five repeats drawn from it (the first five
+  submissions in the seeded order) and no pairs, since a pair sets one task
+  at two levels. Diagnostics do not gate publication.
+- Comparability: an Amazon Ergo score is a Muse Spark 1.3 and Grok 4.6 mean,
+  the same panel as the GPT-6.2 Astra, GPT-6.2 Sol, Gemini 4 Neon, GPT-6.1
+  Sol, GPT-6.1 Terra and Claude Opus 5.5 columns.
+
 ## Not yet done
 
 - v3.4 calibration results for Muse Spark 1.3, v3.3 results for Grok 4.6,

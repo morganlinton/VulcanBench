@@ -1,13 +1,13 @@
 {
   "display_name": "VulcanBench Frontier v5 (frontier-v5), release 2: the grid",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "plan": "docs/frontier-v5/PLAN-v6.md (frozen by docs/frontier-v5/FREEZE-v6.json); release lock design in docs/DECISIONS.md 2026-11-25",
   "tasks": [],
   "units_total": 246,
   "private_tasks": {
     "c-smaller-libjwt": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "c",
       "tier": "smaller",
       "upstream": "benmcollins/libjwt",
@@ -15,7 +15,7 @@
     },
     "c-larger-postgres": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "c",
       "tier": "larger",
       "upstream": "postgres/postgres",
@@ -23,7 +23,7 @@
     },
     "cpp-smaller-ada": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "cpp",
       "tier": "smaller",
       "upstream": "ada-url/ada",
@@ -31,7 +31,7 @@
     },
     "cpp-larger-binaryen": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "cpp",
       "tier": "larger",
       "upstream": "WebAssembly/binaryen",
@@ -39,7 +39,7 @@
     },
     "java-smaller-jsoup": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "java",
       "tier": "smaller",
       "upstream": "jhy/jsoup",
@@ -47,7 +47,7 @@
     },
     "java-larger-grpc-java": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "java",
       "tier": "larger",
       "upstream": "grpc/grpc-java",
@@ -55,7 +55,7 @@
     },
     "ts-smaller-node-oidc-provider": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "javascript",
       "tier": "smaller",
       "upstream": "panva/node-oidc-provider",
@@ -63,7 +63,7 @@
     },
     "ts-larger-vercel-ai": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "javascript",
       "tier": "larger",
       "upstream": "vercel/ai",
@@ -71,7 +71,7 @@
     },
     "python-smaller-cyclopts": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "python",
       "tier": "smaller",
       "upstream": "BrianPugh/cyclopts",
@@ -79,7 +79,7 @@
     },
     "python-larger-sqlalchemy": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "python",
       "tier": "larger",
       "upstream": "sqlalchemy/sqlalchemy",
@@ -87,7 +87,7 @@
     },
     "rust-smaller-taffy-bugs": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "rust",
       "tier": "smaller",
       "upstream": "DioxusLabs/taffy",
@@ -95,7 +95,7 @@
     },
     "rust-larger-nushell": {
       "repo": "morganlinton/vulcanbench-frontier-private",
-      "commit": "7fd530de8126f569f2a6d5ba91601244189a06e6",
+      "commit": "71c2afecc3c67e70ad1f9c8ab2dbf3c0546ce486",
       "language": "rust",
       "tier": "larger",
       "upstream": "nushell/nushell",

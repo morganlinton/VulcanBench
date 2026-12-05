@@ -148,9 +148,12 @@ features 89 of 110, 95.3 and 80.3; diagnosis 23 of 26, 21.3 and 23.0.
 - Release 2.1.1 is locked at private commit `71c2afe` (lock digest
   `sha256:37f4c4a5a51b3565a6a183324f92c8e6d3bbdebd1013cff06debbad54ac84905`).
   It is release 2.1.0 with the verifier-only tamper fix above.
-- The eight kept environments are unchanged from release 2.0.1, so batches
-  1, 3, 5 and 6 of each model's release 2.0.1 runs carry over (56 of 56
-  kept-environment sessions grade the same on the 2.1 verifiers). Batches 2,
+- The eight kept environments give agents the same tasks as in release
+  2.0.1; only their verifiers changed (a verifier-only fix in
+  ts-larger-vercel-ai, and the 2.1.1 tamper fix in the two Java
+  environments). Batches 1, 3, 5 and 6 of each model's release 2.0.1 runs
+  therefore carry over (56 of 56 kept-environment sessions grade the same
+  on the 2.1 verifiers). Batches 2,
   4 and 7, which hold the replacements, were run on release 2.1.0 from
   December 3 to 4; batch 7 also reruns java-smaller-jsoup, since batches
   count only whole.

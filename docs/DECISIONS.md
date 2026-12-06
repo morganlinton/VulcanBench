@@ -55,6 +55,34 @@ owner answered in chat on 2026-12-05: "Yes, strict headline".
 - The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
   and the website board lead with the solved share on release 2.1.1.
 
+## 2026-12-06: GPT-6.1 Sol takes Muse's seat for Amazon Ergo's Code quality (v3.35)
+
+### Decision
+
+Amazon Ergo's Code quality is judged under protocol v3.35 by GPT-6.1 Sol and
+Grok 4.6. v3.35 is v3.34 with one change: Sol in the seat Muse Spark 1.3
+held. Owner choice in chat, 2026-12-06, over waiting for Meta's billing to
+be fixed. Sol runs at medium through the v3.20 Sol transport and the Codex
+CLI 0.159.0 pins of v3.27, as in the DeepSeek V4.1 Flash (v3.27), Reflection
+Beam (v3.28) and Claude Fable 5.2 (v3.30.2) rounds. Both judges are neutral
+for an Amazon submission and take the exam under v3.35; the single-panel
+rule applies.
+
+Ergo's Code quality is therefore a Sol and Grok mean, not the Muse and Grok
+mean behind the GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon columns. The
+results footnote says so.
+
+### Evidence
+
+- The v3.34 chain stopped on 2026-12-03 at 20:22 PST on its first Muse
+  calibration call (control-7-r1): Meta's API returned 402, "Billing
+  verification failed" (a team billing issue). No call was counted and Grok
+  had not started; the v3.34 directory is kept in its run worktree.
+- On 2026-12-06 GPT-6.1 Sol answered a one-line check through the pinned
+  Codex CLI 0.159.0, and a dry run of the v3.35 freeze (outputs discarded)
+  gave the same population as v3.34: 19 rows, 4 excluded, 0 missing, largest
+  prompt 45,680 characters, Codex and Cursor pins matched.
+
 ## 2026-12-03: Amazon Ergo's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.34)
 
 ### Decision

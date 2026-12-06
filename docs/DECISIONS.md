@@ -7,6 +7,55 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-06: Frontier v5 reports one score, environments fully solved; units done and checks passed are dropped (R33, amends R29 and R32)
+
+### Decision
+
+The Frontier v5 board, its write-ups and its published data report a
+single measure, named **Score**: the share of the twelve environments a
+model fully solves, the mean over its whole runs, with its standard error
+and each run's count. Units done and checks passed are no longer reported
+anywhere public: not on the board, the charts, the methodology page or the
+board's JSON file. The stricter count of environments solved in every run
+stays. Rows sort by the score, then by environments solved in every run.
+The owner, in chat on 2026-12-06: "I don't want to have units done as a
+score at all ... when people see scores in the 90%+ range they go, oh
+that's saturated, not useful. So please let's make Environments Fully
+Solved be renamed to Score and get rid of the entire concept of units
+done".
+
+### Evidence
+
+- On release 2.1.1, units done sit between 84.4% and 91.3% for every
+  launch model and checks passed between 90.1% and 99.0%; the score sits
+  between 5.6% and 33.3%. Next to the score, those partial-credit columns
+  read as a saturated benchmark.
+- Nothing about the score changes: its definition, every number on it and
+  the order of the models are the same as under R32. An environment is
+  solved in a run exactly when every held-out check passes, no guard fails
+  and the tamper scan is clean, which is the R29 rule (every unit done
+  after the guard charge) stated without units. So this is not a metric
+  changed after the fact to push scores down, which R32 rules out: no
+  score moved.
+- Checks passed is dropped with units because it is the same kind of
+  partial-credit number and reads the same way (90% and up).
+
+### Revisit triggers
+
+- None for the score itself; R29's and R32's triggers stand.
+- Units and checks stay in the private run records and the harness's board
+  script (`scripts/frontier-v5/grid_board.py`), which the site build filters.
+  Bringing either back in public needs a new owner decision.
+
+### What this touched
+
+- The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
+  reports the score only.
+- The website: board, charts, methodology, blurbs and the published
+  `frontier-v5-board.json`, whose build now refuses any unit or check field.
+- PLAN-v6 is left as the historical plan; where it names units done or
+  checks passed as board measures, this entry supersedes it.
+
 ## 2026-12-05: Frontier v5 launches on release 2.1.1 with environments fully solved as the headline (R32, confirms R29)
 
 ### Decision

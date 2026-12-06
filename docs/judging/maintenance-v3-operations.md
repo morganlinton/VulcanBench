@@ -1030,3 +1030,37 @@ operational notes live here.
   published, `ready_for_publication` true, no reviewer fallback. Combined
   87.68, 88.89, 89.26, 89.05 and 89.42 from low to max; Code quality 67.27,
   70.65, 72.88, 72.98 and 74.53.
+
+## v3.34, December 3, 2026: Amazon Ergo on Frontier v4 (stopped)
+
+- From `bench/2026-12-03-amazon-ergo-judging-v334`, to be judged by Muse
+  Spark 1.3 and Grok 4.6. The chain stopped at 20:22 PST on its first Muse
+  calibration call (control-7-r1): Meta's API returned 402, "Billing
+  verification failed". No call was counted and Grok had not started. The
+  directory is kept in its run worktree; the owner chose v3.35 on December 6.
+
+## v3.35, December 6, 2026: Amazon Ergo on Frontier v4
+
+- From `bench/2026-12-06-amazon-ergo-judging-v335` (1e45e5fae), judged by
+  GPT-6.1 Sol (medium, Codex CLI 0.159.0 pins) and Grok 4.6 (Cursor pinned to
+  2026.10.01-e373342), the owner's choice on December 6 after the v3.34 stop.
+  The Ergo sweep finished on December 3 at 19:49 PST, so no sweep overlaps the
+  window. Population frozen 07:32 PST: one cell, 19 rows, 4 excluded
+  (depotcore, granarycore and paddockcore stopped at Kiro's 300-request cap;
+  cellarcore left no source change), none missing. Diagnostics: five repeats
+  from the one cell, no pairs. Judging window 07:32 to 09:43 PST, one window,
+  no stops.
+- Calibration: Sol passed all 20 gates without the allowance (07:59 PST);
+  Grok passed all 20 gates without the allowance (08:28 PST).
+- The wrapper accepted 142 display renames (Cursor reports "Grok 4.6 Medium"
+  for the pinned `cursor-grok-4.6-medium`). Second attempts under the frozen
+  rule: Sol 1, Grok 1. Grok's probe of submission-008 failed once on a JSON
+  syntax error and was valid on the second attempt. Sol's match of
+  submission-005 failed both attempts (a matched quirk citing departures
+  numbered from one) and was published through the frozen one-based
+  departure index rule. No call was invalidated and there were no quota
+  stops.
+- Summary (09:43:32 PST, December 6): both panels passing, 19 of 19
+  published, `ready_for_publication` true, no reviewer fallback. Combined
+  85.11 (19 judged; 70.31 counting the 4 unjudged runs as 0), Code quality
+  77.86 (Sol 78.84, Grok 73.14).

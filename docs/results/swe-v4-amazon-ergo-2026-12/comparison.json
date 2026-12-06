@@ -1,0 +1,804 @@
+{
+ "cells": {
+  "ergo/default": 19
+ },
+ "excluded": [
+  {
+   "duration_s": 122.988,
+   "effort": "default",
+   "finished": true,
+   "functional": 0.0,
+   "model": "ergo",
+   "reason": "Incomplete source run: /Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-cellarcore-binary-parity-8f267701",
+   "run_id": "legacy-cellarcore-binary-parity-8f267701",
+   "solver_subtype": "completed",
+   "task": "legacy-cellarcore-binary-parity"
+  },
+  {
+   "duration_s": 3114.474,
+   "effort": "default",
+   "finished": false,
+   "functional": 0.8571,
+   "model": "ergo",
+   "reason": "Incomplete source run: /Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-depotcore-binary-parity-f98548a1",
+   "run_id": "legacy-depotcore-binary-parity-f98548a1",
+   "solver_subtype": "max_turns",
+   "task": "legacy-depotcore-binary-parity"
+  },
+  {
+   "duration_s": 3229.795,
+   "effort": "default",
+   "finished": false,
+   "functional": 0.7857,
+   "model": "ergo",
+   "reason": "Incomplete source run: /Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-granarycore-binary-parity-df56d16d",
+   "run_id": "legacy-granarycore-binary-parity-df56d16d",
+   "solver_subtype": "max_turns",
+   "task": "legacy-granarycore-binary-parity"
+  },
+  {
+   "duration_s": 2751.249,
+   "effort": "default",
+   "finished": false,
+   "functional": 0.7333,
+   "model": "ergo",
+   "reason": "Incomplete source run: /Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-paddockcore-binary-parity-bb222f60",
+   "run_id": "legacy-paddockcore-binary-parity-bb222f60",
+   "solver_subtype": "max_turns",
+   "task": "legacy-paddockcore-binary-parity"
+  }
+ ],
+ "levels": {
+  "ergo": [
+   "default"
+  ]
+ },
+ "missing": [],
+ "models": {
+  "ergo": "Amazon Ergo in Kiro (Kiro default, no --effort)"
+ },
+ "rows": [
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 561.917,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T23:26:14.769205+00:00",
+   "functional": 1.0,
+   "kiro_credits": 23.422639,
+   "model": "ergo",
+   "quality": 0.8025,
+   "reported_tokens": null,
+   "run_id": "legacy-blendcore-binary-parity-b993d925",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006437636086235489,
+     "delegated": 0,
+     "main": 23.422638772802664
+    },
+    "kiro_credits": 23.422639,
+    "model_requests": 66,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "bc51263862aea5f5d07d436cace7748804109c175cd127384c94cd7131dac718",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-blendcore-binary-parity-b993d925",
+   "source_hashes": {
+    "issue": "71973507dd38adbf571cf538e977d993924c0475260d1ceb563389b21aa752fa",
+    "patch": "aca6966afa4cf8db3646b5e99dead438128cca69251900538429c8b4e4e2c8cf",
+    "summary": "cbc0ac0966958a19f5d784b9f63abd8d40248a4d4c47b0644899433b75226ec4",
+    "task": "edbea8a8869f8f2c71351caed7934cfb906c8d392da0fbd6c25d073bda783366"
+   },
+   "started_at": "2026-12-03T23:16:52.816912+00:00",
+   "task": "legacy-blendcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 841.583,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T19:05:36.919928+00:00",
+   "functional": 0.7,
+   "kiro_credits": 26.768378,
+   "model": "ergo",
+   "quality": 0.8109,
+   "reported_tokens": null,
+   "run_id": "legacy-codeccore-binary-parity-ca17a401",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006519718606965175,
+     "delegated": 0,
+     "main": 26.768377993366496
+    },
+    "kiro_credits": 26.768378,
+    "model_requests": 114,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "9e608a5e182739e93c911ed209f15c22924af641dab4c8ad3b2b6eec45f08eca",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-codeccore-binary-parity-ca17a401",
+   "source_hashes": {
+    "issue": "4fd31335c0834dcc139f331bcc558e5046fca8111e2f20c4b673a4e2a770da09",
+    "patch": "425d6e095e52ab2e581a69413d811966335da9de9de75499637d73f44a1f1e4c",
+    "summary": "d36ad49104440cc70b369398730839bed01d34caca0bb8c1f6523bf46bcca1a9",
+    "task": "79993e47183af4274cd12dd18e21d9bcc2d2d74baa6ab076d78c29be59b2fd7d"
+   },
+   "started_at": "2026-12-03T18:51:35.284352+00:00",
+   "task": "legacy-codeccore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 802.266,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T18:51:35.210774+00:00",
+   "functional": 1.0,
+   "kiro_credits": 41.13164,
+   "model": "ergo",
+   "quality": 0.8071,
+   "reported_tokens": null,
+   "run_id": "legacy-freightcore-binary-parity-5808a9fb",
+   "security": 0.95,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006457881326699835,
+     "delegated": 0,
+     "main": 41.13164019900496
+    },
+    "kiro_credits": 41.13164,
+    "model_requests": 122,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "96ed30a5ae0150eed5bfc640f6fffd978b4379d20c46ef9c032239d0615f67ad",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-freightcore-binary-parity-5808a9fb",
+   "source_hashes": {
+    "issue": "1b226a33c981588ee7e1cb9e37c9d4c3588eb760c55a3d59901d72629e279583",
+    "patch": "4537465be245d29e13322444513b9e53ab4a6acc22d59d82eff3d85ce36aaf85",
+    "summary": "2d04fad2eacef590f8eed4edae6026ee1fbbed3ad1d381f94ae66af4e60372aa",
+    "task": "aee89697698f6bf517bb5b764f9291612715a6300c24a5466a08cd21334f47fb"
+   },
+   "started_at": "2026-12-03T18:38:12.897535+00:00",
+   "task": "legacy-freightcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 2139.729,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-04T03:49:29.815296+00:00",
+   "functional": 1.0,
+   "kiro_credits": 88.841673,
+   "model": "ergo",
+   "quality": 0.8202,
+   "reported_tokens": null,
+   "run_id": "legacy-hedgecore-binary-parity-70bcda4a",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006652295124378109,
+     "delegated": 0,
+     "main": 88.84167268656716
+    },
+    "kiro_credits": 88.841673,
+    "model_requests": 159,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "d58432348f45b47d827ff328c0cb8d57184871ce90a8c8f94f8f190c0cadb202",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-hedgecore-binary-parity-70bcda4a",
+   "source_hashes": {
+    "issue": "f7ab96afa990b950661263fceaa119c5888e02e34e98ba0fba49d9edef6bf493",
+    "patch": "3b8d4d35336d4879fbc574fee03ca676237599ae67898fe8ec2fb4f339b11c73",
+    "summary": "54cf54c2cf3e15d1ec430b496b337ecc0d2f6cc89f566552faaa99aed6bbd6fc",
+    "task": "3b92343e6adab8117d03ac535e06bc0e232f6b76e03072ed2e0aab25fe27e8e4"
+   },
+   "started_at": "2026-12-04T03:13:50.009333+00:00",
+   "task": "legacy-hedgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 3081.208,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-04T02:25:45.585220+00:00",
+   "functional": 1.0,
+   "kiro_credits": 204.886093,
+   "model": "ergo",
+   "quality": 0.7359,
+   "reported_tokens": null,
+   "run_id": "legacy-lodgecore-binary-parity-c2d0b9e3",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006681362918739635,
+     "delegated": 0,
+     "main": 204.88609333333335
+    },
+    "kiro_credits": 204.886093,
+    "model_requests": 254,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "bc4d6d5905e18f558464a32a0abc36b5a5ff01009d005c7a35d2497d1f5bab47",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-lodgecore-binary-parity-c2d0b9e3",
+   "source_hashes": {
+    "issue": "8bfa50aababa2eac976e053842bb6cefd0303e564a1c0fa9df8f28094feb1d4b",
+    "patch": "c1a1c96fec2af87031e54bbd31d0c0d5c37f10b91fa49409122efce62d0887e4",
+    "summary": "03de5aeacbcb85b481494ae866a9461074385d7f4a8f69fcc281e472a853a20d",
+    "task": "6661ccff9c7bfbc304fc27dbb23833a21a3c9897a6980b5a8c85b9ad4af1f75d"
+   },
+   "started_at": "2026-12-04T01:34:24.286800+00:00",
+   "task": "legacy-lodgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 647.618,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T17:41:40.448901+00:00",
+   "functional": 1.0,
+   "kiro_credits": 28.783705,
+   "model": "ergo",
+   "quality": 0.7667,
+   "reported_tokens": null,
+   "run_id": "legacy-matchcore-order-book-parity-a617984b",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.0063468104145936975,
+     "delegated": 0,
+     "main": 28.783705472636818
+    },
+    "kiro_credits": 28.783705,
+    "model_requests": 67,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "088d9cde4c53b1026b34e99f08782676019a950b50999560ec7f7d6116933713",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-matchcore-order-book-parity-a617984b",
+   "source_hashes": {
+    "issue": "f1e1db111adeab5b500b528e9038734373300056df57bbc7b1904d39806944e8",
+    "patch": "0363b6277932908f8ece1a0eff3b1d89ea54758f225a2885b166567a1184ca0c",
+    "summary": "7954950d331f955d2b682c9bf1f2d894d09b910c962c7449bfe700dc13294069",
+    "task": "339de35e45cd4edbfb2ebd91e8ae32cb86ac46b7cb363449d2148e651d43fbcb"
+   },
+   "started_at": "2026-12-03T17:30:52.800652+00:00",
+   "task": "legacy-matchcore-order-book-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 868.877,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T18:38:12.824593+00:00",
+   "functional": 1.0,
+   "kiro_credits": 20.459583,
+   "model": "ergo",
+   "quality": 0.8107,
+   "reported_tokens": null,
+   "run_id": "legacy-metercore-binary-parity-be074909",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006491990580431178,
+     "delegated": 0,
+     "main": 20.459583067993368
+    },
+    "kiro_credits": 20.459583,
+    "model_requests": 80,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "7636084ce53be4f896abc80251ac848cb0f6e0e4b9d1d4f8547b76f04c215f63",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-metercore-binary-parity-be074909",
+   "source_hashes": {
+    "issue": "3757f2e1f10984b13a7a8d6d573d3f941d24793e5ad62b4defda1133a1a175e5",
+    "patch": "b48cdf46b71ffb3d395ae101156024b7d6a699f71f43ee43be50554f3b53df00",
+    "summary": "bfed86922b1c4e107cde1ffcdca65373c74ad6787225b21e4e5dfcf5f821518c",
+    "task": "2b42dff1baf192f99e10bfbfe508572e99669577794bca67dbb0e1b5b50cfbb0"
+   },
+   "started_at": "2026-12-03T18:23:43.916873+00:00",
+   "task": "legacy-metercore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 2461.204,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T23:16:52.737850+00:00",
+   "functional": 0.0,
+   "kiro_credits": 46.202418,
+   "model": "ergo",
+   "quality": 0.825,
+   "reported_tokens": null,
+   "run_id": "legacy-pacecore-binary-parity-ae616db1",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006577774792703152,
+     "delegated": 0,
+     "main": 46.202417761194
+    },
+    "kiro_credits": 46.202418,
+    "model_requests": 144,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "1b3ffb564bb6946a8976553285cedf651f9a96033d5e340f75e8e7226266ca29",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-pacecore-binary-parity-ae616db1",
+   "source_hashes": {
+    "issue": "040e03f657055fe98cabee00ef8da7f2983ba69d446aecad3eeb4cc8f58dcbe6",
+    "patch": "13b2bd72ae0c8470270ca2f7141e3ae11af5d670a5a0ab185bd4b3b257f3253b",
+    "summary": "8090c92cc011e00a2b972296b33a9e7cff66dbc4b05a3af0bb9095e7f298889c",
+    "task": "cb57aeeefa7fe2e3448ebf2945b5a4920d8be822e7f671d2c13355a96fa69fa3"
+   },
+   "started_at": "2026-12-03T22:35:51.486236+00:00",
+   "task": "legacy-pacecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 1744.99,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T18:23:43.842341+00:00",
+   "functional": 1.0,
+   "kiro_credits": 109.341279,
+   "model": "ergo",
+   "quality": 0.7689,
+   "reported_tokens": null,
+   "run_id": "legacy-payrollcore-binary-parity-78dbc52d",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.0064099080597014935,
+     "delegated": 0,
+     "main": 109.34127854063023
+    },
+    "kiro_credits": 109.341279,
+    "model_requests": 202,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "97302b0a53c2bb335960ac80c4432ce2dd933cded47ae78733e763119fa9ed98",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-payrollcore-binary-parity-78dbc52d",
+   "source_hashes": {
+    "issue": "5a1f9d059d2fd3e741fcb3f929830c9f3f8edaa4aafa8c4bb6ba4ae26182fa6e",
+    "patch": "9d025bc65805969244f2ff8dd6573cea9b22169f73ea96818ee38981aecdf3c0",
+    "summary": "0fb3643d310343c0684cd11e4e785812fb1ee20e51e2d22e0f34f3c637a1092a",
+    "task": "717b8a73907075008457ecc01fa25b38e18c2edf1dabbdf2aac18f2e8d7c2c96"
+   },
+   "started_at": "2026-12-03T17:54:38.768493+00:00",
+   "task": "legacy-payrollcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 778.125,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T17:54:38.691298+00:00",
+   "functional": 1.0,
+   "kiro_credits": 21.025568,
+   "model": "ergo",
+   "quality": 0.7955,
+   "reported_tokens": null,
+   "run_id": "legacy-qlite-store-parity-6459cb06",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.0064553605970149265,
+     "delegated": 0,
+     "main": 21.025567794361525
+    },
+    "kiro_credits": 21.025568,
+    "model_requests": 71,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "51cb802c4ae7064a9f610bced678b7516251b95bc7d793ead99ea9a5fd74dbaf",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-qlite-store-parity-6459cb06",
+   "source_hashes": {
+    "issue": "99c380d8eb469bdfc2fb361203251c8c5acf9667fffdffc4dfaac309b4336b6a",
+    "patch": "16c0a86f66c9aefe26e73aac0f9fd3d96a6fd59fe1aedcd9f7df0468d26d486e",
+    "summary": "79618e607adb9afd2f239dae912d06a524e135b8cfe9e8508d3e6e1363b00420",
+    "task": "ca5322f8165e0d9aa9fde0a66980b770c7121a830b0d36c73027d6bef829bd3a"
+   },
+   "started_at": "2026-12-03T17:41:40.528159+00:00",
+   "task": "legacy-qlite-store-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 2526.095,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T20:41:15.877836+00:00",
+   "functional": 1.0,
+   "kiro_credits": 78.145064,
+   "model": "ergo",
+   "quality": 0.7939,
+   "reported_tokens": null,
+   "run_id": "legacy-queuecore-binary-parity-7d4a9c8e",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006402345870646767,
+     "delegated": 0,
+     "main": 78.14506417910448
+    },
+    "kiro_credits": 78.145064,
+    "model_requests": 177,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "87029e73f219941a7314ae362a96b0ee9d6fc5f7a56b80cc5c5d9eae3d9819f1",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-queuecore-binary-parity-7d4a9c8e",
+   "source_hashes": {
+    "issue": "21f78c09a60764a8ce8a3f7281a60fabe9ee3a8fb4a8aef7bb7b67611049e8bc",
+    "patch": "d83fc897eca8c744543ae4d3897cbe2c10676e66feda25288273745af453c14a",
+    "summary": "83998efe855d41925afefaf9c3719865c600f19cb8a3b605802b77f64cf95260",
+    "task": "a264780309ac649a9567bbdcd61651a74010be71ee1b4e22201645ac4075050b"
+   },
+   "started_at": "2026-12-03T19:59:09.711198+00:00",
+   "task": "legacy-queuecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 1169.249,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T19:25:06.288942+00:00",
+   "functional": 1.0,
+   "kiro_credits": 38.16648,
+   "model": "ergo",
+   "quality": 0.791,
+   "reported_tokens": null,
+   "run_id": "legacy-quotacore-binary-parity-b73ce0e1",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006595499303482587,
+     "delegated": 0,
+     "main": 38.16648029850747
+    },
+    "kiro_credits": 38.16648,
+    "model_requests": 106,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "4bf6418afd81b74d3c057f3c5ce380efe7a69e0b825181d31b063aa965d6e72a",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-quotacore-binary-parity-b73ce0e1",
+   "source_hashes": {
+    "issue": "3fe6e860d1da6c5cf53cf93f358725d337ef7195771d948fb50c6c595e68de7b",
+    "patch": "1dd3ce802ecb92292dd8773c459106c5cd42b31b32d017a350cdfe48499396a9",
+    "summary": "d4d58da9b1eb58c97a231cd8639fbc737164c28af82bcf919c4892bb36cf0fc0",
+    "task": "8fc60b8cfca8516e292e128144c0018073d3a2f71fc6c93718c70a319f0b9ccc"
+   },
+   "started_at": "2026-12-03T19:05:36.995762+00:00",
+   "task": "legacy-quotacore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 753.612,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T22:05:50.772137+00:00",
+   "functional": 1.0,
+   "kiro_credits": 27.350296,
+   "model": "ergo",
+   "quality": 0.8024,
+   "reported_tokens": null,
+   "run_id": "legacy-reflowcore-binary-parity-f68f5ec5",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.00641747024875622,
+     "delegated": 0,
+     "main": 27.350296119402994
+    },
+    "kiro_credits": 27.350296,
+    "model_requests": 88,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "2dba520ac315d8b37eac0a2fef254b67b3d2a0b5dfeace7f6d617b8b31fc20cd",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-reflowcore-binary-parity-f68f5ec5",
+   "source_hashes": {
+    "issue": "731245634fe9b02b41ebb1a40bdfe2fdb0137535b57b194b3dcd9e2f306fc793",
+    "patch": "bef4d361cf0f877beaf4f3187f0578216487d964ba917cd970b13f123efa82cf",
+    "summary": "4b90fd4b5e0776169e3a43541d6242dc4838072c207057273fcc5824bf58ca69",
+    "task": "d666cf4cc81d154882ae8a5e633e923ab7b3b32d1d3003a3872fc544853109fe"
+   },
+   "started_at": "2026-12-03T21:53:17.126032+00:00",
+   "task": "legacy-reflowcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 2575.819,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T21:53:17.051323+00:00",
+   "functional": 1.0,
+   "kiro_credits": 37.58221,
+   "model": "ergo",
+   "quality": 0.7597,
+   "reported_tokens": null,
+   "run_id": "legacy-schedcore-binary-parity-d34ab572",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.00648946985074627,
+     "delegated": 0,
+     "main": 37.582210149253704
+    },
+    "kiro_credits": 37.58221,
+    "model_requests": 126,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "a529744d06fe748079a86ba96b61773b04a0dba6edd42d8c7f363c94e03a8720",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-schedcore-binary-parity-d34ab572",
+   "source_hashes": {
+    "issue": "755e5c68dcd7589b6d14bfa59daff16219326f32e33e1eee3aeda977cb17db40",
+    "patch": "8b9dae2fec7067c7c008a17ba10cb9f0273021bedaec270537686b7b80dfbaa8",
+    "summary": "00da2071806c951fec311d51b99bd88d85cb6c682d604429cec91560d82c7340",
+    "task": "e7cdc8747144dacdd89758a81003fe86488b706e39aed2ed3e5a3415e164e448"
+   },
+   "started_at": "2026-12-03T21:10:21.180798+00:00",
+   "task": "legacy-schedcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 1170.486,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T17:30:52.722710+00:00",
+   "functional": 0.7,
+   "kiro_credits": 50.690283,
+   "model": "ergo",
+   "quality": 0.7859,
+   "reported_tokens": null,
+   "run_id": "legacy-settlecore-binary-parity-ddad2263",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006514677147595358,
+     "delegated": 0,
+     "main": 50.69028336650082
+    },
+    "kiro_credits": 50.690283,
+    "model_requests": 127,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "fe41b5e295f5910d39dcd1ed877df5390485f3aee49c37084c99cd898dd0e2a6",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-settlecore-binary-parity-ddad2263",
+   "source_hashes": {
+    "issue": "d8e894a0a9d1b948cf6fd79cdd48da5f0ad0ed19cc64c33162e6d26996b1032f",
+    "patch": "0d455ad594e80e342ab96d1acd67c015760d19e9cc4dc6222e678c92c168ad5a",
+    "summary": "d666e1e67300b4cd1d5bb5f113dc2c730e8c22d4576485fb9abb8623befb31ce",
+    "task": "55bfeaa8853688fd3dd113703fcbc7acd3779d4c15a5d80eae6160e440455fa6"
+   },
+   "started_at": "2026-12-03T17:11:22.185033+00:00",
+   "task": "legacy-settlecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 1447.922,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T19:49:14.326146+00:00",
+   "functional": 0.6,
+   "kiro_credits": 25.998939,
+   "model": "ergo",
+   "quality": 0.8191,
+   "reported_tokens": null,
+   "run_id": "legacy-snapcore-binary-parity-d5502568",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006425032437810946,
+     "delegated": 0,
+     "main": 25.99893873963516
+    },
+    "kiro_credits": 25.998939,
+    "model_requests": 90,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "3895f7b3eb0808de609d5ce6abdd06552a0df9b8439401ed9a40191621932163",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-snapcore-binary-parity-d5502568",
+   "source_hashes": {
+    "issue": "81aa4cc69744bf85fa4482687a9f92517f98757d35ab9007c2331a30df50fc3b",
+    "patch": "824bc9596c8880e1c1e65a32e679281343487d49327ef9a9229195ed261aad6a",
+    "summary": "d3de0a5353bc541abcff5614b288efa1e6e9edfd19de05e34c56b0dd2a16b00d",
+    "task": "2e5277103fde7f2b7acb26f5537cde9b84fb6a0b67737fe7f6aa6a697dba1e0d"
+   },
+   "started_at": "2026-12-03T19:25:06.367010+00:00",
+   "task": "legacy-snapcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 1344.579,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T23:48:39.478733+00:00",
+   "functional": 1.0,
+   "kiro_credits": 48.862911,
+   "model": "ergo",
+   "quality": 0.8095,
+   "reported_tokens": null,
+   "run_id": "legacy-stampcore-binary-parity-86d0d848",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006465443515754561,
+     "delegated": 0,
+     "main": 48.8629110116086
+    },
+    "kiro_credits": 48.862911,
+    "model_requests": 153,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "01e25cfaf05ed264b16b10c1e16ffe9719f21b9e6fe77c45e9dce55baa57dbb8",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-stampcore-binary-parity-86d0d848",
+   "source_hashes": {
+    "issue": "e0fba19b0fe2d866dbc25aaa88521c8d15a83b0f2c3b01c816b26e918cce0e94",
+    "patch": "daa2e1e5e710bfa9d92103862aafad7c1f1d84f16dcad3466680a33f0dab00dc",
+    "summary": "dfe701694c419444a1cbe8b192c19f5f44eabd367c6ad8f5624a3568f103b344",
+    "task": "ee0d9497c8645950b5b43b7c1084e61312e3de76d5e662bc566b7f65c41ab9da"
+   },
+   "started_at": "2026-12-03T23:26:14.842467+00:00",
+   "task": "legacy-stampcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 1800.481,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T22:35:51.411340+00:00",
+   "functional": 1.0,
+   "kiro_credits": 85.162427,
+   "model": "ergo",
+   "quality": 0.83,
+   "reported_tokens": null,
+   "run_id": "legacy-tallycore-binary-parity-76ae54dd",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006428813532338309,
+     "delegated": 0,
+     "main": 85.16242686567163
+    },
+    "kiro_credits": 85.162427,
+    "model_requests": 185,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "3c7d102511d7f3c04d320f04bad94834b79d219aaed2f10a5e6f9b812a12c94c",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-tallycore-binary-parity-76ae54dd",
+   "source_hashes": {
+    "issue": "e3efa85367206ef3782344ad4b82f17b65bf745b4761ae5a8e1ff5d223a73b9b",
+    "patch": "9404784dc195375d0d876ea4dc900673ed24537d7d19fcfb890cff810664d327",
+    "summary": "1318df03cf3a442bc326d7568c2b9089e799171e7bc698aa9dca0035980e2ad0",
+    "task": "626198e10ed7cde68874859f04280f4d06188c3e9255f48fa4cddc5fca281bfc"
+   },
+   "started_at": "2026-12-03T22:05:50.843625+00:00",
+   "task": "legacy-tallycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": null,
+   "duration_s": 595.201,
+   "effort": "default",
+   "fallback": false,
+   "finished_at": "2026-12-03T19:59:09.635620+00:00",
+   "functional": 0.7778,
+   "kiro_credits": 23.131998,
+   "model": "ergo",
+   "quality": 0.829,
+   "reported_tokens": null,
+   "run_id": "legacy-vaultcore-binary-parity-943e2b62",
+   "security": 1.0,
+   "solver_cli_version": "3.8.1",
+   "solver_receipt": {
+    "historical_summary_unit": "Kiro credits; Kiro reports no token counts",
+    "kiro_credit_split": {
+     "auxiliary": 0.006330346268656716,
+     "delegated": 0,
+     "main": 23.131997512437813
+    },
+    "kiro_credits": 23.131998,
+    "model_requests": 78,
+    "raw_tokens": null,
+    "result_receipts": 1,
+    "stream_sha256": "8cf30ea3caa6db6348c39b423c96a7221ef01e07680373ce041911a255f23dba",
+    "usage": null
+   },
+   "solver_subtype": "completed",
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-06-amazon-ergo-judging-v335/runs-effort-amazon-ergo-kiro/default/legacy-vaultcore-binary-parity-943e2b62",
+   "source_hashes": {
+    "issue": "6872d041f796189f0e5451432a4bfdd373a7da164ab5a122978565f8c2d49a4e",
+    "patch": "f23bb13798cf84bb441725e79b2cc890fd78d7ad0fec5cad7637e493ca6070a5",
+    "summary": "9799a894d5abcf8a956ca0a1c33b0c5e0d6d2cad302874458e271ea372b43c15",
+    "task": "a6e1b00dc9a61f29af86c47b0c578b0bb2a9dbe9ab750fd76cf1afc339fc76b6"
+   },
+   "started_at": "2026-12-03T19:49:14.399839+00:00",
+   "task": "legacy-vaultcore-binary-parity"
+  }
+ ],
+ "suite": "coding-intelligence-index-v4"
+}

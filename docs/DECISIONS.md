@@ -392,6 +392,22 @@ workspace (not board data):
 - Smoke: `hello-world` at the default solved, no `--effort` in argv,
   `effortLevel` absent, 0.51 credits.
 
+### Amendment, 2026-12-03: a reply cut at the output limit is rerun
+
+- Hedgecore's first run at the default ended when Kiro stopped the turn on
+  one reply's output limit (`stopReason` `max_tokens`) after 144 model
+  requests and 75.5 credits. Unlike the 300-request cap, this stop is not
+  graded: the adapter raises it as a provider failure, so the launcher's
+  second attempt reruns the task. Owner choice in chat, 2026-12-03, "Allow
+  the rerun"; the rerun solved hedgecore (88.8 credits).
+- The first attempt is kept unscored in
+  `runs-effort-amazon-ergo-kiro/discarded-unscored/default-max-tokens/` and
+  its credits are reported beside the column's total (1,637.3 credits scored,
+  75.5 discarded). The results disclose that hedgecore ran twice and why.
+- It happened once in 23 runs, so the adapter is unchanged. If a later Kiro
+  column hits it again, decide before the run whether to grade it like the
+  request cap.
+
 ### Revisit triggers
 
 - Kiro changes Ergo out of "Experimental", changes its credit multiplier, or

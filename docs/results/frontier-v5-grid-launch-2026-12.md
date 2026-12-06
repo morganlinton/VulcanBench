@@ -1,9 +1,5 @@
 # VulcanBench Frontier v5 grid: launch results (release 2.1.1)
 
-> **DRAFT, not final.** Numbers are checked against the run records but not
-> yet published. Claude Fable 5.2 has one run and is provisional (R27).
-> DeepSeek V4.1 Flash joins after launch (R28).
-
 Measured November 27 to December 4, 2026 (America/Los_Angeles), on release
 2.1.1 of the grid ([PLAN-v6](../frontier-v5/PLAN-v6.md), decisions R24 to
 R32 in [DECISIONS](../DECISIONS.md)): twelve environments, six languages by

@@ -7,6 +7,113 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-06: Frontier v5 environments from release 2.2 are not named in public until retired (R34, extends R8)
+
+**Status: adopted.** The owner, in chat on 2026-12-06, after reading the
+draft: "Yes, adopt R34".
+
+### Decision
+
+Starting with release 2.2, an environment added to the Frontier v5 grid is
+published only by an opaque id, its language and its size tier. Its
+upstream repository, pinned commit and worklist stay in the private
+repository until the environment is retired from the grid, when its name,
+upstream repository and pinned commit are published and can be checked
+against a commitment made at the release lock. The harness, the grid
+layout, the scoring and the methodology stay open. The owner asked how
+Frontier v5 could be made closed source after outside recommendations; the
+lead recommended this rule over making the whole repository private.
+
+### What changes from release 2.2
+
+1. **Opaque ids.** A new environment is named `<language>-<tier>-<code>`,
+   with a random four-character code (for example `rust-larger-k7q2`). The
+   id is what the grid file, the lock, the board, the results and the run
+   records use in public.
+2. **The public lock drops identifying fields** for new environments: no
+   `upstream` and no per-environment unit count (and no `units_total`,
+   which R33 already keeps off the board). It keeps the private repository
+   commit, language, tier, content hash, version and checklist.
+3. **A commitment to the name.** Each new lock entry adds `commitment`: the
+   sha256 of the text `upstream=<owner/repo>`, `commit=<sha>` and
+   `salt=<32 random bytes, hex>`, one per line. The salt stays private, so
+   the name cannot be guessed by hashing popular repositories.
+4. **Retirement reveals.** When an environment leaves the grid, its
+   upstream repository, pinned commit and salt are published in that
+   release's notes, so anyone can recompute the commitment. Its worklist,
+   checks and reference stay private unless the owner decides otherwise for
+   that environment.
+5. **Public text describes new environments by language and tier only**:
+   the board, the grid, the methodology page and the results write-ups use
+   the opaque id, for example "a Rust repository over 90,000 lines". The
+   R31 claim (most work fixed upstream after the models' training cutoffs)
+   is stated for the release as a whole.
+6. **Hygiene.** A new environment's real name is private task material
+   under the standing rule: never in the public repository, its branches,
+   tags, commit messages or PR text, the website, or the public trace
+   repositories. Grid run evidence stays in private archives, as it does
+   now.
+
+### What does not change
+
+- The twelve release 2.1.1 environments keep their published names, and
+  the 2.1.1 lock stays as frozen (changing it would be a new release).
+  They are retired by rotation like any other environment.
+- Worklists, held-out checks and reference solutions stay private, as
+  under R8.
+- The unscored 20-task pilot suite under `tasks/frontier-v5/` stays
+  public.
+
+### Evidence
+
+- What is public today: the harness, the grid file (environment names,
+  languages, tiers, budget, batches), the lock (private commit, upstream
+  repository, unit count and hash per environment), the plan, decisions,
+  results and the website, which names each upstream project. Worklists,
+  checks, references and the upstream commits are private.
+- Nothing already published can be withdrawn: the public repository has 12
+  forks and is archived by third parties. Making it private now would not
+  hide the twelve names and would remove the open harness and method,
+  which is what lets outsiders trust a benchmark whose tests they cannot
+  see.
+- Checked on 2026-12-06: none of the nine public trace repositories
+  holds a Frontier v5 grid session.
+
+### Costs and limits
+
+- Outsiders cannot check which projects were chosen until an environment
+  is retired. Offset: the commitment proves later that nothing was swapped,
+  and the owner may give a named reviewer read access to the private
+  repository for an audit, disclosed on the board when it happens.
+- Model providers still see each repository in the sessions they serve, so
+  this keeps names from the public and from scrapers, not from the
+  providers. Rotation and post-cutoff work (R31) remain the main defence.
+- Upstream bug fixes are public in their own projects; a private name
+  slows a search for them but does not make it impossible.
+
+### Contamination watch
+
+From release 2.2, an environment that a new model solves in every run when
+no earlier model solved it in any run is flagged for review in that
+model's results. It is not removed automatically; the next release decides
+whether to replace it.
+
+### Revisit triggers
+
+- A new environment's name leaks: it is replaced at the next release and
+  the leak is disclosed.
+- No outside reviewer has audited the private material within two
+  releases.
+- Providers begin to train on served sessions in a way that makes private
+  names moot.
+
+### What this touches
+
+- `harness.suite_lock` (opaque ids, no `upstream` or unit counts for new
+  environments, the `commitment` field) and `grid_board.py` ids, in an
+  engine PR.
+- The release 2.2 grid file, lock, methodology page and results template.
+
 ## 2026-12-06: Frontier v5 reports one score, environments fully solved; units done and checks passed are dropped (R33, amends R29 and R32)
 
 ### Decision

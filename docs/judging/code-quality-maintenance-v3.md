@@ -1781,6 +1781,29 @@ built by `scripts/cii-v4-board/build_ergo_population.py`.
   the same panel as the GPT-6.2 Astra, GPT-6.2 Sol, Gemini 4 Neon, GPT-6.1
   Sol, GPT-6.1 Terra and Claude Opus 5.5 columns.
 
+## Amendment v3.35, December 6, 2026: Amazon Ergo, judged by GPT-6.1 Sol and Grok 4.6
+
+The v3.34 round on the same population, with GPT-6.1 Sol in Muse Spark
+1.3's seat. v3.34 stopped on its first Muse call when Meta's API refused it
+(402, a billing issue), before any counted call; the owner chose Sol for the
+seat (chat, December 6). Protocol id `code-quality-maintenance-v3.35`; run
+directory `runs-code-quality-maintenance-v3.35`; runner
+`harness/maintenance_review_v335.py`, derived from the v3.34 runner, with
+the Sol transport from v3.27.
+
+- Population, rubric, controls, quirk keys, gates, seed, weights and
+  diagnostics: unchanged from v3.34 (one cell at Kiro's default, 19 judged
+  runs, 4 excluded; five repeats, no pairs).
+- Judges: GPT-6.1 Sol at medium through the v3.20 Sol transport and the
+  Codex CLI 0.159.0 pins of v3.27 (as in v3.27, v3.28 and v3.30.2), and
+  Grok 4.6 through Cursor pinned to `2026.10.01-e373342`. Both are neutral
+  for an Amazon submission and take the exam under v3.35 before any counted
+  call. If either fails, the other publishes alone under the single-panel
+  rule and the failure is disclosed.
+- Comparability: an Amazon Ergo score is a GPT-6.1 Sol and Grok 4.6 mean.
+  The GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon columns are Muse Spark
+  1.3 and Grok 4.6 means, so the comparison shares one judge, not both.
+
 ## Not yet done
 
 - v3.4 calibration results for Muse Spark 1.3, v3.3 results for Grok 4.6,

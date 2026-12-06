@@ -7,10 +7,10 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
-## 2026-12-06: Frontier v5 environments from release 2.2 are not named in public until retired (R34, PROPOSED, extends R8)
+## 2026-12-06: Frontier v5 environments from release 2.2 are not named in public until retired (R34, extends R8)
 
-**Status: proposed, not adopted.** This entry takes effect only when the
-owner says yes in chat; until then nothing below applies.
+**Status: adopted.** The owner, in chat on 2026-12-06, after reading the
+draft: "Yes, adopt R34".
 
 ### Decision
 
@@ -107,7 +107,7 @@ whether to replace it.
 - Providers begin to train on served sessions in a way that makes private
   names moot.
 
-### What this would touch
+### What this touches
 
 - `harness.suite_lock` (opaque ids, no `upstream` or unit counts for new
   environments, the `commitment` field) and `grid_board.py` ids, in an

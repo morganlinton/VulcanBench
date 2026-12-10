@@ -152,6 +152,12 @@ PRICES: dict[str, dict[str, float]] = {
     "meta:muse-wonder-1.0-contributor": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
     # Muse Code billed to a Model API key: Standard Wonder 1.0 at list rates.
     "meta:muse-wonder-1.0-api": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
+    # Ember 1.1 Standard list rates, Meta pricing page checked 2026-12-10; one
+    # rate at every prompt length. Meta bills nothing for it on the Model API
+    # until 2026-12-15 23:59 Pacific, so a receipt inside that window is list
+    # value, not cash paid.
+    "meta:muse-ember-1.1": {"input": 0.07, "output": 0.35, "cached_input": 0.002},
+    "meta:muse-ember-1.1-api": {"input": 0.07, "output": 0.35, "cached_input": 0.002},
     # Free / offline.
     "mock:": {"input": 0.0, "output": 0.0},
     # Local inference: no marginal per-token cost. $0 is the marginal cash truth;

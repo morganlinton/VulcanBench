@@ -7,6 +7,90 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-10: Muse Ember 1.1 on Frontier v4 through Muse Code 1.4.28, on the subscription sign-in in Standard mode
+
+### Decision
+
+The owner asked to benchmark Meta's new model Ember. Muse Ember 1.1
+(`muse-ember-1.1`, released 2026-12-08, Meta's smallest model) runs on
+VulcanBench Frontier v4 in Meta's own harness (the native-harness rule), one
+task at a time from a tagged run worktree under the flat 3-hour task timeout,
+like every sweep.
+
+- Harness: Muse Code 1.4.28 (`1.4.28-R10562.1`, Meta's stable channel on
+  2026-12-10), pinned by the sha256 in its release manifest and kept in
+  `~/.local/share/vulcanbench/muse-binaries/` beside the earlier pins. The
+  1.4.9 pin predates Ember and does not know the model. The adapter is the
+  one Muse Wonder used (`harness/agent/muse_code.py`), with two new specs.
+- Billing: the owner's Muse Code subscription sign-in (High Usage plan,
+  started 2026-12-10), spec `muse-code:muse-ember-1.1`. API keys are kept out
+  of the run's environment and cost is reported as the API-equivalent value
+  at Meta's list price ($0.07 input, $0.002 cached input and $0.35 output per
+  1M tokens, one rate at any prompt length). The owner first agreed to bill
+  the Model API key, where Ember is free until 2026-12-15, but Meta refuses
+  every call on that key over a team billing issue (see Evidence). The
+  API-billed spec `muse-code:muse-ember-1.1-api` exists for when that is
+  fixed; it would be a separate run root and needs the owner's approval and a
+  spend ceiling.
+- Data mode: Standard (`--contributor-mode off` on every run), so Meta does
+  not train on task content. Meta documents Ember as Standard only on the
+  Model API and does not say whether Muse Code's Contributor mode covers it,
+  so there is no Contributor spec for Ember.
+- Effort: Low, Medium, High, Extra-high and Max (115 runs), each sent with an
+  explicit `--reasoning-effort`. Ultra stays blocked.
+- Muse Code settings are the ones the Muse Wonder Full runs used (the
+  skill-reminder plugin off, 2026-10-13); the protocol pins the file's
+  sha256. Web tools off, outer macOS sandbox, shell network not isolated, as
+  on every Muse run.
+- Reminder observers: no second model is allowed. Muse Code 1.4.28 runs its
+  goal and verify observers on the main model, unlike 1.4.9, which ran them
+  on Spark 1.3 (2026-10-16). A run with a call on any other model fails
+  instead of being counted.
+- Launcher: `scripts/cii-v4-board/run_ember_sweep.py`. A subscription limit
+  stops the sweep as infrastructure, not a result; the stopped attempt is set
+  aside and the task reruns after the window resets, as in the Wonder sweep.
+
+### Evidence
+
+Probes on 2026-12-10 with the pinned 1.4.28 binary, from scratch workspaces
+outside the checkout (not board data):
+
+- `exec --list-models` lists `muse-ember-1.1` and `muse-ember-1.0` on the
+  sign-in and on the API key.
+- Before the owner subscribed, every call failed with Meta's 402 "Billing
+  verification failed", on the API key and on the sign-in in either data
+  mode. Meta's billing page showed five failed card charges from 2026-10-13
+  to 2026-11-10 and no active subscription. After the owner subscribed, the
+  sign-in works in Standard mode and the API key still returns the 402. This
+  is the issue that stopped the Muse judge on 2026-12-03.
+- Effort levels: all five are accepted and complete. One no-tools counting
+  prompt, four runs per level, every answer correct. Reasoning tokens per
+  run: Low 2,919, 4,036, 4,717 and 2,918 (mean 3,648); Medium 4,120, 2,265,
+  3,714 and 4,942 (3,760); High 3,116, 1,977, 2,212 and 2,400 (2,426);
+  Extra-high 4,955, 4,485, 1,881 and 2,743 (3,516); Max 2,034, 3,169, 3,387
+  and 1,934 (2,631). Reasoning does not rise with the level on this prompt,
+  and Muse receipts do not echo the effective effort, so the sweep cannot yet
+  show that the five levels differ for Ember.
+- Each call carried about 32,000 input tokens before any task content (Muse
+  Code's own instructions and tool definitions).
+- Adapter smoke (`smoke_muse_adapter.py`, write a file and test it inside the
+  outer sandbox) passed at Low and at Max: three model calls each, 11 s and
+  14 s, every call reported as `muse-ember-1.1`, usage receipts counted, and
+  the session's reminder roster names its observers' model as
+  "same-as-main".
+- `usage` reports the plan as Muse Code High Usage with a five-hour window
+  and a weekly allowance, both at 0% before the probes.
+
+### Revisit
+
+- After the sweep, compare reasoning tokens per task across the five levels.
+  If they do not differ on real tasks either, say so beside the results and
+  decide then how the columns are shown.
+- If a later Muse Code release is needed mid-sweep, it gets its own run root
+  (2026-10-16).
+- If Meta's team billing is fixed, the API-billed spec can run as its own
+  root; it is not needed for the board.
+
 ## 2026-12-06: Frontier v5 environments from release 2.2 are not named in public until retired (R34, extends R8)
 
 **Status: adopted.** The owner, in chat on 2026-12-06, after reading the

@@ -2,14 +2,14 @@
 
 The compact 16:9 card in the owner's minimal style (owner request 2026-12-10): the models as the
 title, then two charts, combined score and cost per task, and a footnote that keeps judged run
-counts, the judge panels, the zero-counted figure and the cost caveat visible. Ergo is one column
-at Kiro's default, so each other model appears as its best published column on the board.
+counts, the judge panels and the cost caveat visible. Per the owner (2026-12-10), the card shows
+no zero-counted marker and draws Ergo's cost bar like the others. Ergo is one column at Kiro's
+default, so each other model appears as its best published column on the board.
 
-Cost is the API-equivalent at list price for the three others, as on the board. Kiro bills plan
-credits and reports no token counts, so Ergo's bar is an estimate and is hatched. It prices Ergo
-at AWS's list price for the Ergo API (aws.amazon.com/products/ergo/pricing, Standard, Global
-cross-region, read 2026-12-10: $1.00 input, $3.00 output, $0.03 cache read and $1.25 cache write
-per million tokens), with token counts rebuilt from each run's Kiro session record:
+Cost is the API-equivalent at list price, as on the board. Kiro bills plan credits and reports no
+token counts, so Ergo's are rebuilt from each run's Kiro session record and priced at AWS's list
+price for the Ergo API (aws.amazon.com/products/ergo/pricing, Standard, Global cross-region, read
+2026-12-10: $1.00 input, $3.00 output, $0.03 cache read and $1.25 cache write per million tokens):
 
 - Input: Kiro records the context window in use for every model request (`contextUsage`, a
   percentage of Ergo's 1M-token window to four decimals, so one token per 0.0001). Each
@@ -191,7 +191,9 @@ def load_groups(judging: Path, board: Path):
         "credits": statistics.mean(r["cli_agent"]["cli_reported_credits"] for r in runs),
         "protocol": summary["protocol"],
     }
-    groups["ergo"]["usd"] = statistics.mean(e["usd"] for e in estimates)  # estimate, hatched
+    groups["ergo"]["usd"] = statistics.mean(
+        e["usd"] for e in estimates
+    )  # priced like the others (owner, 2026-12-10)
     groups["ergo"]["input_tokens"] = statistics.mean(e["input"] for e in estimates)
     groups["ergo"]["output_tokens"] = statistics.mean(e["output"] for e in estimates)
     sources = {
@@ -279,10 +281,7 @@ def main():  # noqa: PLR0915, one linear figure
     ax.set_yticks(rows, [f"{NAMES[m]}  ·  {label(groups[m]['effort'])}" for m in MODELS])
     for tick, m in zip(ax.get_yticklabels(), MODELS, strict=True):
         tick.set_fontweight(700 if m == "ergo" else 400)
-    lo_v = min(
-        [groups[m]["combined"]["mean"] - groups[m]["combined"]["se"] for m in MODELS]
-        + [groups["ergo"]["combined_unjudged_zero"]]
-    )
+    lo_v = min(groups[m]["combined"]["mean"] - groups[m]["combined"]["se"] for m in MODELS)
     hi_v = max(groups[m]["combined"]["mean"] + groups[m]["combined"]["se"] for m in MODELS)
     lo, hi = math.floor(lo_v / 5) * 5 - 2, math.ceil(hi_v) + 2
     ax.set_xlim(lo, hi)
@@ -312,37 +311,6 @@ def main():  # noqa: PLR0915, one linear figure
             fontfamily="IBM Plex Mono",
             color=INK,
         )
-    zero = groups["ergo"]["combined_unjudged_zero"]
-    ergo_y = rows[0]
-    ax.plot(
-        [zero, groups["ergo"]["combined"]["mean"]],
-        [ergo_y, ergo_y],
-        color=COLORS["ergo"],
-        lw=1,
-        ls=":",
-        zorder=2,
-    )
-    ax.plot(
-        [zero],
-        [ergo_y],
-        marker=MARKERS["ergo"],
-        markersize=10,
-        markerfacecolor=PAPER,
-        markeredgecolor=COLORS["ergo"],
-        markeredgewidth=1.6,
-        linestyle="none",
-        zorder=3,
-    )
-    ax.annotate(
-        f"{zero:.1f} with 4 unjudged runs as 0",
-        (zero, ergo_y),
-        xytext=(0, -16),
-        textcoords="offset points",
-        ha="left",
-        va="center",
-        fontsize=10,
-        color=MUTED,
-    )
 
     text(0.66, 2.5, "Cost per task", 20, True, heading=True)
     text(0.66, 2.82, "US dollars  ·  lower is cheaper", 12, color=MUTED)
@@ -354,17 +322,7 @@ def main():  # noqa: PLR0915, one linear figure
     ax.xaxis.set_major_formatter(lambda v, _: f"${v:g}")
     for y, m in zip(rows, MODELS, strict=True):
         v = groups[m]["usd"]
-        stand_in = m == "ergo"
-        ax.barh(
-            [y],
-            [v],
-            height=0.55,
-            color=PAPER if stand_in else COLORS[m],
-            edgecolor=COLORS[m] if stand_in else INK,
-            hatch="////" if stand_in else None,
-            linewidth=1.2 if stand_in else 0.5,
-            zorder=2,
-        )
+        ax.barh([y], [v], height=0.55, color=COLORS[m], edgecolor=INK, linewidth=0.5, zorder=2)
         ax.annotate(
             f"{v:.2f}",
             (v, y),
@@ -375,16 +333,6 @@ def main():  # noqa: PLR0915, one linear figure
             fontfamily="IBM Plex Mono",
             color=INK,
         )
-    ax.annotate(
-        "estimated",
-        (0, rows[0]),
-        xytext=(2, -33),
-        textcoords="offset points",
-        ha="left",
-        va="center",
-        fontsize=10,
-        color=MUTED,
-    )
 
     others = [m for m in MODELS if m != "ergo"]
     require(
@@ -404,8 +352,8 @@ def main():  # noqa: PLR0915, one linear figure
     text(
         left,
         8.42,
-        "Cost is API-equivalent at list price. Kiro reports no token counts, so Ergo's hatched bar is "
-        "estimated, with prompt caching, at AWS's Ergo API price.",
+        "Cost is API-equivalent at list price. Kiro reports no token counts, so Ergo's come from its "
+        "per-request context readings.",
         11,
         color=MUTED,
     )

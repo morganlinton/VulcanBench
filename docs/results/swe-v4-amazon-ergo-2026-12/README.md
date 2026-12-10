@@ -27,8 +27,8 @@ Files:
 - [ergo-vs-sol-opus-neon.png](ergo-vs-sol-opus-neon.png) (and `.svg`, `.csv`,
   `.json`): a second card, Ergo beside the best published columns of Claude
   Opus 5.5, GPT-6.2 Sol and Gemini 4 Neon, with cost per task on the right
-  (owner request, 2026-12-10). Ergo's cost on it is an estimate; see
-  disclosure 2.
+  (owner request, 2026-12-10). Ergo's tokens on it are rebuilt from Kiro's
+  records; see disclosure 2.
 
 The cards are built by
 [scripts/cii-v4-board/make_ergo_vs_frontier_card.py](../../../scripts/cii-v4-board/make_ergo_vs_frontier_card.py)
@@ -55,7 +55,8 @@ amendments, and the 2026-12-03 and 2026-12-06 judging entries).
    minutes per task. The second card estimates one at AWS's list price for
    the Ergo API (Standard, Global cross-region, read 2026-12-10: $1.00 input,
    $3.00 output, $0.03 cache read and $1.25 cache write per million tokens):
-   $1.16 per task, drawn hatched. Input tokens come from Kiro's per-request
+   $1.16 per task, drawn like the other models' costs (owner, 2026-12-10).
+   Input tokens come from Kiro's per-request
    context readings (a percentage of Ergo's 1M-token window to four
    decimals), about 25.4M per task, with each request reading the previous
    request's context from the prompt cache; no run's context ever shrank.

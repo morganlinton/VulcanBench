@@ -31,7 +31,14 @@ ROOT = Path(__file__).resolve().parents[2]
 FONTS = ROOT / "scripts/rankings-chart"
 LOGO = ROOT / "docs/assets/vulcanbench-logo.png"
 PAPER, INK, RULE, MUTED = "#f7f5f0", "#0b0b0b", "#d9d6cc", "#6b6b66"
-SHORT = {"low": "Low", "medium": "Medium", "high": "High", "extra-high": "XHigh", "max": "Max"}
+SHORT = {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "extra-high": "XHigh",
+    "max": "Max",
+    "default": "Default",
+}  # "default": one column at a harness default (Amazon Ergo in Kiro)
 
 
 def best_per_model(columns: list[dict]) -> list[dict]:

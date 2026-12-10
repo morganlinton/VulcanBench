@@ -1,0 +1,6 @@
+model,lab,effort,n,judged,combined,combined_se,combined_unjudged_zero,code_quality,passed,minutes,usd_per_task,usd_basis,kiro_credits_per_task,protocol
+Amazon Ergo 1.0,Amazon,default,23,19,85.1090,2.8225,70.3075,77.8650,14,26.4706,1.1612,estimated_aws_list_with_cache,71.1868,code-quality-maintenance-v3.35
+Gemini 4 Neon,Google,low,23,22,84.3209,1.0948,84.3209,66.1494,17,5.1269,0.7322,api_equivalent_list,,code-quality-maintenance-v3.32
+Gemini 4 Neon,Google,medium,23,23,87.4833,0.4919,87.4833,67.8718,23,5.8511,0.9181,api_equivalent_list,,code-quality-maintenance-v3.32
+Gemini 4 Neon,Google,high,23,23,87.8685,0.4601,87.8685,69.0667,23,6.4493,1.1913,api_equivalent_list,,code-quality-maintenance-v3.32
+Gemini 4 Neon,Google,extra-high,23,22,87.7024,0.5109,87.7024,68.6887,23,10.1158,1.8036,api_equivalent_list,,code-quality-maintenance-v3.32

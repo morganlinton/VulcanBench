@@ -29,11 +29,20 @@ Files:
   Opus 5.5, GPT-6.2 Sol and Gemini 4 Neon, with cost per task on the right
   (owner request, 2026-12-10). Ergo's tokens on it are rebuilt from Kiro's
   records; see disclosure 2.
+- [ergo-vs-sol-opus-neon-time.png](ergo-vs-sol-opus-neon-time.png) (and
+  `.svg`, `.csv`, `.json`): the same four models with time per task on the
+  right, each other model at its fastest published level (Low for all three;
+  owner request, 2026-12-10).
+- [ergo-vs-neon.png](ergo-vs-neon.png) (and `.svg`, `.csv`, `.json`): Ergo
+  head to head with each of Gemini 4 Neon's four levels, with combined
+  score, cost per task and time per task (owner request, 2026-12-10).
 
 The cards are built by
-[scripts/cii-v4-board/make_ergo_vs_frontier_card.py](../../../scripts/cii-v4-board/make_ergo_vs_frontier_card.py)
-and
+[scripts/cii-v4-board/make_ergo_vs_frontier_card.py](../../../scripts/cii-v4-board/make_ergo_vs_frontier_card.py),
 [scripts/cii-v4-board/make_ergo_vs_sol_opus_neon_card.py](../../../scripts/cii-v4-board/make_ergo_vs_sol_opus_neon_card.py),
+[scripts/cii-v4-board/make_ergo_vs_sol_opus_neon_time_card.py](../../../scripts/cii-v4-board/make_ergo_vs_sol_opus_neon_time_card.py)
+and
+[scripts/cii-v4-board/make_ergo_vs_neon_card.py](../../../scripts/cii-v4-board/make_ergo_vs_neon_card.py),
 and the population by
 [scripts/cii-v4-board/build_ergo_population.py](../../../scripts/cii-v4-board/build_ergo_population.py).
 The judging round is logged in

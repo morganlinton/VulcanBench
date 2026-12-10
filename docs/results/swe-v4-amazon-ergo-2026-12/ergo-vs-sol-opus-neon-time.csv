@@ -1,0 +1,5 @@
+model,lab,effort,n,judged,combined,combined_se,combined_unjudged_zero,code_quality,passed,minutes,kiro_credits_per_task,protocol
+Amazon Ergo 1.0,Amazon,default,23,19,85.1090,2.8225,70.3075,77.8650,14,26.4706,71.1868,code-quality-maintenance-v3.35
+Claude Opus 5.5,Anthropic,low,23,23,86.3631,1.3003,86.3631,72.5336,17,13.6903,,code-quality-maintenance-v3.15
+GPT-6.2 Sol,OpenAI,low,23,23,88.4360,0.3481,88.4360,70.3077,23,2.7553,,code-quality-maintenance-v3.31
+Gemini 4 Neon,Google,low,23,22,84.3209,1.0948,84.3209,66.1494,17,5.1269,,code-quality-maintenance-v3.32

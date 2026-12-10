@@ -24,9 +24,16 @@ Files:
   card, Ergo beside each frontier lab's best published column.
 - [ergo-vs-frontier.csv](ergo-vs-frontier.csv): the table behind the card.
 - [ergo-vs-frontier.json](ergo-vs-frontier.json): source hashes for the card.
+- [ergo-vs-sol-opus-neon.png](ergo-vs-sol-opus-neon.png) (and `.svg`, `.csv`,
+  `.json`): a second card, Ergo beside the best published columns of Claude
+  Opus 5.5, GPT-6.2 Sol and Gemini 4 Neon, with cost per task on the right
+  (owner request, 2026-12-10). Ergo's cost on it is an estimate; see
+  disclosure 2.
 
-The card is built by
+The cards are built by
 [scripts/cii-v4-board/make_ergo_vs_frontier_card.py](../../../scripts/cii-v4-board/make_ergo_vs_frontier_card.py)
+and
+[scripts/cii-v4-board/make_ergo_vs_sol_opus_neon_card.py](../../../scripts/cii-v4-board/make_ergo_vs_sol_opus_neon_card.py),
 and the population by
 [scripts/cii-v4-board/build_ergo_population.py](../../../scripts/cii-v4-board/build_ergo_population.py).
 The judging round is logged in
@@ -43,8 +50,19 @@ amendments, and the 2026-12-03 and 2026-12-06 judging entries).
    owner chose one column at Kiro's default (run without `--effort`; every
    run's session records no effort level). The 23 Low runs and 5 Medium
    runs from before the withdrawal are kept as unpublished evidence.
-2. **No price.** Kiro reports plan credits, not tokens, so there is no
-   API-equivalent cost. The card shows minutes per task instead of cost.
+2. **No reported price; cost is estimated.** Kiro reports plan credits, not
+   tokens, so no API-equivalent cost was measured, and the first card shows
+   minutes per task. The second card estimates one at AWS's list price for
+   the Ergo API (Standard, Global cross-region, read 2026-12-10: $1.00 input,
+   $3.00 output, $0.03 cache read and $1.25 cache write per million tokens):
+   $1.16 per task, drawn hatched. Input tokens come from Kiro's per-request
+   context readings (a percentage of Ergo's 1M-token window to four
+   decimals), about 25.4M per task, with each request reading the previous
+   request's context from the prompt cache; no run's context ever shrank.
+   Output is estimated from Ergo's reasoning, reply and tool-call text at
+   four characters a token, about 30,000 per task and under a tenth of the
+   cost. Without prompt caching the same tokens would cost about $25 per
+   task.
 3. **Hedgecore ran twice.** Its first attempt ended when Kiro stopped the
    turn on one reply's output limit (`max_tokens`, 75.5 credits), a stop the
    adapter does not grade. The owner allowed the rerun, which solved it. The

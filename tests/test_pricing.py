@@ -160,3 +160,11 @@ def test_muse_wonder_prices_and_unpriced_full() -> None:
     assert pricing.cost_usd("muse-code:muse-wonder-1.0-contributor", 1_000_000, 0) == 4.0
     # Wonder Full has no API price, so no API-equivalent number is invented.
     assert pricing.cost_usd("muse-code:muse-wonder-full-1.0-contributor", 1_000_000, 0) is None
+
+
+def test_muse_ember_11_prices_one_rate_at_any_length() -> None:
+    # 1M uncached input + 1M cached input + 1M output at Ember 1.1 Standard list rates.
+    for spec in ("meta:muse-ember-1.1", "muse-code:muse-ember-1.1-api"):
+        assert pricing.cost_usd(
+            spec, 2_000_000, 1_000_000, cached_input_tokens=1_000_000
+        ) == pytest.approx(0.422)

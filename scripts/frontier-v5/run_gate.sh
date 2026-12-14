@@ -23,6 +23,12 @@
 #          (not a gate reference: the launch lineup's Terra, R9, on its
 #          Frontier v4 pin, docs/DECISIONS.md 2026-10-26; first used for the
 #          grid pilot's calibration runs)
+#   astra63  harbor -a codex     -m gpt-6.3-astra     Codex CLI 0.177.4
+#          (not a gate reference: GPT-6.3 Astra for the grid board,
+#          docs/DECISIONS.md 2026-12-14. Codex 0.163.0 does not list the
+#          model and 0.177.4 does. Its "persistent" reasoning mode is not a
+#          GATE_EFFORT level and never runs here: the grid's budget is fixed
+#          wall-clock time, so the row runs at max like the other Codex rows)
 #
 # Release 1 board lineup (decision R9 plus the owner's Claude funding,
 # docs/DECISIONS.md 2026-11-19; each on its lab's native harness and its
@@ -91,7 +97,7 @@
 # harbor's result.json, which has no finished_at on a cancelled job.
 #
 # Authentication (never read or printed by this script):
-#   astra, sol62, terra  a dedicated ChatGPT login for gate runs, with no connected apps,
+#   astra, sol62, terra, astra63  a dedicated ChatGPT login for gate runs, with no connected apps,
 #          in ~/.config/vulcanbench/codex-gate/auth.json
 #          (`CODEX_HOME=~/.config/vulcanbench/codex-gate codex login`), or the
 #          file GATE_CODEX_AUTH names; without one, the personal login in
@@ -175,12 +181,13 @@ if [ "${1:-}" = --refs ]; then
   echo '{"name": "fable52", "agent": "claude-code", "model": "claude-fable-5-2", "version": "2.1.321"}'
   echo '{"name": "terra", "agent": "codex", "model": "gpt-6.1-terra", "version": "0.159.0"}'
   echo '{"name": "dsflash", "agent": "dsh", "model": "deepseek-flash", "version": "0.2.1-rc.2"}'
+  echo '{"name": "astra63", "agent": "codex", "model": "gpt-6.3-astra", "version": "0.177.4"}'
   exit 0
 fi
 preflight_only="${GATE_PREFLIGHT_ONLY:-0}"
 grid=0
 [ "${1:-}" = --grid ] && { grid=1; shift; }
-ref="${1:?usage: run_gate.sh [--grid] <astra|sol62|fable|opus|fable52|terra|dsflash> <task|batch> [...]}"; shift
+ref="${1:?usage: run_gate.sh [--grid] <astra|sol62|fable|opus|fable52|terra|dsflash|astra63> <task|batch> [...]}"; shift
 [ $# -gt 0 ] || [ "$preflight_only" = 1 ] || [ "$grid" = 1 ] || { echo "run_gate: name at least one task" >&2; exit 2; }
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 tasks_dir="${GATE_TASKS_DIR:-$here/tasks/frontier-v5}"
@@ -206,12 +213,13 @@ command -v harbor >/dev/null || { echo "run_gate: harbor not found (scripts/fron
 # What harbor's -a gets: the agent name, or an import path for a custom agent.
 agent_arg=""; harbor_env=(); extra_args=()
 case "$ref" in
-  astra|sol62|terra)
+  astra|sol62|terra|astra63)
     agent=codex
     case "$ref" in
       astra) model=gpt-6-astra; version=0.159.0 ;;
       sol62) model=gpt-6.2-sol; version=0.166.0 ;;
       terra) model=gpt-6.1-terra; version=0.159.0 ;;
+      astra63) model=gpt-6.3-astra; version=0.177.4 ;;
     esac
     # A dedicated gate login (no connected apps) when it exists, else the
     # personal one; Harbor reads the file named by CODEX_AUTH_JSON_PATH.
@@ -250,7 +258,7 @@ case "$ref" in
     auth_args=(--env-file "$envf")
     auth_env=()
     extra_args=(--allow-agent-host api.deepseek.com) ;;
-  *) echo "run_gate: reference must be astra, sol62, fable, opus, fable52, terra or dsflash" >&2; exit 2 ;;
+  *) echo "run_gate: reference must be astra, sol62, fable, opus, fable52, terra, dsflash or astra63" >&2; exit 2 ;;
 esac
 agent_arg="${agent_arg:-$agent}"
 

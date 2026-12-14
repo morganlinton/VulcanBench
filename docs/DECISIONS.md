@@ -7,6 +7,91 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-14: GPT-6.3 Astra runs on the Frontier v5 grid at max on Codex 0.177.4 (ref astra63)
+
+**Status: run conditions set by the lead for the owner's review; no scored
+run has started.** The owner asked in chat on 2026-12-14: "can you
+benchmark Astra 6.3 on Frontier v5?". The runs themselves wait for the
+owner's go-ahead under the per-run rule.
+
+### Decision
+
+GPT-6.3 Astra (`gpt-6.3-astra`, released 2026-12-11) is measured on
+VulcanBench Frontier v5 release 2.1.1, the launch board's release (private
+commit `71c2afe`), under the launch conditions: three whole runs in
+sequence (R24), the grid file's seven fixed batches (R22), 30 minutes per
+environment (R17), web tools and connected apps off, on the ChatGPT
+subscription login. Its row is `astra63` in
+`scripts/frontier-v5/run_gate.sh --grid`.
+
+- **Effort: max.** The lineup rule is each model at its highest unblocked
+  effort. Max is the top fixed level, and the level the GPT-6.2 Sol and
+  GPT-6.1 Terra rows ran at.
+- **Persistent mode is not run.** Codex 0.177.4 lists a seventh level for
+  this model, `persistent`. OpenAI describes it as a mode in which the
+  model works on one request for up to 24 hours, and its model page says
+  to omit the reasoning effort when using it, so it is not a point on the
+  Low to Max scale. The grid stops every session at 30 minutes, the same
+  for every model (R13, R17). `run_gate.sh` accepts low to max only, so
+  the mode is refused before Harbor starts. Ultra stays blocked
+  (`vulcanbench.toml`).
+- **Codex CLI 0.177.4**, the current release on 2026-12-14. The model is
+  not in the catalog of Codex 0.163.0 (the host's CLI), so the GPT-6.2 Sol
+  pin (0.166.0) cannot be reused. The GPT-6.3 Astra row therefore differs
+  from the Sol and Terra rows in the CLI version as well as the model;
+  disclose it with the row.
+- **Jobs** are named `astra63-max-grid-b<n>-launch-r<N>-71c2afe`, like the
+  launch jobs, so the importer reads the run index from the name.
+
+### Evidence
+
+- `codex debug models` on 0.177.4 lists `gpt-6.3-astra` with low, medium,
+  high, xhigh, max, ultra and persistent. On 0.163.0 the newest Astra
+  listed is `gpt-6-astra`.
+- One probe on the ChatGPT login on 2026-12-14 ("Reply with the single
+  word OK."), Codex 0.177.4, the gate's Codex config, `max`: answered
+  "OK"; the session log records model `gpt-6.3-astra` and effort `max`.
+  Usage was 9,841 input tokens (8,064 cached) and 17 output tokens.
+- The login reports plan `prolite`, active until 2027-01-09.
+- Harbor 0.24.0's Codex agent starts `codex exec` with
+  `--dangerously-bypass-approvals-and-sandbox`, `--skip-git-repo-check`,
+  `--model`, `--json` and `--enable unified_exec`; `codex exec --help` on
+  0.177.4 still lists each flag. No in-container session has run on this
+  pin yet: run 1's first batch is its first use, and an infrastructure
+  failure there voids the batch as usual.
+- List prices, checked 2026-12-14 at developers.openai.com/api/docs/pricing
+  and the model page (USD per 1M tokens, standard, short context): $8.00
+  input, $0.40 cached input, $40.00 output, the same as GPT-6.2 Astra.
+  Over 272K input tokens the whole request bills at $16.00, $0.80 and
+  $60.00; cache writes are $10.00 (30 minutes) and $20.00 (12 hours).
+  Neither is inferred by `harness/pricing.py`, as for GPT-6.2 Astra.
+- The model page gives a knowledge cutoff of 2026-05-18. The release 2.1
+  replacement bugs were fixed upstream from September to November 2026
+  (R31), so that work is still after this model's cutoff.
+- `grid_plan.py` accepts the release 2.1.1 grid file and environments at
+  `71c2afe`: seven batches, 1800 seconds each, multiplier 1.5.
+- Expected cost: no measurement for this model yet. A GPT-6.2 Sol run was
+  $28.87 list-price equivalent at $2.00 and $10.00 per 1M tokens; at
+  Astra's rates (four times Sol's) the same token counts would be about
+  $115 per run. Nothing is billed at list price on the subscription;
+  OpenAI says paid plans get about three times GPT-6.2 Astra's usage on
+  this model. Three runs take about 10 hours on one machine.
+
+### Revisit triggers
+
+- The owner wants a persistent-mode measurement: that is a different run
+  condition (no fixed budget) and needs its own decision.
+- A session reaches the usage limit: the infrastructure guard voids the
+  batch, which is rerun whole after the window resets.
+- A Codex release changes the catalog or the `codex exec` flags: the pin
+  stays at 0.177.4 for all three runs.
+
+### What this touched
+
+`scripts/frontier-v5/run_gate.sh` (the `astra63` row), `harness/pricing.py`,
+`docs/frontier-v5/GRID-ENGINE.md`, `tests/test_run_gate_script.py`,
+`tests/test_pricing.py`.
+
 ## 2026-12-13: Muse Ember 1.1's Code quality is judged by GPT-6.1 Sol and Grok 4.6 (v3.36)
 
 ### Decision

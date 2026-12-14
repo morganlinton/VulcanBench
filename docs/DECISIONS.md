@@ -7,6 +7,74 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-13: Muse Ember 1.1's Code quality is judged by GPT-6.1 Sol and Grok 4.6 (v3.36)
+
+### Decision
+
+Muse Ember 1.1's Code quality is judged under protocol v3.36 by GPT-6.1 Sol
+and Grok 4.6, the pair that judged Amazon Ergo (v3.35). Owner choice in
+chat, 2026-12-13. Muse Spark 1.3 cannot sit on this panel: it is a Meta
+model and the submission is Meta's. Sol runs at medium through the v3.20 Sol
+transport and the Codex CLI 0.159.0 pins of v3.27; Grok 4.6 runs through
+Cursor pinned to `2026.10.01-e373342`. Both are neutral for a Meta
+submission and take the exam under v3.36; the single-panel rule applies.
+
+Ember's Code quality is therefore a Sol and Grok mean, like Amazon Ergo's,
+not the Muse and Grok mean behind the GPT-6.2 Astra, GPT-6.2 Sol and Gemini
+4 Neon columns. The results footnote says so.
+
+The population is the five-level sweep in `runs-effort-muse-ember11`: 114
+finished runs are judged and one is excluded (Medium lodgecore, which hit
+the 3-hour timeout). With five levels the diagnostics are one repeat per
+level and five same-task pairs two levels apart, as in v3.33.
+
+### Evidence
+
+- The sweep finished on 2026-12-13 at 19:04 PST: 115 of 115 runs scored,
+  every run reported `muse-ember-1.1`, no quota or transport stops.
+- A dry run of the v3.36 freeze on 2026-12-13 (outputs discarded) gave 114
+  rows, 1 excluded, 0 missing, 23 quirk keys, with the Codex and Cursor pins
+  matched. Planned calls per panel: 80 calibration, 129 primary, 228 probe
+  and match.
+- One submission is far larger than the rest: Max lodgecore, about 536,000
+  characters of evidence against a median near 22,000, because the run left
+  its scratch files in the repository. It is judged as submitted. If a
+  judge cannot read it, the round stops on that submission for the owner,
+  as the Reflection Beam round did (v3.28).
+- On 2026-12-13 both judges answered a one-line check through their pinned
+  CLIs (Codex CLI 0.159.0 signed in with ChatGPT; Cursor
+  `2026.10.01-e373342`).
+
+## 2026-12-12: A Muse Ember 1.1 attempt broken by host sleep is set aside and rerun
+
+### Decision
+
+An attempt that was in flight when the host went to sleep is not a result.
+It is moved to the sweep's `infra-aborted/` folder with an operator note and
+the task reruns fresh under the same frozen protocol, the same treatment as
+a quota or transport stop.
+
+### Evidence
+
+- The laptop lid was closed on 2026-12-11 at 07:25 PST (pmset log:
+  Clamshell Sleep), 2 hours 35 minutes into Medium lodgecore. `caffeinate -i`
+  does not prevent clamshell sleep. The host slept until 2026-12-12 at 10:22
+  PST, waking briefly for maintenance; the Muse process kept running in those
+  wake-ups, so the attempt's stream spans 29 hours and the 3-hour task
+  timeout, which counts running time, never fired.
+- The attempt wrote no `summary.json`. It is kept at
+  `runs-effort-muse-ember11/infra-aborted/medium-legacy-lodgecore-binary-parity-25dab55f-hostsleep`.
+- The rerun started 2026-12-12 at 10:23 PST from the same tag and protocol,
+  ran the full 3 hours and timed out (functional 0.0). The set-aside attempt
+  was 25 minutes from the same timeout, so the rerun did not change the
+  outcome for that task.
+- The 43 runs scored before the sleep were complete and are unaffected.
+
+### Revisit
+
+Sweeps on this laptop need the lid open, or sleep disabled with
+`sudo pmset -a disablesleep 1`, for their whole length.
+
 ## 2026-12-10: Muse Ember 1.1 on Frontier v4 through Muse Code 1.4.28, on the subscription sign-in in Standard mode
 
 ### Decision

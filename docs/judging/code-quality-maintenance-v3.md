@@ -1804,6 +1804,36 @@ the Sol transport from v3.27.
   The GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon columns are Muse Spark
   1.3 and Grok 4.6 means, so the comparison shares one judge, not both.
 
+## Amendment v3.36, December 13, 2026: Muse Ember 1.1, judged by GPT-6.1 Sol and Grok 4.6
+
+The v3.35 panel applied to Muse Ember 1.1's Frontier v4 sweep. Protocol id
+`code-quality-maintenance-v3.36`; run directory
+`runs-code-quality-maintenance-v3.36`; runner
+`harness/maintenance_review_v336.py`, derived from the v3.35 runner, with
+the five-level diagnostics of v3.33. The population is built by
+`scripts/cii-v4-board/build_ember_population.py`.
+
+- Population: Muse Ember 1.1 through Muse Code 1.4.28 on the subscription
+  sign-in in Standard mode, five levels (Low to Max), 23 tasks each, run
+  from `bench/2026-12-10-muse-ember11-frontier-v4`. 114 finished runs are
+  judged; one is excluded (Medium lodgecore, 3-hour timeout). One attempt
+  broken by host sleep was set aside unscored and its task rerun
+  (docs/DECISIONS.md, 2026-12-12).
+- Rubric, controls, quirk keys, gates, seed and weights: unchanged from
+  v3.35.
+- Diagnostics: one repeat per level and five same-task pairs two levels
+  apart, as in v3.33.
+- Judges: GPT-6.1 Sol at medium through the v3.20 Sol transport and the
+  Codex CLI 0.159.0 pins of v3.27, and Grok 4.6 through Cursor pinned to
+  `2026.10.01-e373342`. Muse Spark 1.3 is a Meta model and cannot judge a
+  Meta submission. Both judges are neutral for a Meta submission and take
+  the exam under v3.36 before any counted call. If either fails, the other
+  publishes alone under the single-panel rule and the failure is disclosed.
+- Comparability: a Muse Ember 1.1 score is a GPT-6.1 Sol and Grok 4.6 mean,
+  like Amazon Ergo's. The GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon
+  columns are Muse Spark 1.3 and Grok 4.6 means, so that comparison shares
+  one judge, not both.
+
 ## Not yet done
 
 - v3.4 calibration results for Muse Spark 1.3, v3.3 results for Grok 4.6,

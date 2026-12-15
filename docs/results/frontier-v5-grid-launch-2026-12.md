@@ -190,6 +190,12 @@ smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
 
 ## Not yet in
 
+- **Effort levels below max (R35)**: every row above is at max, the rule
+  the board launched under. By the owner's decision of December 15, 2026,
+  every model is now measured at every unblocked effort level its harness
+  offers, one row per level. GPT-6.3 Astra's low, medium, high and xhigh
+  rows come first, then GPT-6.2 Sol's and GPT-6.1 Terra's, as their runs
+  are approved and land.
 - **Claude Fable 5.2 runs 2 and 3**: they land as its weekly usage window
   allows, about one a week (R27).
 - **DeepSeek V4.1 Flash**: the board launches without it, by the owner's

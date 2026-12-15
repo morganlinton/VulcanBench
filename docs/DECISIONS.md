@@ -7,6 +7,91 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-15: Frontier v5 runs every model at every unblocked effort level (R35, amends R24)
+
+**Status: the rule is the owner's; the details under it were set by the
+lead for the owner's review. No run under it has started.**
+
+### Decision
+
+On VulcanBench Frontier v5 every model is measured at every effort level
+its harness offers, not only its highest. The owner, in chat on 2026-12-15,
+after GPT-6.3 Astra was run at max only: "we need to update the rule for
+Frontier v5 because the entire ethos of VulcanBench is that we run across
+all effort levels, the idea is to provide signal about what model/effort
+level combination people actually need for regular daily work".
+
+This replaces "at its highest unblocked effort" in R24, in PLAN-v6 section
+4 and step 8 of its section 10, and in the lineup rule of R9. The details:
+
+- **Levels.** Every level the model's harness lists, less the blocked ones
+  (`vulcanbench.toml` `[effort].blocked`, currently "ultra"). For GPT-6.3
+  Astra on Codex that is low, medium, high, xhigh and max. A mode that
+  takes no effort level, such as GPT-6.3 Astra's persistent reasoning, is
+  not a level and stays out.
+- **One row per model and effort level.** The board script already keys
+  rows that way. Each row is scored as before: the score over whole runs,
+  its stderr, each run's count (R29, R33).
+- **Runs per level.** Three whole runs make a full row, as in R24. A row
+  with fewer is provisional (R27). The order of work for a model is one
+  whole run at every level first, so the shape of its curve is known early,
+  then each level is filled to three.
+- **Everything else is the same at every level:** the release, the seven
+  fixed batches (R22), the 30 minute budget and its instruction (R17), the
+  harness pin, web tools off, one batch at a time. Only the effort setting
+  differs between a model's rows.
+- **Existing rows stand** as their models' max rows. No run is redone.
+- **Backfill order.** GPT-6.3 Astra's low, medium, high and xhigh first
+  (its login and CLI pin are in place), then GPT-6.2 Sol and GPT-6.1 Terra.
+  Claude Fable 5.2's other levels follow its runs 2 and 3 at max, as its
+  weekly usage window allows. A model that joins later (DeepSeek V4.1
+  Flash, R28) is run at every level its harness takes.
+- **Approval is unchanged.** Every quota-spending run still needs the
+  owner's go-ahead; this entry sets what the lineup owes, not when it runs.
+
+### Evidence
+
+- The effort level is the question the benchmark exists to answer. Frontier
+  v4 and Routine publish a column per level; Frontier v5 took the top level
+  only, to get four labs' strongest models on a new board quickly (R9), and
+  that left the board with no way to say whether a lower, cheaper level
+  solves the same environments.
+- Cost is where levels differ most visibly. GPT-6.3 Astra at max cost
+  $133.05 per run at list-price equivalent, against $28.87 for GPT-6.2 Sol
+  at max; a reader choosing a level needs the score and the cost of each.
+- Run time is the price of the rule. A run takes about 3.5 to 4 hours
+  whatever the level, because the budget is fixed, so a model with five
+  levels needs about 19 hours for one run per level and about 56 hours for
+  three, one batch at a time on one machine.
+- The engine needs no change: `run_gate.sh --grid` takes `GATE_EFFORT` (low,
+  medium, high, xhigh or max) and names each job by its level, and
+  `grid_board.py` keeps each level as its own row.
+
+### Revisit triggers
+
+- If a model's usage window cannot cover every level in a reasonable time
+  (Claude Fable 5.2's holds about one run a week), its row set is published
+  with the levels it has and the missing ones named. A missing level is
+  never filled in by inference from another level or another model.
+- If one run per level shows two adjacent levels solving the same
+  environments at similar cost for every model, the owner may choose to
+  keep both at one run.
+- If the run time blocks other suites' sweeps, the order of the backfill
+  is revisited, not the rule.
+
+### What this touched
+
+- The results write-up
+  (`docs/results/frontier-v5-grid-launch-2026-12.md`) names the missing
+  levels under "Not yet in".
+- PLAN-v6 and `plan-v6.json` are frozen and are not edited; where they say
+  "highest unblocked effort" or `launch_effort`, this entry supersedes
+  them. The same holds for the "Effort: max" line of the 2026-12-14
+  GPT-6.3 Astra entry below, which was written under R24.
+- Not yet done: the website's Frontier v5 board shows one row per model. It
+  needs a model by effort view before rows at other levels are published
+  there.
+
 ## 2026-12-14: GPT-6.3 Astra runs on the Frontier v5 grid at max on Codex 0.177.4 (ref astra63)
 
 **Status: run and published.** The owner asked in chat on 2026-12-14: "can

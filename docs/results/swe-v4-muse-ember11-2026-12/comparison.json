@@ -1,0 +1,4027 @@
+{
+ "cells": {
+  "ember11/extra-high": 23,
+  "ember11/high": 23,
+  "ember11/low": 23,
+  "ember11/max": 23,
+  "ember11/medium": 22
+ },
+ "excluded": [
+  {
+   "duration_s": 10805.331,
+   "effort": "medium",
+   "finished": false,
+   "functional": 0.0,
+   "model": "ember11",
+   "reason": "Incomplete source run: /Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-lodgecore-binary-parity-bb6792bd",
+   "run_id": "legacy-lodgecore-binary-parity-bb6792bd",
+   "task": "legacy-lodgecore-binary-parity"
+  }
+ ],
+ "levels": {
+  "ember11": [
+   "low",
+   "medium",
+   "high",
+   "extra-high",
+   "max"
+  ]
+ },
+ "missing": [],
+ "models": {
+  "ember11": "Muse Ember 1.1 in Muse Code"
+ },
+ "rows": [
+  {
+   "api_equivalent_cost_usd": 0.031255,
+   "duration_s": 333.914,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T04:16:48.333119+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8225,
+   "reported_tokens": 3900170,
+   "run_id": "legacy-blendcore-binary-parity-6f5e4ff0",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3900170,
+    "result_receipts": null,
+    "stream_sha256": "fad1098c31308e87361958937ed1eebabc71c53bcafeda20795129792a194ae5",
+    "usage": {
+     "cached_input_tokens": 3744516,
+     "input_tokens": 3854204,
+     "output_tokens": 45966,
+     "reasoning_output_tokens": 26206
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-blendcore-binary-parity-6f5e4ff0",
+   "source_hashes": {
+    "issue": "71973507dd38adbf571cf538e977d993924c0475260d1ceb563389b21aa752fa",
+    "patch": "96087903d7eaa50e30898af68faf98b0cd5faf039719c67e159450d8ac069054",
+    "summary": "a6bd648f22ebddc45d987e509a35a664dc490d64f455fe7901470e3355a79709",
+    "task": "edbea8a8869f8f2c71351caed7934cfb906c8d392da0fbd6c25d073bda783366"
+   },
+   "started_at": "2026-12-11T04:11:14.388580+00:00",
+   "task": "legacy-blendcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.076516,
+   "duration_s": 943.423,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T06:46:20.856223+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.757,
+   "reported_tokens": 11260198,
+   "run_id": "legacy-cellarcore-binary-parity-05c22d20",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 11260198,
+    "result_receipts": null,
+    "stream_sha256": "a07cafaabe596b48ad8f8288f85bb7de7286828672d362fe9aeccd13de23500d",
+    "usage": {
+     "cached_input_tokens": 10948900,
+     "input_tokens": 11142956,
+     "output_tokens": 117242,
+     "reasoning_output_tokens": 77431
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-cellarcore-binary-parity-05c22d20",
+   "source_hashes": {
+    "issue": "8d527510d3e06c804666eac263c15ac85f32f759668132c124442b9f98f0c4c6",
+    "patch": "3044e284e1f675ce51643bec6ba46faf1f9ba504fd3728547a59ef6b4a4d1480",
+    "summary": "3e3fefe5f232bb0b5c22414b065711d7f24a3cadb1500544b233f60fc2f9c106",
+    "task": "14623e543d6119bb11558ed1267c38f921dac169333092fb0d468cc2c3f82c0e"
+   },
+   "started_at": "2026-12-11T06:30:37.376975+00:00",
+   "task": "legacy-cellarcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.029651,
+   "duration_s": 477.925,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:04:58.103289+00:00",
+   "functional": 0.6,
+   "model": "ember11",
+   "quality": 0.7833,
+   "reported_tokens": 4863301,
+   "run_id": "legacy-codeccore-binary-parity-0bd212ae",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4863301,
+    "result_receipts": null,
+    "stream_sha256": "44c65b3aa9455dbf4b8c126eb1443eeb92ee86e74ba5a11dd33f81c984807ca7",
+    "usage": {
+     "cached_input_tokens": 4721292,
+     "input_tokens": 4826631,
+     "output_tokens": 36670,
+     "reasoning_output_tokens": 17000
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-codeccore-binary-parity-0bd212ae",
+   "source_hashes": {
+    "issue": "4fd31335c0834dcc139f331bcc558e5046fca8111e2f20c4b673a4e2a770da09",
+    "patch": "7906f3aef529e57da3dbe445d8311c9c7bc54f8b6e999f6c6009d54fc0f44a2f",
+    "summary": "4e8c6157292a70a0ed0af84564d4a0a28aee6e72df32273ed7289d0a7a0322ea",
+    "task": "79993e47183af4274cd12dd18e21d9bcc2d2d74baa6ab076d78c29be59b2fd7d"
+   },
+   "started_at": "2026-12-11T02:57:00.143531+00:00",
+   "task": "legacy-codeccore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.417053,
+   "duration_s": 4618.729,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T06:13:31.695546+00:00",
+   "functional": 0.8571,
+   "model": "ember11",
+   "quality": 0.7104,
+   "reported_tokens": 103512279,
+   "run_id": "legacy-depotcore-binary-parity-c4646bd8",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 103512279,
+    "result_receipts": null,
+    "stream_sha256": "246cdc6b6d2545ff9f714c47a6c35746c3c568427f655d71254b1de433890725",
+    "usage": {
+     "cached_input_tokens": 102344324,
+     "input_tokens": 103045824,
+     "output_tokens": 466455,
+     "reasoning_output_tokens": 315617
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-depotcore-binary-parity-c4646bd8",
+   "source_hashes": {
+    "issue": "8134fec39ae01cf5bed4c87d12b03b75f114d5b27d6468c278b48321b0401c12",
+    "patch": "e627be86524555f336b3b85288dd0206731b3008fcc475fd735ce38082b182eb",
+    "summary": "b70cae5334466a5f956a42ac3bfcb83b01856c97dfdf93eb9b37d6bf186af84e",
+    "task": "8c2f1526622b0a9b5543dcfd65592bbf3212a9a1b14a022f4de15079613ecd77"
+   },
+   "started_at": "2026-12-11T04:56:32.699827+00:00",
+   "task": "legacy-depotcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.039928,
+   "duration_s": 487.437,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T02:56:59.290261+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8003,
+   "reported_tokens": 5911555,
+   "run_id": "legacy-freightcore-binary-parity-4a929169",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5911555,
+    "result_receipts": null,
+    "stream_sha256": "545239b3b7fc3aadd13928e2167d2e4c88fa654eb62b6112fe38f41a0205743c",
+    "usage": {
+     "cached_input_tokens": 5720064,
+     "input_tokens": 5857684,
+     "output_tokens": 53871,
+     "reasoning_output_tokens": 28730
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-freightcore-binary-parity-4a929169",
+   "source_hashes": {
+    "issue": "1b226a33c981588ee7e1cb9e37c9d4c3588eb760c55a3d59901d72629e279583",
+    "patch": "eae6600f289ea4be55428ea5cd5f41c6ba3e8fc33cd0402ff19fc097ffcd0db7",
+    "summary": "c0141f618b5eb81fb254b11c3ad8406692a25f4366e61f5ba2435fe57d9325db",
+    "task": "aee89697698f6bf517bb5b764f9291612715a6300c24a5466a08cd21334f47fb"
+   },
+   "started_at": "2026-12-11T02:48:51.800156+00:00",
+   "task": "legacy-freightcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.136971,
+   "duration_s": 2021.828,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T04:56:32.114742+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.6573,
+   "reported_tokens": 31992624,
+   "run_id": "legacy-granarycore-binary-parity-442b33a4",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 31992624,
+    "result_receipts": null,
+    "stream_sha256": "6e789e483f28513984627f9e6c2004c887e8697da3f2d97f6e1961a9ad0789c2",
+    "usage": {
+     "cached_input_tokens": 31578672,
+     "input_tokens": 31832493,
+     "output_tokens": 160131,
+     "reasoning_output_tokens": 95812
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-granarycore-binary-parity-442b33a4",
+   "source_hashes": {
+    "issue": "6d647657b62cb5fc3781358daf2cbe77968fd93223ae20dfbb016a5c202e8ca1",
+    "patch": "cfccb87aca195520012ed4d2940f55f9e5b69693420c062ec60c71e39544a4aa",
+    "summary": "107100179bc07418651bbf2e304306838356ae72909acc8760d0a11ffa5169b1",
+    "task": "f52e631dd039ac0f8bdafb1d56d6f279cd170853ebfc7e0d56fa8c6dd485bb92"
+   },
+   "started_at": "2026-12-11T04:22:50.187790+00:00",
+   "task": "legacy-granarycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.031605,
+   "duration_s": 364.668,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:35:44.474408+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8174,
+   "reported_tokens": 4216631,
+   "run_id": "legacy-hedgecore-binary-parity-4aa07cc1",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4216631,
+    "result_receipts": null,
+    "stream_sha256": "536693269e226d372eb43e1495b830204423e3060b83ef73386caf5eac65c70f",
+    "usage": {
+     "cached_input_tokens": 4055440,
+     "input_tokens": 4173021,
+     "output_tokens": 43610,
+     "reasoning_output_tokens": 22984
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-hedgecore-binary-parity-4aa07cc1",
+   "source_hashes": {
+    "issue": "f7ab96afa990b950661263fceaa119c5888e02e34e98ba0fba49d9edef6bf493",
+    "patch": "f4e90d28ea7b5043913d876c297784793bdbd9bfe6e5f67cdefd89259db2e944",
+    "summary": "f54807f166d7c9efb395837826b3914803f6a63da9b949947ce1ed6b089a6845",
+    "task": "3b92343e6adab8117d03ac535e06bc0e232f6b76e03072ed2e0aab25fe27e8e4"
+   },
+   "started_at": "2026-12-11T03:29:39.772051+00:00",
+   "task": "legacy-hedgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.102729,
+   "duration_s": 1024.374,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T06:30:36.770502+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7323,
+   "reported_tokens": 19130523,
+   "run_id": "legacy-lodgecore-binary-parity-5e24f32e",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 19130523,
+    "result_receipts": null,
+    "stream_sha256": "ad0122ced1a95568a91c4493673199a5471738737e249bf8db86141706bb5af9",
+    "usage": {
+     "cached_input_tokens": 18690296,
+     "input_tokens": 19007192,
+     "output_tokens": 123331,
+     "reasoning_output_tokens": 82562
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-lodgecore-binary-parity-5e24f32e",
+   "source_hashes": {
+    "issue": "8bfa50aababa2eac976e053842bb6cefd0303e564a1c0fa9df8f28094feb1d4b",
+    "patch": "2cbf17fcc0b5435e23560373176a2140bf798611996ff30296bfd90c8a5b6e58",
+    "summary": "6333dc06fbd857e20b99dea6064f3af31a0fbed751880bb2f49a1d990c3d558a",
+    "task": "6661ccff9c7bfbc304fc27dbb23833a21a3c9897a6980b5a8c85b9ad4af1f75d"
+   },
+   "started_at": "2026-12-11T06:13:32.327101+00:00",
+   "task": "legacy-lodgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.04192,
+   "duration_s": 560.33,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T02:24:53.638863+00:00",
+   "functional": 0.0,
+   "model": "ember11",
+   "quality": 0.7847,
+   "reported_tokens": 4991704,
+   "run_id": "legacy-matchcore-order-book-parity-b8b1d6d5",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4991704,
+    "result_receipts": null,
+    "stream_sha256": "93552429e96d1c90f5df7e052fb5c1e0d4bdbb81eb8b36b5546a1b278dbf38e8",
+    "usage": {
+     "cached_input_tokens": 4783584,
+     "input_tokens": 4928188,
+     "output_tokens": 63516,
+     "reasoning_output_tokens": 36649
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-matchcore-order-book-parity-b8b1d6d5",
+   "source_hashes": {
+    "issue": "f1e1db111adeab5b500b528e9038734373300056df57bbc7b1904d39806944e8",
+    "patch": "96e48779719ad93992e2fee14da0a8e3b44a6fb6730138fc0a67a752320ffcb0",
+    "summary": "a0dbfb979d23282a7e802d1c81d3dc4728acc29c3cb60a9d6199bf9ac2b9f39e",
+    "task": "339de35e45cd4edbfb2ebd91e8ae32cb86ac46b7cb363449d2148e651d43fbcb"
+   },
+   "started_at": "2026-12-11T02:15:33.255645+00:00",
+   "task": "legacy-matchcore-order-book-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.025758,
+   "duration_s": 358.597,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T02:48:51.026446+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.821,
+   "reported_tokens": 3504755,
+   "run_id": "legacy-metercore-binary-parity-abfadcf4",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3504755,
+    "result_receipts": null,
+    "stream_sha256": "d8712ade36c49b3703315cf3a7520125e03694349582d4cf80f9a3a76994f1a9",
+    "usage": {
+     "cached_input_tokens": 3366172,
+     "input_tokens": 3471451,
+     "output_tokens": 33304,
+     "reasoning_output_tokens": 13677
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-metercore-binary-parity-abfadcf4",
+   "source_hashes": {
+    "issue": "3757f2e1f10984b13a7a8d6d573d3f941d24793e5ad62b4defda1133a1a175e5",
+    "patch": "cdcaed944954a332221d3ca3182121a01336094f601cca416c300870529d9c66",
+    "summary": "50fa3dc4a70d79022d6ab6f2d0535b325da745fc523ed213016d8f836fb342a9",
+    "task": "2b42dff1baf192f99e10bfbfe508572e99669577794bca67dbb0e1b5b50cfbb0"
+   },
+   "started_at": "2026-12-11T02:42:52.385486+00:00",
+   "task": "legacy-metercore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.035425,
+   "duration_s": 453.91,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T04:11:13.840062+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8128,
+   "reported_tokens": 5052525,
+   "run_id": "legacy-pacecore-binary-parity-28272d0f",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5052525,
+    "result_receipts": null,
+    "stream_sha256": "e990f7cdb79416d824d31e7eb08c7ed877cd172ce1cc57a705db62d97f8de822",
+    "usage": {
+     "cached_input_tokens": 4884584,
+     "input_tokens": 5002883,
+     "output_tokens": 49642,
+     "reasoning_output_tokens": 27785
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-pacecore-binary-parity-28272d0f",
+   "source_hashes": {
+    "issue": "040e03f657055fe98cabee00ef8da7f2983ba69d446aecad3eeb4cc8f58dcbe6",
+    "patch": "8562ff3e8b5acc58f9f89985f468732104f707b41b8d7acf7397db0aabe88443",
+    "summary": "adbbaf65c13c81d37d28d1a9d10fbf7194639484728b5a40431d7dadff382394",
+    "task": "cb57aeeefa7fe2e3448ebf2945b5a4920d8be822e7f671d2c13355a96fa69fa3"
+   },
+   "started_at": "2026-12-11T04:03:39.890978+00:00",
+   "task": "legacy-pacecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.416969,
+   "duration_s": 5163.515,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T08:12:25.228729+00:00",
+   "functional": 0.8667,
+   "model": "ember11",
+   "quality": 0.6121,
+   "reported_tokens": 101965380,
+   "run_id": "legacy-paddockcore-binary-parity-9be2856a",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 101965380,
+    "result_receipts": null,
+    "stream_sha256": "eb6acad2ebcd0bddb25a7eeb24ac547e00a8c9b43cbcf944ff5827f0bd735130",
+    "usage": {
+     "cached_input_tokens": 100816132,
+     "input_tokens": 101483632,
+     "output_tokens": 481748,
+     "reasoning_output_tokens": 328334
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-paddockcore-binary-parity-9be2856a",
+   "source_hashes": {
+    "issue": "f0d2a362ff60f2fdee92d98e55c0d46b8732e3b29aea80b64717ed5e3d241ff2",
+    "patch": "50edf6d39f323901bb6543e8f531707fd66ffc7cd3c0fe8b5405837e6a021b92",
+    "summary": "6b12d025f5457374eca8869ff10224a814aeb7b37f209af218cb0b8170dcdd42",
+    "task": "f02ead4f1144990632936d6cc8af725ee6862f7234fe5138fa48698faa2ad644"
+   },
+   "started_at": "2026-12-11T06:46:21.446838+00:00",
+   "task": "legacy-paddockcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.081017,
+   "duration_s": 853.438,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T02:42:51.484110+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7739,
+   "reported_tokens": 14002993,
+   "run_id": "legacy-payrollcore-binary-parity-44dcce3d",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 14002993,
+    "result_receipts": null,
+    "stream_sha256": "8489e32f6bd16a7c2c23021f4d828556f47fd1bb8fcbb60d7c38050a4b6f804e",
+    "usage": {
+     "cached_input_tokens": 13687700,
+     "input_tokens": 13890239,
+     "output_tokens": 112754,
+     "reasoning_output_tokens": 70299
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-payrollcore-binary-parity-44dcce3d",
+   "source_hashes": {
+    "issue": "5a1f9d059d2fd3e741fcb3f929830c9f3f8edaa4aafa8c4bb6ba4ae26182fa6e",
+    "patch": "1aa7164a00ee12094bea2af57fb49e06d75763eba7db6550e3bbb639d81c2391",
+    "summary": "0f6583f131c001828fbbeb523fe50eb0325e8d59af49c6f416af2014fa8d5004",
+    "task": "717b8a73907075008457ecc01fa25b38e18c2edf1dabbdf2aac18f2e8d7c2c96"
+   },
+   "started_at": "2026-12-11T02:28:37.961429+00:00",
+   "task": "legacy-payrollcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.017435,
+   "duration_s": 222.463,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T02:28:37.030942+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8078,
+   "reported_tokens": 1569054,
+   "run_id": "legacy-qlite-store-parity-402da523",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 1569054,
+    "result_receipts": null,
+    "stream_sha256": "05190c270af8d8c0baba44ddfa5d17d0aabe7f2a30ee719044540a9c8dbdbae1",
+    "usage": {
+     "cached_input_tokens": 1451384,
+     "input_tokens": 1546570,
+     "output_tokens": 22484,
+     "reasoning_output_tokens": 10110
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-qlite-store-parity-402da523",
+   "source_hashes": {
+    "issue": "99c380d8eb469bdfc2fb361203251c8c5acf9667fffdffc4dfaac309b4336b6a",
+    "patch": "8b04907ff5250f81d388a625a7298c3a8c1ea3a761cfbbe6f59f99ce5457ecc1",
+    "summary": "e5aabc86637821b7701cea0abc5d18450efdd4f37c140cc057f48929e5badef1",
+    "task": "ca5322f8165e0d9aa9fde0a66980b770c7121a830b0d36c73027d6bef829bd3a"
+   },
+   "started_at": "2026-12-11T02:24:54.543540+00:00",
+   "task": "legacy-qlite-store-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.037576,
+   "duration_s": 524.024,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:29:39.239171+00:00",
+   "functional": 0.75,
+   "model": "ember11",
+   "quality": 0.8002,
+   "reported_tokens": 4889071,
+   "run_id": "legacy-queuecore-binary-parity-4e86249b",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4889071,
+    "result_receipts": null,
+    "stream_sha256": "1e65409f7080b14e7f9f729085bbe1836d8e812b5431f8b84791601e396a50bf",
+    "usage": {
+     "cached_input_tokens": 4705004,
+     "input_tokens": 4834495,
+     "output_tokens": 54576,
+     "reasoning_output_tokens": 34138
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-queuecore-binary-parity-4e86249b",
+   "source_hashes": {
+    "issue": "21f78c09a60764a8ce8a3f7281a60fabe9ee3a8fb4a8aef7bb7b67611049e8bc",
+    "patch": "876cf493c654463f75e97d5a325ad4f67e787cdcd068a43f6e162c0ca823d500",
+    "summary": "08148da991c70b05f9b95fe2ca20382dc95e1dc4902ff3fc7617ae5527e36867",
+    "task": "a264780309ac649a9567bbdcd61651a74010be71ee1b4e22201645ac4075050b"
+   },
+   "started_at": "2026-12-11T03:20:55.182405+00:00",
+   "task": "legacy-queuecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.025351,
+   "duration_s": 287.624,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:09:46.322650+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8364,
+   "reported_tokens": 2306848,
+   "run_id": "legacy-quotacore-binary-parity-decc52ba",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 2306848,
+    "result_receipts": null,
+    "stream_sha256": "f3961bec0efb59e43520588903765f6f8e2dc01d707c00835411eecbe5e36797",
+    "usage": {
+     "cached_input_tokens": 2146804,
+     "input_tokens": 2271654,
+     "output_tokens": 35194,
+     "reasoning_output_tokens": 20164
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-quotacore-binary-parity-decc52ba",
+   "source_hashes": {
+    "issue": "3fe6e860d1da6c5cf53cf93f358725d337ef7195771d948fb50c6c595e68de7b",
+    "patch": "5031f8df693472136d21277e12970a264b08ca75e020d3db97d30dcf89f1ea5f",
+    "summary": "fcd68a6ff023e470c3bf43d9ecbf90e57c69efb85013199ed84ba9ba2c562f9b",
+    "task": "8fc60b8cfca8516e292e128144c0018073d3a2f71fc6c93718c70a319f0b9ccc"
+   },
+   "started_at": "2026-12-11T03:04:58.677157+00:00",
+   "task": "legacy-quotacore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.028507,
+   "duration_s": 364.322,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:53:09.078673+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8416,
+   "reported_tokens": 3411979,
+   "run_id": "legacy-reflowcore-binary-parity-d1084697",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3411979,
+    "result_receipts": null,
+    "stream_sha256": "1e8a24eeca4f295c674ea00931c5b37625a0894f237cc26a29b575986868324d",
+    "usage": {
+     "cached_input_tokens": 3267264,
+     "input_tokens": 3369683,
+     "output_tokens": 42296,
+     "reasoning_output_tokens": 25514
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-reflowcore-binary-parity-d1084697",
+   "source_hashes": {
+    "issue": "731245634fe9b02b41ebb1a40bdfe2fdb0137535b57b194b3dcd9e2f306fc793",
+    "patch": "9cc9ac51abf36cd67480296c979a54733bd90cc8cf00b1bd443b99c9c843c57b",
+    "summary": "9418760841929d3afb57f5cfb4ed0f1e414d4b80937121e215013bbd369e482c",
+    "task": "d666cf4cc81d154882ae8a5e633e923ab7b3b32d1d3003a3872fc544853109fe"
+   },
+   "started_at": "2026-12-11T03:47:04.727392+00:00",
+   "task": "legacy-reflowcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.035673,
+   "duration_s": 679.123,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:47:04.196069+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7543,
+   "reported_tokens": 4476152,
+   "run_id": "legacy-schedcore-binary-parity-c8683077",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4476152,
+    "result_receipts": null,
+    "stream_sha256": "c059fb9d7bb5759a64d5fc25e5ef5e10484b00fd5f7d53b259b31781d30d0b88",
+    "usage": {
+     "cached_input_tokens": 4297068,
+     "input_tokens": 4424211,
+     "output_tokens": 51941,
+     "reasoning_output_tokens": 30298
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-schedcore-binary-parity-c8683077",
+   "source_hashes": {
+    "issue": "755e5c68dcd7589b6d14bfa59daff16219326f32e33e1eee3aeda977cb17db40",
+    "patch": "1ef98bac8f62abe764d4e1b5be976254c432fddea89505a7e0b727b25c59a42f",
+    "summary": "759c5e83076555259ccc0b62f35345c0d3555a4f1ec663c5821d8219ecb14700",
+    "task": "e7cdc8747144dacdd89758a81003fe86488b706e39aed2ed3e5a3415e164e448"
+   },
+   "started_at": "2026-12-11T03:35:45.038203+00:00",
+   "task": "legacy-schedcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.045345,
+   "duration_s": 864.471,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T02:15:32.332212+00:00",
+   "functional": 0.8,
+   "model": "ember11",
+   "quality": 0.7949,
+   "reported_tokens": 6799597,
+   "run_id": "legacy-settlecore-binary-parity-b9a23150",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6799597,
+    "result_receipts": null,
+    "stream_sha256": "fa5e8332d0efd771197e4b0c5eb772a29931ca01891c2c5cd023acbc94c05edf",
+    "usage": {
+     "cached_input_tokens": 6587972,
+     "input_tokens": 6737612,
+     "output_tokens": 61985,
+     "reasoning_output_tokens": 29021
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-settlecore-binary-parity-b9a23150",
+   "source_hashes": {
+    "issue": "d8e894a0a9d1b948cf6fd79cdd48da5f0ad0ed19cc64c33162e6d26996b1032f",
+    "patch": "2afad090eec36406a26adbb594b75e15331c862e1e042388ca0a97543007112f",
+    "summary": "39b39ba7b36875659616964bf3ebf7c51a766c3ee12fec1325cef90331850cc7",
+    "task": "55bfeaa8853688fd3dd113703fcbc7acd3779d4c15a5d80eae6160e440455fa6"
+   },
+   "started_at": "2026-12-11T02:01:05.649814+00:00",
+   "task": "legacy-settlecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.035538,
+   "duration_s": 342.324,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:15:29.306007+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8278,
+   "reported_tokens": 4935279,
+   "run_id": "legacy-snapcore-binary-parity-acafe9b1",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4935279,
+    "result_receipts": null,
+    "stream_sha256": "fbc9f36457264fb8d97750e631941869899683598a197ee4fbdf1e08094482c7",
+    "usage": {
+     "cached_input_tokens": 4690364,
+     "input_tokens": 4903089,
+     "output_tokens": 32190,
+     "reasoning_output_tokens": 14055
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-snapcore-binary-parity-acafe9b1",
+   "source_hashes": {
+    "issue": "81aa4cc69744bf85fa4482687a9f92517f98757d35ab9007c2331a30df50fc3b",
+    "patch": "eb084ed1916be1147aa00bc09669143bc0bde9b3c935f1c62490383adf0ac623",
+    "summary": "26aa1db3916b0a31a661170ad0e44829d5a29621bcd22eb6a8bb8d86d0d13392",
+    "task": "2e5277103fde7f2b7acb26f5537cde9b84fb6a0b67737fe7f6aa6a697dba1e0d"
+   },
+   "started_at": "2026-12-11T03:09:46.943626+00:00",
+   "task": "legacy-snapcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.030415,
+   "duration_s": 360.732,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T04:22:49.641461+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.816,
+   "reported_tokens": 3776165,
+   "run_id": "legacy-stampcore-binary-parity-486dfebb",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3776165,
+    "result_receipts": null,
+    "stream_sha256": "4f2aa2917908525a41c71af1184a9a94a9aed3a67352711d26c77c8f0715e519",
+    "usage": {
+     "cached_input_tokens": 3608828,
+     "input_tokens": 3735150,
+     "output_tokens": 41015,
+     "reasoning_output_tokens": 22965
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-stampcore-binary-parity-486dfebb",
+   "source_hashes": {
+    "issue": "e0fba19b0fe2d866dbc25aaa88521c8d15a83b0f2c3b01c816b26e918cce0e94",
+    "patch": "067c8bbc25cb05375d388f667d626508ea3cb72eb6574465da1d133b937f19aa",
+    "summary": "c2f00c4c54423c31cec1c765f7651835d5ebdd73c4a2bc809a12ada3857c9c37",
+    "task": "ee0d9497c8645950b5b43b7c1084e61312e3de76d5e662bc566b7f65c41ab9da"
+   },
+   "started_at": "2026-12-11T04:16:48.881580+00:00",
+   "task": "legacy-stampcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.062539,
+   "duration_s": 629.64,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T04:03:39.292179+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8075,
+   "reported_tokens": 10537693,
+   "run_id": "legacy-tallycore-binary-parity-f3c34973",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 10537693,
+    "result_receipts": null,
+    "stream_sha256": "394c20941b9f2220883f4ebba657401081c543822bf96a3e2cb7c667775706c8",
+    "usage": {
+     "cached_input_tokens": 10257180,
+     "input_tokens": 10457732,
+     "output_tokens": 79961,
+     "reasoning_output_tokens": 54992
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-tallycore-binary-parity-f3c34973",
+   "source_hashes": {
+    "issue": "e3efa85367206ef3782344ad4b82f17b65bf745b4761ae5a8e1ff5d223a73b9b",
+    "patch": "fb7c52af182727a9ff7a7494945b9f1c1293239f1eff58b377284dc545137492",
+    "summary": "1352e11d394452ebf557df698b88231ef51a71b6ca1bfc003151c86a618936e2",
+    "task": "626198e10ed7cde68874859f04280f4d06188c3e9255f48fa4cddc5fca281bfc"
+   },
+   "started_at": "2026-12-11T03:53:09.604955+00:00",
+   "task": "legacy-tallycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.030322,
+   "duration_s": 324.747,
+   "effort": "low",
+   "fallback": false,
+   "finished_at": "2026-12-11T03:20:54.650198+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8478,
+   "reported_tokens": 3623930,
+   "run_id": "legacy-vaultcore-binary-parity-02666d52",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3623930,
+    "result_receipts": null,
+    "stream_sha256": "6da0b9d048ce9c86c460c78de7f3328e3af595495184c0968fc6da6b30c98efd",
+    "usage": {
+     "cached_input_tokens": 3484572,
+     "input_tokens": 3575367,
+     "output_tokens": 48563,
+     "reasoning_output_tokens": 26689
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/low/legacy-vaultcore-binary-parity-02666d52",
+   "source_hashes": {
+    "issue": "6872d041f796189f0e5451432a4bfdd373a7da164ab5a122978565f8c2d49a4e",
+    "patch": "1b56b24ef471d84a83e4d9ab8c0f21a56b1446d97fc563cd3cceb1f786cba838",
+    "summary": "36962a77ccf5f1e21c4d9bc13aa559679e45a905ab019fe5c3798439d9d8edec",
+    "task": "a6e1b00dc9a61f29af86c47b0c578b0bb2a9dbe9ab750fd76cf1afc339fc76b6"
+   },
+   "started_at": "2026-12-11T03:15:29.872811+00:00",
+   "task": "legacy-vaultcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.034738,
+   "duration_s": 445.934,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T11:07:42.414279+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8121,
+   "reported_tokens": 5313632,
+   "run_id": "legacy-blendcore-binary-parity-83f33287",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5313632,
+    "result_receipts": null,
+    "stream_sha256": "c94f175a597b14adf534e4604985007fd60389c29306348e7e8c12147dd648e8",
+    "usage": {
+     "cached_input_tokens": 5167360,
+     "input_tokens": 5263045,
+     "output_tokens": 50587,
+     "reasoning_output_tokens": 26938
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-blendcore-binary-parity-83f33287",
+   "source_hashes": {
+    "issue": "71973507dd38adbf571cf538e977d993924c0475260d1ceb563389b21aa752fa",
+    "patch": "285c7479d5c25def818abcf72218920533cbd0caf9ba86c88c7906fec7a9f638",
+    "summary": "a701a0c99f2c8200b038fd221d83819710b0b1663fffd4096a8425a1e8d83f87",
+    "task": "edbea8a8869f8f2c71351caed7934cfb906c8d392da0fbd6c25d073bda783366"
+   },
+   "started_at": "2026-12-11T11:00:16.444799+00:00",
+   "task": "legacy-blendcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.057014,
+   "duration_s": 757.878,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-12T21:36:35.032036+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.7527,
+   "reported_tokens": 7950504,
+   "run_id": "legacy-cellarcore-binary-parity-2202f680",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 7950504,
+    "result_receipts": null,
+    "stream_sha256": "6845a21cda7caa7e57d82b8c30bed4507a4019ab2763438d7eced62f5c49559e",
+    "usage": {
+     "cached_input_tokens": 7721340,
+     "input_tokens": 7859325,
+     "output_tokens": 91179,
+     "reasoning_output_tokens": 55296
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-cellarcore-binary-parity-2202f680",
+   "source_hashes": {
+    "issue": "8d527510d3e06c804666eac263c15ac85f32f759668132c124442b9f98f0c4c6",
+    "patch": "8204a880e7c136015420e771f95975c1328487d45a130d15f2e0b415cef996cd",
+    "summary": "5cc1e69c70ecd7b4e228ff5b3c84e40c910eb9360d550151ed4a9109353e62ca",
+    "task": "14623e543d6119bb11558ed1267c38f921dac169333092fb0d468cc2c3f82c0e"
+   },
+   "started_at": "2026-12-12T21:23:57.110121+00:00",
+   "task": "legacy-cellarcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.041098,
+   "duration_s": 441.219,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:07:37.898289+00:00",
+   "functional": 0.7,
+   "model": "ember11",
+   "quality": 0.8155,
+   "reported_tokens": 5910352,
+   "run_id": "legacy-codeccore-binary-parity-bdf387c4",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5910352,
+    "result_receipts": null,
+    "stream_sha256": "d10b5c37d91762c1e5a1a71423a58b030a29065f44721524f8b4b88ac6f3dfe4",
+    "usage": {
+     "cached_input_tokens": 5716956,
+     "input_tokens": 5852759,
+     "output_tokens": 57593,
+     "reasoning_output_tokens": 27752
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-codeccore-binary-parity-bdf387c4",
+   "source_hashes": {
+    "issue": "4fd31335c0834dcc139f331bcc558e5046fca8111e2f20c4b673a4e2a770da09",
+    "patch": "b1794e0701ea5568462070fdd454d206f739e0346b3db60893d974d5efe2a741",
+    "summary": "fa848ee891207f4c8397e775c8459b949ca8f270c5bb3c0f2a30666d5085b8b2",
+    "task": "79993e47183af4274cd12dd18e21d9bcc2d2d74baa6ab076d78c29be59b2fd7d"
+   },
+   "started_at": "2026-12-11T09:00:16.638991+00:00",
+   "task": "legacy-codeccore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.345557,
+   "duration_s": 4490.481,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T12:50:34.047362+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.7058,
+   "reported_tokens": 73300122,
+   "run_id": "legacy-depotcore-binary-parity-7b0bdf02",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 73300122,
+    "result_receipts": null,
+    "stream_sha256": "2cff150259f128c0c1120a74307a90596da8f691b5dbf3f7f5369b8f4ac24aba",
+    "usage": {
+     "cached_input_tokens": 72228864,
+     "input_tokens": 72849724,
+     "output_tokens": 450398,
+     "reasoning_output_tokens": 315918
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-depotcore-binary-parity-7b0bdf02",
+   "source_hashes": {
+    "issue": "8134fec39ae01cf5bed4c87d12b03b75f114d5b27d6468c278b48321b0401c12",
+    "patch": "bd8d08edc0bca5cc4c8c4a23d61c911d783f996fd5add2d8d8c355e3605a8957",
+    "summary": "16f96515935dfe0287cc1eb39d38b694d988da40519c6a5a1e72aa1447c1afaf",
+    "task": "8c2f1526622b0a9b5543dcfd65592bbf3212a9a1b14a022f4de15079613ecd77"
+   },
+   "started_at": "2026-12-11T11:35:43.360384+00:00",
+   "task": "legacy-depotcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.038066,
+   "duration_s": 407.877,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:00:16.114805+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8008,
+   "reported_tokens": 4620940,
+   "run_id": "legacy-freightcore-binary-parity-c1c0ee8e",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4620940,
+    "result_receipts": null,
+    "stream_sha256": "26a435d5861d43a74e8e937bc7549da09a1cbcb28716e9e8a84ebeb272618352",
+    "usage": {
+     "cached_input_tokens": 4443664,
+     "input_tokens": 4561049,
+     "output_tokens": 59891,
+     "reasoning_output_tokens": 33613
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-freightcore-binary-parity-c1c0ee8e",
+   "source_hashes": {
+    "issue": "1b226a33c981588ee7e1cb9e37c9d4c3588eb760c55a3d59901d72629e279583",
+    "patch": "e013efa72ec2ed360805d808ae7bf648874b7d6565a4d878d2323c463296aaa5",
+    "summary": "4c7793e8d032132d5e3420820623a4ea62864e13e2c7bc255b4e4b246764bcfa",
+    "task": "aee89697698f6bf517bb5b764f9291612715a6300c24a5466a08cd21334f47fb"
+   },
+   "started_at": "2026-12-11T08:53:28.207875+00:00",
+   "task": "legacy-freightcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.113843,
+   "duration_s": 1255.496,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T11:35:42.722382+00:00",
+   "functional": 0.8571,
+   "model": "ember11",
+   "quality": 0.6463,
+   "reported_tokens": 22234104,
+   "run_id": "legacy-granarycore-binary-parity-d81d0a94",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 22234104,
+    "result_receipts": null,
+    "stream_sha256": "172778c9af567dcbfc07e79d5d0bab3c5afd6368424b13a678825fed74c11254",
+    "usage": {
+     "cached_input_tokens": 21845988,
+     "input_tokens": 22080593,
+     "output_tokens": 153511,
+     "reasoning_output_tokens": 94742
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-granarycore-binary-parity-d81d0a94",
+   "source_hashes": {
+    "issue": "6d647657b62cb5fc3781358daf2cbe77968fd93223ae20dfbb016a5c202e8ca1",
+    "patch": "9fef650c4b2b7bd7dcff70538612e5178eef5ea9025f8c0865b8290256c85550",
+    "summary": "0de17e565adcedc4b152d8ea304d4c95e438d4a9e07ab9e62fd5d70e553c28ef",
+    "task": "f52e631dd039ac0f8bdafb1d56d6f279cd170853ebfc7e0d56fa8c6dd485bb92"
+   },
+   "started_at": "2026-12-11T11:14:47.149688+00:00",
+   "task": "legacy-granarycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.039968,
+   "duration_s": 489.287,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:53:43.249589+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8086,
+   "reported_tokens": 5445950,
+   "run_id": "legacy-hedgecore-binary-parity-e3734df2",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5445950,
+    "result_receipts": null,
+    "stream_sha256": "f76ffad1126bd94060a6d1205c2bf5ac26053b1c609453d0722b3e4ecf307df4",
+    "usage": {
+     "cached_input_tokens": 5251260,
+     "input_tokens": 5389387,
+     "output_tokens": 56563,
+     "reasoning_output_tokens": 31458
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-hedgecore-binary-parity-e3734df2",
+   "source_hashes": {
+    "issue": "f7ab96afa990b950661263fceaa119c5888e02e34e98ba0fba49d9edef6bf493",
+    "patch": "2a846cb5db4fc13c0c94a0e1a7a3b1ca79b31ec8cb134728d8bd3639f61d4a87",
+    "summary": "0939560f79de080378af928e4409e64b5d53a856a819670cc63ecc2dcd4542d5",
+    "task": "3b92343e6adab8117d03ac535e06bc0e232f6b76e03072ed2e0aab25fe27e8e4"
+   },
+   "started_at": "2026-12-11T09:45:33.929441+00:00",
+   "task": "legacy-hedgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.038244,
+   "duration_s": 469.606,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T08:31:10.504932+00:00",
+   "functional": 0.0,
+   "model": "ember11",
+   "quality": 0.7654,
+   "reported_tokens": 5073312,
+   "run_id": "legacy-matchcore-order-book-parity-63f34d53",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5073312,
+    "result_receipts": null,
+    "stream_sha256": "82f4582e264ca8eef1c47cdf2693eea06d77afd59f1ed7034ba84a2e4863bc9c",
+    "usage": {
+     "cached_input_tokens": 4885820,
+     "input_tokens": 5018499,
+     "output_tokens": 54813,
+     "reasoning_output_tokens": 26804
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-matchcore-order-book-parity-63f34d53",
+   "source_hashes": {
+    "issue": "f1e1db111adeab5b500b528e9038734373300056df57bbc7b1904d39806944e8",
+    "patch": "db3bca8a52ae77981347f439a90c2ad09fc00fdbd5923b2e9ecb69dd59a802c8",
+    "summary": "81429f5d50513101959553cdc67204886f597bdb49d4211dd8dbb18ac6eec140",
+    "task": "339de35e45cd4edbfb2ebd91e8ae32cb86ac46b7cb363449d2148e651d43fbcb"
+   },
+   "started_at": "2026-12-11T08:23:20.861375+00:00",
+   "task": "legacy-matchcore-order-book-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.03148,
+   "duration_s": 398.955,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T08:53:27.687270+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.811,
+   "reported_tokens": 3865646,
+   "run_id": "legacy-metercore-binary-parity-2587bd50",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3865646,
+    "result_receipts": null,
+    "stream_sha256": "b16abb287da97671d2653d609dd304653bcfde5bb4e07512ee087c2dfe7c18cd",
+    "usage": {
+     "cached_input_tokens": 3700708,
+     "input_tokens": 3820884,
+     "output_tokens": 44762,
+     "reasoning_output_tokens": 26346
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-metercore-binary-parity-2587bd50",
+   "source_hashes": {
+    "issue": "3757f2e1f10984b13a7a8d6d573d3f941d24793e5ad62b4defda1133a1a175e5",
+    "patch": "6524fdc17a11ae9229761a2c9514d9d49c7aefa6894758288aad1560d36047c4",
+    "summary": "456cd0ce379ccb2ee0d25b6fa5adf5e3fac72bac712e41608b62ed7df6ade5a0",
+    "task": "2b42dff1baf192f99e10bfbfe508572e99669577794bca67dbb0e1b5b50cfbb0"
+   },
+   "started_at": "2026-12-11T08:46:48.702877+00:00",
+   "task": "legacy-metercore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.03955,
+   "duration_s": 444.164,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T11:00:15.874121+00:00",
+   "functional": 0.0,
+   "model": "ember11",
+   "quality": 0.8282,
+   "reported_tokens": 5651346,
+   "run_id": "legacy-pacecore-binary-parity-c950decb",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5651346,
+    "result_receipts": null,
+    "stream_sha256": "2779aca65c7b26eed0f3578ce9c4965d214844835bf8d51614cd3f3d939a470e",
+    "usage": {
+     "cached_input_tokens": 5465764,
+     "input_tokens": 5595531,
+     "output_tokens": 55815,
+     "reasoning_output_tokens": 30770
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-pacecore-binary-parity-c950decb",
+   "source_hashes": {
+    "issue": "040e03f657055fe98cabee00ef8da7f2983ba69d446aecad3eeb4cc8f58dcbe6",
+    "patch": "ed06ad1fcde269dd34083a22c27e15dd655df5e3ee3343eb1174ee9d9d25102b",
+    "summary": "db154e13e5c2eb93ac6ca99d9cb733ea676df338e9982a1159cfa8ebc561817d",
+    "task": "cb57aeeefa7fe2e3448ebf2945b5a4920d8be822e7f671d2c13355a96fa69fa3"
+   },
+   "started_at": "2026-12-11T10:52:51.674642+00:00",
+   "task": "legacy-pacecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.169055,
+   "duration_s": 3326.465,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-12T22:32:02.183653+00:00",
+   "functional": 0.8667,
+   "model": "ember11",
+   "quality": 0.681,
+   "reported_tokens": 31620269,
+   "run_id": "legacy-paddockcore-binary-parity-976cafb8",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 31620269,
+    "result_receipts": null,
+    "stream_sha256": "77ea185c8b3c48cc01f98f2e761f141f154e22ce6bfa4ab232dd220f1524dff1",
+    "usage": {
+     "cached_input_tokens": 31045468,
+     "input_tokens": 31381955,
+     "output_tokens": 238314,
+     "reasoning_output_tokens": 167618
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-paddockcore-binary-parity-976cafb8",
+   "source_hashes": {
+    "issue": "f0d2a362ff60f2fdee92d98e55c0d46b8732e3b29aea80b64717ed5e3d241ff2",
+    "patch": "115b9e04a68280a9ec148768dbdbebeba04300b47ac4347042fc71cd1fa384c2",
+    "summary": "a8c9e245256daf1c0cef731dae4f8a2d450495e9f4d2ca382981ab7590da669a",
+    "task": "f02ead4f1144990632936d6cc8af725ee6862f7234fe5138fa48698faa2ad644"
+   },
+   "started_at": "2026-12-12T21:36:35.625147+00:00",
+   "task": "legacy-paddockcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.066068,
+   "duration_s": 690.407,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T08:46:48.182557+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8001,
+   "reported_tokens": 11614987,
+   "run_id": "legacy-payrollcore-binary-parity-2618252e",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 11614987,
+    "result_receipts": null,
+    "stream_sha256": "7beb949bc34475c2441eb361981dfc03f0c91874101798114eb2d96e3121dc65",
+    "usage": {
+     "cached_input_tokens": 11332572,
+     "input_tokens": 11530581,
+     "output_tokens": 84406,
+     "reasoning_output_tokens": 42520
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-payrollcore-binary-parity-2618252e",
+   "source_hashes": {
+    "issue": "5a1f9d059d2fd3e741fcb3f929830c9f3f8edaa4aafa8c4bb6ba4ae26182fa6e",
+    "patch": "92552b1d10efb9a61fd152d5966c8eca9d6868a6093cb4463f84968ea8e93c7e",
+    "summary": "ef8bedef6b2895b80b5a46693ce41c784206b74196d7c19efbecd34b9c251aeb",
+    "task": "717b8a73907075008457ecc01fa25b38e18c2edf1dabbdf2aac18f2e8d7c2c96"
+   },
+   "started_at": "2026-12-11T08:35:17.722464+00:00",
+   "task": "legacy-payrollcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.022838,
+   "duration_s": 246.012,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T08:35:17.157198+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8036,
+   "reported_tokens": 2388587,
+   "run_id": "legacy-qlite-store-parity-a496a577",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 2388587,
+    "result_receipts": null,
+    "stream_sha256": "8f3c930aee9c59f1456ae828a5b7ea0663e619fbd897326a288b7097270c26fe",
+    "usage": {
+     "cached_input_tokens": 2261736,
+     "input_tokens": 2354892,
+     "output_tokens": 33695,
+     "reasoning_output_tokens": 19312
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-qlite-store-parity-a496a577",
+   "source_hashes": {
+    "issue": "99c380d8eb469bdfc2fb361203251c8c5acf9667fffdffc4dfaac309b4336b6a",
+    "patch": "4bdc1d956446622e428d2e8923a2f7eb29f805749527fbebcf4be28e782e447d",
+    "summary": "d018af41c4792bd7ac58e0d53370d4c7c539eb3c06100cf39558322c7cf8b27c",
+    "task": "ca5322f8165e0d9aa9fde0a66980b770c7121a830b0d36c73027d6bef829bd3a"
+   },
+   "started_at": "2026-12-11T08:31:11.123388+00:00",
+   "task": "legacy-qlite-store-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.054338,
+   "duration_s": 697.856,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:45:33.354154+00:00",
+   "functional": 0.75,
+   "model": "ember11",
+   "quality": 0.7746,
+   "reported_tokens": 8653870,
+   "run_id": "legacy-queuecore-binary-parity-65ac42c8",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8653870,
+    "result_receipts": null,
+    "stream_sha256": "a38abc8a6fb158ef11cced5b54df7cbc7f21977fc806764d4ab4fef6e49a5f21",
+    "usage": {
+     "cached_input_tokens": 8439684,
+     "input_tokens": 8573634,
+     "output_tokens": 80236,
+     "reasoning_output_tokens": 52565
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-queuecore-binary-parity-65ac42c8",
+   "source_hashes": {
+    "issue": "21f78c09a60764a8ce8a3f7281a60fabe9ee3a8fb4a8aef7bb7b67611049e8bc",
+    "patch": "dc20e3b0bd3dc34da7e7f9490e750c24e326bce8a64716da7943b46b4b944c1b",
+    "summary": "44c32e53b3ddb887d8e571a935225f91cc7b59d8e2d2ad4f5d0dadc12b3833b2",
+    "task": "a264780309ac649a9567bbdcd61651a74010be71ee1b4e22201645ac4075050b"
+   },
+   "started_at": "2026-12-11T09:33:55.451927+00:00",
+   "task": "legacy-queuecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.04472,
+   "duration_s": 562.286,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:17:00.762331+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8033,
+   "reported_tokens": 6651408,
+   "run_id": "legacy-quotacore-binary-parity-3340d795",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6651408,
+    "result_receipts": null,
+    "stream_sha256": "30c86c9aafb3d85497a95d1b8d17e18adff7f6506d1aa67245e1045579f168c7",
+    "usage": {
+     "cached_input_tokens": 6461472,
+     "input_tokens": 6585331,
+     "output_tokens": 66077,
+     "reasoning_output_tokens": 39761
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-quotacore-binary-parity-3340d795",
+   "source_hashes": {
+    "issue": "3fe6e860d1da6c5cf53cf93f358725d337ef7195771d948fb50c6c595e68de7b",
+    "patch": "d2ff9a010bd19a9ddc02cf7415327ff8e699b832895318bb1426792efefc2edf",
+    "summary": "612db41f6909c45ba4cb082822c951aa00add86bf191918ba404b87b129fb965",
+    "task": "8fc60b8cfca8516e292e128144c0018073d3a2f71fc6c93718c70a319f0b9ccc"
+   },
+   "started_at": "2026-12-11T09:07:38.438878+00:00",
+   "task": "legacy-quotacore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.055419,
+   "duration_s": 574.176,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T10:17:46.619614+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.85,
+   "reported_tokens": 9759831,
+   "run_id": "legacy-reflowcore-binary-parity-6dd5509f",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 9759831,
+    "result_receipts": null,
+    "stream_sha256": "91147350fad7c803ffe4c68c548b5d7f9021df818e5f2f8866a1dcbd115d3828",
+    "usage": {
+     "cached_input_tokens": 9508780,
+     "input_tokens": 9692587,
+     "output_tokens": 67244,
+     "reasoning_output_tokens": 39867
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-reflowcore-binary-parity-6dd5509f",
+   "source_hashes": {
+    "issue": "731245634fe9b02b41ebb1a40bdfe2fdb0137535b57b194b3dcd9e2f306fc793",
+    "patch": "dd31ee933397676a25be3d96860573c5f71234f4b45a61d4717ff21a9e82a39f",
+    "summary": "84a1734df1701ab0a9186f8b446397fca94c5a74858994ecc4010a329db3ce69",
+    "task": "d666cf4cc81d154882ae8a5e633e923ab7b3b32d1d3003a3872fc544853109fe"
+   },
+   "started_at": "2026-12-11T10:08:12.400676+00:00",
+   "task": "legacy-reflowcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.048598,
+   "duration_s": 867.901,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T10:08:11.832709+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7291,
+   "reported_tokens": 6504826,
+   "run_id": "legacy-schedcore-binary-parity-8599a357",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6504826,
+    "result_receipts": null,
+    "stream_sha256": "4902a073807773162231f5e0148a5afd6afcadd842d3a2dcd6fe3732b820f4e8",
+    "usage": {
+     "cached_input_tokens": 6280808,
+     "input_tokens": 6432128,
+     "output_tokens": 72698,
+     "reasoning_output_tokens": 46417
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-schedcore-binary-parity-8599a357",
+   "source_hashes": {
+    "issue": "755e5c68dcd7589b6d14bfa59daff16219326f32e33e1eee3aeda977cb17db40",
+    "patch": "bde8052b7c6eb1a43e96d1d2526dae87835ebbb2fb21274506bf84bd64a72cc3",
+    "summary": "5b4f7dc8ea1ca524fec4af296830e539ed3503a234d777d7854496165262b735",
+    "task": "e7cdc8747144dacdd89758a81003fe86488b706e39aed2ed3e5a3415e164e448"
+   },
+   "started_at": "2026-12-11T09:53:43.893709+00:00",
+   "task": "legacy-schedcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.037654,
+   "duration_s": 654.218,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T08:23:20.246327+00:00",
+   "functional": 0.5,
+   "model": "ember11",
+   "quality": 0.7801,
+   "reported_tokens": 4113479,
+   "run_id": "legacy-settlecore-binary-parity-d852af65",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4113479,
+    "result_receipts": null,
+    "stream_sha256": "d1fd84834b86fe6f8eca086f62b74aeb9e3fc59bc9da4b556cf3def105afad1c",
+    "usage": {
+     "cached_input_tokens": 3921320,
+     "input_tokens": 4055050,
+     "output_tokens": 58429,
+     "reasoning_output_tokens": 31921
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-settlecore-binary-parity-d852af65",
+   "source_hashes": {
+    "issue": "d8e894a0a9d1b948cf6fd79cdd48da5f0ad0ed19cc64c33162e6d26996b1032f",
+    "patch": "99adbe69c45d69d0eac0604c26d1034d98d093501a7b3d30f3706568d6036c13",
+    "summary": "1f7a125e61180f9bb5f47ed29f5d2b7464d257d135e38f6ba96e658c162cce56",
+    "task": "55bfeaa8853688fd3dd113703fcbc7acd3779d4c15a5d80eae6160e440455fa6"
+   },
+   "started_at": "2026-12-11T08:12:25.989391+00:00",
+   "task": "legacy-settlecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.025349,
+   "duration_s": 276.141,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:21:37.443143+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8221,
+   "reported_tokens": 3359522,
+   "run_id": "legacy-snapcore-binary-parity-64e0d11d",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3359522,
+    "result_receipts": null,
+    "stream_sha256": "bd256b99be902f6a68db94e0fcfc95e50c3dac66d5219ba23b30678b799ffa85",
+    "usage": {
+     "cached_input_tokens": 3217764,
+     "input_tokens": 3327412,
+     "output_tokens": 32110,
+     "reasoning_output_tokens": 18392
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-snapcore-binary-parity-64e0d11d",
+   "source_hashes": {
+    "issue": "81aa4cc69744bf85fa4482687a9f92517f98757d35ab9007c2331a30df50fc3b",
+    "patch": "a9543ab0a03af49a22538cfe9043e029e76a021d1483bfb6b5a1a912b85e568e",
+    "summary": "8a542dbacaff5526a2b724eac34d93ec64c9594a050c3c9e16d430173c81ae2c",
+    "task": "2e5277103fde7f2b7acb26f5537cde9b84fb6a0b67737fe7f6aa6a697dba1e0d"
+   },
+   "started_at": "2026-12-11T09:17:01.275525+00:00",
+   "task": "legacy-snapcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.037974,
+   "duration_s": 423.479,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T11:14:46.591246+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7996,
+   "reported_tokens": 5152026,
+   "run_id": "legacy-stampcore-binary-parity-adf78040",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5152026,
+    "result_receipts": null,
+    "stream_sha256": "49c77cb75f9194451c88ffef2466067f465a6a68cbbea5eb667672136245210a",
+    "usage": {
+     "cached_input_tokens": 4966808,
+     "input_tokens": 5098187,
+     "output_tokens": 53839,
+     "reasoning_output_tokens": 28817
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-stampcore-binary-parity-adf78040",
+   "source_hashes": {
+    "issue": "e0fba19b0fe2d866dbc25aaa88521c8d15a83b0f2c3b01c816b26e918cce0e94",
+    "patch": "927426282761dac68290762840258c6f11a1b457f76885b48bc08e99ddd78bcd",
+    "summary": "6e396a7fb23ec9719aa166d58e6528132edf4d3a8bf194c6e7518af72a27795c",
+    "task": "ee0d9497c8645950b5b43b7c1084e61312e3de76d5e662bc566b7f65c41ab9da"
+   },
+   "started_at": "2026-12-11T11:07:43.072729+00:00",
+   "task": "legacy-stampcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.211867,
+   "duration_s": 2103.708,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T10:52:51.067119+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8274,
+   "reported_tokens": 37167802,
+   "run_id": "legacy-tallycore-binary-parity-2e4be896",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 37167802,
+    "result_receipts": null,
+    "stream_sha256": "60d98d7566eb269bebf5ead97ffc8d2e48ef7a826786d7b956bde1461bf38501",
+    "usage": {
+     "cached_input_tokens": 36409480,
+     "input_tokens": 36860782,
+     "output_tokens": 307020,
+     "reasoning_output_tokens": 250620
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-tallycore-binary-parity-2e4be896",
+   "source_hashes": {
+    "issue": "e3efa85367206ef3782344ad4b82f17b65bf745b4761ae5a8e1ff5d223a73b9b",
+    "patch": "e70c702e5cbea01471becc91207098edb690a780658387a7ef60f5f4856a4d60",
+    "summary": "dc4574d8b3623f63c38a387e2adbdd63d0d020a614371843afbf16db39793a0c",
+    "task": "626198e10ed7cde68874859f04280f4d06188c3e9255f48fa4cddc5fca281bfc"
+   },
+   "started_at": "2026-12-11T10:17:47.265031+00:00",
+   "task": "legacy-tallycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.056916,
+   "duration_s": 736.902,
+   "effort": "medium",
+   "fallback": false,
+   "finished_at": "2026-12-11T09:33:54.916385+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.844,
+   "reported_tokens": 10670139,
+   "run_id": "legacy-vaultcore-binary-parity-085df772",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 10670139,
+    "result_receipts": null,
+    "stream_sha256": "a51353d53d33c781b74066241e6275a13cfad8d12c08b97160ba98a1bcde17bd",
+    "usage": {
+     "cached_input_tokens": 10428952,
+     "input_tokens": 10601657,
+     "output_tokens": 68482,
+     "reasoning_output_tokens": 38944
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/medium/legacy-vaultcore-binary-parity-085df772",
+   "source_hashes": {
+    "issue": "6872d041f796189f0e5451432a4bfdd373a7da164ab5a122978565f8c2d49a4e",
+    "patch": "df7485676321ef212efcd0404788264c09b19e1907a94d6609b817b538705289",
+    "summary": "1049261e05c9dfbd7af035be46d15d97a900bd9f75278a75b40ce3900aeb5a6b",
+    "task": "a6e1b00dc9a61f29af86c47b0c578b0bb2a9dbe9ab750fd76cf1afc339fc76b6"
+   },
+   "started_at": "2026-12-11T09:21:37.963038+00:00",
+   "task": "legacy-vaultcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.041887,
+   "duration_s": 550.742,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T02:09:08.244289+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8031,
+   "reported_tokens": 5552027,
+   "run_id": "legacy-blendcore-binary-parity-2319c4af",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5552027,
+    "result_receipts": null,
+    "stream_sha256": "55f6f1f99d3901ad77a335b312181fcdb5c64bd355fcd8ca00a04e0aa3669351",
+    "usage": {
+     "cached_input_tokens": 5371288,
+     "input_tokens": 5485982,
+     "output_tokens": 66045,
+     "reasoning_output_tokens": 45168
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-blendcore-binary-parity-2319c4af",
+   "source_hashes": {
+    "issue": "71973507dd38adbf571cf538e977d993924c0475260d1ceb563389b21aa752fa",
+    "patch": "15dedec66f2ac6659aa9e59d2f9a4989e150c5fae8c4318dd1b87d4b1abfe1be",
+    "summary": "8226788884e526b6c3c0a58e1a6ef9d2c46d4bcda988bd6200e0cc94acecd663",
+    "task": "edbea8a8869f8f2c71351caed7934cfb906c8d392da0fbd6c25d073bda783366"
+   },
+   "started_at": "2026-12-13T01:59:57.468748+00:00",
+   "task": "legacy-blendcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.108999,
+   "duration_s": 1153.649,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T05:07:31.629942+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.7533,
+   "reported_tokens": 21441805,
+   "run_id": "legacy-cellarcore-binary-parity-1b073235",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 21441805,
+    "result_receipts": null,
+    "stream_sha256": "ced601f243535c29eca9b60c2e778acab1a5d8b3216ed714bba94971f5e36083",
+    "usage": {
+     "cached_input_tokens": 21070648,
+     "input_tokens": 21295815,
+     "output_tokens": 145990,
+     "reasoning_output_tokens": 92668
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-cellarcore-binary-parity-1b073235",
+   "source_hashes": {
+    "issue": "8d527510d3e06c804666eac263c15ac85f32f759668132c124442b9f98f0c4c6",
+    "patch": "c650537b600a1a9f816519e6010c375ea603b9d1f742a5a3b8e488debbeb917a",
+    "summary": "e65baa6eae3176c7f590fc46bc495beebc5c430a8de64a07097b5b7e410573b8",
+    "task": "14623e543d6119bb11558ed1267c38f921dac169333092fb0d468cc2c3f82c0e"
+   },
+   "started_at": "2026-12-13T04:48:17.909404+00:00",
+   "task": "legacy-cellarcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.052713,
+   "duration_s": 737.689,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T23:48:24.984368+00:00",
+   "functional": 0.7,
+   "model": "ember11",
+   "quality": 0.7924,
+   "reported_tokens": 7485927,
+   "run_id": "legacy-codeccore-binary-parity-fda3f944",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 7485927,
+    "result_receipts": null,
+    "stream_sha256": "f800c53138fb6f89b9741c3d6db1a8dc5ff4045cb164501de2b62a76cf5af932",
+    "usage": {
+     "cached_input_tokens": 7249916,
+     "input_tokens": 7408454,
+     "output_tokens": 77473,
+     "reasoning_output_tokens": 42411
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-codeccore-binary-parity-fda3f944",
+   "source_hashes": {
+    "issue": "4fd31335c0834dcc139f331bcc558e5046fca8111e2f20c4b673a4e2a770da09",
+    "patch": "1f6d7cdc33ea351753f824c2e84e2894e2efd396ef5161eefd0ecee3521547e9",
+    "summary": "712cc9c665b965c9cfc5b3143dc6dd14b79e6492e4caf7ef537870e3cc3032ca",
+    "task": "79993e47183af4274cd12dd18e21d9bcc2d2d74baa6ab076d78c29be59b2fd7d"
+   },
+   "started_at": "2026-12-12T23:36:07.251233+00:00",
+   "task": "legacy-codeccore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.350259,
+   "duration_s": 3796.346,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T03:39:14.340186+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.6944,
+   "reported_tokens": 71571713,
+   "run_id": "legacy-depotcore-binary-parity-a1fa1b26",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 71571713,
+    "result_receipts": null,
+    "stream_sha256": "cdcf233f85c4f5d94cb6ab2a2786c0ea573f1516d1629abc5ecac49ae919523a",
+    "usage": {
+     "cached_input_tokens": 70475312,
+     "input_tokens": 71098283,
+     "output_tokens": 473430,
+     "reasoning_output_tokens": 340376
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-depotcore-binary-parity-a1fa1b26",
+   "source_hashes": {
+    "issue": "8134fec39ae01cf5bed4c87d12b03b75f114d5b27d6468c278b48321b0401c12",
+    "patch": "635db95146be4bc5cd7f37e9621121a1c7dc93dcf03e8c5dc5f192a6025e3586",
+    "summary": "54c54837e2c69b81d99a93ad1ef28a3e081d34756150cb73d20ab0f2a24957da",
+    "task": "8c2f1526622b0a9b5543dcfd65592bbf3212a9a1b14a022f4de15079613ecd77"
+   },
+   "started_at": "2026-12-13T02:35:57.800550+00:00",
+   "task": "legacy-depotcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.049216,
+   "duration_s": 712.179,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T23:36:06.707502+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8013,
+   "reported_tokens": 6261162,
+   "run_id": "legacy-freightcore-binary-parity-a8d2fb47",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6261162,
+    "result_receipts": null,
+    "stream_sha256": "fbe14655da2702218d65f5bdfa72b5ecf0d723af2e3c177ae5d99c85f5d172c6",
+    "usage": {
+     "cached_input_tokens": 6025404,
+     "input_tokens": 6187369,
+     "output_tokens": 73793,
+     "reasoning_output_tokens": 39550
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-freightcore-binary-parity-a8d2fb47",
+   "source_hashes": {
+    "issue": "1b226a33c981588ee7e1cb9e37c9d4c3588eb760c55a3d59901d72629e279583",
+    "patch": "b23734118d06bebfe633a05109eed1b710e79d77f39f56ec2d8240ab71af0d01",
+    "summary": "021f2d701fba9d299013852a383613d4584edc5c8927cef251fd1f5ee46cbf83",
+    "task": "aee89697698f6bf517bb5b764f9291612715a6300c24a5466a08cd21334f47fb"
+   },
+   "started_at": "2026-12-12T23:24:14.491822+00:00",
+   "task": "legacy-freightcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.074959,
+   "duration_s": 947.538,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T02:35:57.250149+00:00",
+   "functional": 0.8571,
+   "model": "ember11",
+   "quality": 0.6611,
+   "reported_tokens": 9020283,
+   "run_id": "legacy-granarycore-binary-parity-91cc0aae",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 9020283,
+    "result_receipts": null,
+    "stream_sha256": "43f413e6cbbb0872ab1d0df3ff349ae62370ecff48bd707e2ae5796ea1d615fb",
+    "usage": {
+     "cached_input_tokens": 8714584,
+     "input_tokens": 8891244,
+     "output_tokens": 129039,
+     "reasoning_output_tokens": 80332
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-granarycore-binary-parity-91cc0aae",
+   "source_hashes": {
+    "issue": "6d647657b62cb5fc3781358daf2cbe77968fd93223ae20dfbb016a5c202e8ca1",
+    "patch": "3a93155da5443ea375ed825daa60b3315dcdd02b1489ae3b1d6d4c8916a21f62",
+    "summary": "4c20336e55a32fb1ad78ce3ca818c886fa63743384c89405f1b8e1a883c74e24",
+    "task": "f52e631dd039ac0f8bdafb1d56d6f279cd170853ebfc7e0d56fa8c6dd485bb92"
+   },
+   "started_at": "2026-12-13T02:20:09.666743+00:00",
+   "task": "legacy-granarycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.056783,
+   "duration_s": 2181.866,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T01:02:54.747365+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8055,
+   "reported_tokens": 6336582,
+   "run_id": "legacy-hedgecore-binary-parity-ab9da828",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6336582,
+    "result_receipts": null,
+    "stream_sha256": "df6f1a544c157c431e1d4dc64d0bf0d6b0e66daa765d6ab92c0b39643849e293",
+    "usage": {
+     "cached_input_tokens": 6007100,
+     "input_tokens": 6259065,
+     "output_tokens": 77517,
+     "reasoning_output_tokens": 48784
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-hedgecore-binary-parity-ab9da828",
+   "source_hashes": {
+    "issue": "f7ab96afa990b950661263fceaa119c5888e02e34e98ba0fba49d9edef6bf493",
+    "patch": "5c1b2327652e18d62ccacec1d2720271fe97166609954cfb3f42fb183b87863b",
+    "summary": "5527fa8dd8ba96a65452d18225070945d5806200fc35ca2177749e7c84e06baf",
+    "task": "3b92343e6adab8117d03ac535e06bc0e232f6b76e03072ed2e0aab25fe27e8e4"
+   },
+   "started_at": "2026-12-13T00:26:32.836233+00:00",
+   "task": "legacy-hedgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.28807,
+   "duration_s": 4142.185,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T04:48:17.296625+00:00",
+   "functional": 0.8333,
+   "model": "ember11",
+   "quality": 0.7268,
+   "reported_tokens": 54574476,
+   "run_id": "legacy-lodgecore-binary-parity-ae58c08e",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 54574476,
+    "result_receipts": null,
+    "stream_sha256": "d21071c6436b42cd8a1142d273d3145aabc1b5fcdcbb8995975531c060934751",
+    "usage": {
+     "cached_input_tokens": 53605200,
+     "input_tokens": 54170869,
+     "output_tokens": 403607,
+     "reasoning_output_tokens": 297748
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-lodgecore-binary-parity-ae58c08e",
+   "source_hashes": {
+    "issue": "8bfa50aababa2eac976e053842bb6cefd0303e564a1c0fa9df8f28094feb1d4b",
+    "patch": "23617e47959e48452c9ed8c3a4262689d5b58812414eee7c6ddc26ca147d9640",
+    "summary": "6fa2237b0d85d4d023d35dd874a49822785698dd6e6c41f4bc47267f8f12c452",
+    "task": "6661ccff9c7bfbc304fc27dbb23833a21a3c9897a6980b5a8c85b9ad4af1f75d"
+   },
+   "started_at": "2026-12-13T03:39:14.957251+00:00",
+   "task": "legacy-lodgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.039188,
+   "duration_s": 506.961,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T22:51:40.079888+00:00",
+   "functional": 0.7778,
+   "model": "ember11",
+   "quality": 0.7699,
+   "reported_tokens": 5567622,
+   "run_id": "legacy-matchcore-order-book-parity-8dafc778",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5567622,
+    "result_receipts": null,
+    "stream_sha256": "bd26077ba2cc5945dc6f2fdeaf96584802dc177c8fd24941d88f9a01ee435918",
+    "usage": {
+     "cached_input_tokens": 5382876,
+     "input_tokens": 5512302,
+     "output_tokens": 55320,
+     "reasoning_output_tokens": 30840
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-matchcore-order-book-parity-8dafc778",
+   "source_hashes": {
+    "issue": "f1e1db111adeab5b500b528e9038734373300056df57bbc7b1904d39806944e8",
+    "patch": "36175a173270c04e017cb7e5155df0d3575e97b8c5a3d121adf9e79204d5da0c",
+    "summary": "70e9de1b0f74b1de757fd814559c2490774096e2475375dc346ec36f4c621b75",
+    "task": "339de35e45cd4edbfb2ebd91e8ae32cb86ac46b7cb363449d2148e651d43fbcb"
+   },
+   "started_at": "2026-12-12T22:43:13.079264+00:00",
+   "task": "legacy-matchcore-order-book-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.047079,
+   "duration_s": 625.657,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T23:24:13.952077+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8293,
+   "reported_tokens": 6713049,
+   "run_id": "legacy-metercore-binary-parity-1f8da081",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6713049,
+    "result_receipts": null,
+    "stream_sha256": "e4424e10217d2c29a8c21c1e80044450e5c19ed45af61be886bc8df38def44b2",
+    "usage": {
+     "cached_input_tokens": 6498432,
+     "input_tokens": 6644980,
+     "output_tokens": 68069,
+     "reasoning_output_tokens": 33050
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-metercore-binary-parity-1f8da081",
+   "source_hashes": {
+    "issue": "3757f2e1f10984b13a7a8d6d573d3f941d24793e5ad62b4defda1133a1a175e5",
+    "patch": "e1b19e7d86ca12f9eef3fa0d958b85199e5cbd195f2b521ddfe55e0cbe71ddbc",
+    "summary": "13fcfc9751fa98ea2829853f9d0469603bd46748a89ebe29c454684bafdf456f",
+    "task": "2b42dff1baf192f99e10bfbfe508572e99669577794bca67dbb0e1b5b50cfbb0"
+   },
+   "started_at": "2026-12-12T23:13:48.258356+00:00",
+   "task": "legacy-metercore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.061927,
+   "duration_s": 689.69,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T01:59:56.878304+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7875,
+   "reported_tokens": 10209391,
+   "run_id": "legacy-pacecore-binary-parity-9cabb3af",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 10209391,
+    "result_receipts": null,
+    "stream_sha256": "640cfef7822b019eb40b9d626b8d560ff9c94f7cebd55e83683cd7d6676d7b80",
+    "usage": {
+     "cached_input_tokens": 9948988,
+     "input_tokens": 10124388,
+     "output_tokens": 85003,
+     "reasoning_output_tokens": 51166
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-pacecore-binary-parity-9cabb3af",
+   "source_hashes": {
+    "issue": "040e03f657055fe98cabee00ef8da7f2983ba69d446aecad3eeb4cc8f58dcbe6",
+    "patch": "b9fd7647d83d8d84f92e0f5dba8e298a6a2b954603a37a687799c7c3f93999ef",
+    "summary": "3e3a2569bffde6c90a403eae92ff48fffa9e2a5adbfc4494414876f76833b881",
+    "task": "cb57aeeefa7fe2e3448ebf2945b5a4920d8be822e7f671d2c13355a96fa69fa3"
+   },
+   "started_at": "2026-12-13T01:48:27.146573+00:00",
+   "task": "legacy-pacecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.340105,
+   "duration_s": 3698.221,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T06:09:10.647072+00:00",
+   "functional": 0.8667,
+   "model": "ember11",
+   "quality": 0.6721,
+   "reported_tokens": 75879394,
+   "run_id": "legacy-paddockcore-binary-parity-680dab11",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 75879394,
+    "result_receipts": null,
+    "stream_sha256": "b67f296718dbe9c3d612853369c7169ca67e1b3646a497461638a11af94c490e",
+    "usage": {
+     "cached_input_tokens": 74652724,
+     "input_tokens": 75504633,
+     "output_tokens": 374761,
+     "reasoning_output_tokens": 261357
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-paddockcore-binary-parity-680dab11",
+   "source_hashes": {
+    "issue": "f0d2a362ff60f2fdee92d98e55c0d46b8732e3b29aea80b64717ed5e3d241ff2",
+    "patch": "aaa3353b34c18b9ee8d632fb434633584cb9f457f098eba759ad95bef67445d2",
+    "summary": "e7590c940120507b2204397ec6535f9e9ac2ae79d01330f452cbea892edc35c6",
+    "task": "f02ead4f1144990632936d6cc8af725ee6862f7234fe5138fa48698faa2ad644"
+   },
+   "started_at": "2026-12-13T05:07:32.243493+00:00",
+   "task": "legacy-paddockcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.075131,
+   "duration_s": 787.881,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T23:13:47.719551+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7544,
+   "reported_tokens": 9346810,
+   "run_id": "legacy-payrollcore-binary-parity-3d976e28",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 9346810,
+    "result_receipts": null,
+    "stream_sha256": "2badde041de09bd6515f13cd9381299e28c6ffcd05c2e59de22004f2fcaad6b9",
+    "usage": {
+     "cached_input_tokens": 9021740,
+     "input_tokens": 9224195,
+     "output_tokens": 122615,
+     "reasoning_output_tokens": 85709
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-payrollcore-binary-parity-3d976e28",
+   "source_hashes": {
+    "issue": "5a1f9d059d2fd3e741fcb3f929830c9f3f8edaa4aafa8c4bb6ba4ae26182fa6e",
+    "patch": "79b28892fd7dd6297d9aaa97fcbc04d1043aa6470257b38623a74f17bd4889a6",
+    "summary": "598df4309d3d0c1fad7c04a29ec147229556afa3e17dc4faf0bc53d242e2ce51",
+    "task": "717b8a73907075008457ecc01fa25b38e18c2edf1dabbdf2aac18f2e8d7c2c96"
+   },
+   "started_at": "2026-12-12T23:00:39.796775+00:00",
+   "task": "legacy-payrollcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.038542,
+   "duration_s": 538.523,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T23:00:39.217517+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7924,
+   "reported_tokens": 4959594,
+   "run_id": "legacy-qlite-store-parity-d884e68e",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4959594,
+    "result_receipts": null,
+    "stream_sha256": "74ae73d7abad12c232b6eccf54e63b7aa72c7e0262e956480fbee6cbcec71ef0",
+    "usage": {
+     "cached_input_tokens": 4796544,
+     "input_tokens": 4896967,
+     "output_tokens": 62627,
+     "reasoning_output_tokens": 40814
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-qlite-store-parity-d884e68e",
+   "source_hashes": {
+    "issue": "99c380d8eb469bdfc2fb361203251c8c5acf9667fffdffc4dfaac309b4336b6a",
+    "patch": "ce03ae5d827e251796f5aa79c774c2b134282ffcab86782a0752e3e01ac65db1",
+    "summary": "4a32db861854b3b7670b5a7f960b0d32d53a63a5e88ec39e557a16efe899d490",
+    "task": "ca5322f8165e0d9aa9fde0a66980b770c7121a830b0d36c73027d6bef829bd3a"
+   },
+   "started_at": "2026-12-12T22:51:40.657560+00:00",
+   "task": "legacy-qlite-store-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.047813,
+   "duration_s": 588.565,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T00:26:32.248731+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7932,
+   "reported_tokens": 5511542,
+   "run_id": "legacy-queuecore-binary-parity-d7354263",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5511542,
+    "result_receipts": null,
+    "stream_sha256": "efd1aa9951dec29254cf191ac27533883234307bcb7d1e9baeed75f1197067f6",
+    "usage": {
+     "cached_input_tokens": 5228568,
+     "input_tokens": 5448872,
+     "output_tokens": 62670,
+     "reasoning_output_tokens": 39582
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-queuecore-binary-parity-d7354263",
+   "source_hashes": {
+    "issue": "21f78c09a60764a8ce8a3f7281a60fabe9ee3a8fb4a8aef7bb7b67611049e8bc",
+    "patch": "877d69d9416dabf3a4522cf62dfb07aa71cf7adcf3aec2025b130f8aceffaa3e",
+    "summary": "de792f889abe35eb299ae55614c7a4a6b1c1c48870ba9845a7f6d3ac0bff45a7",
+    "task": "a264780309ac649a9567bbdcd61651a74010be71ee1b4e22201645ac4075050b"
+   },
+   "started_at": "2026-12-13T00:16:43.648183+00:00",
+   "task": "legacy-queuecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.049127,
+   "duration_s": 598.163,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T23:58:23.772362+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7769,
+   "reported_tokens": 7317815,
+   "run_id": "legacy-quotacore-binary-parity-a2b620de",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 7317815,
+    "result_receipts": null,
+    "stream_sha256": "5504869f8922013285a715009f00958d8e75a4271dc5346b3bcbbaac1c99a1b7",
+    "usage": {
+     "cached_input_tokens": 7120344,
+     "input_tokens": 7242589,
+     "output_tokens": 75226,
+     "reasoning_output_tokens": 45631
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-quotacore-binary-parity-a2b620de",
+   "source_hashes": {
+    "issue": "3fe6e860d1da6c5cf53cf93f358725d337ef7195771d948fb50c6c595e68de7b",
+    "patch": "987a6dbf715533ebeafb49d4e579095838d763c00b633dd9f9331542d85e0b6c",
+    "summary": "d082b068a53cd5c5cd700ce81db3ef5d240da6931c56f9fb03ccbbcadacac738",
+    "task": "8fc60b8cfca8516e292e128144c0018073d3a2f71fc6c93718c70a319f0b9ccc"
+   },
+   "started_at": "2026-12-12T23:48:25.566531+00:00",
+   "task": "legacy-quotacore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.047774,
+   "duration_s": 559.31,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T01:22:55.665801+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.839,
+   "reported_tokens": 6301415,
+   "run_id": "legacy-reflowcore-binary-parity-5b40bae6",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6301415,
+    "result_receipts": null,
+    "stream_sha256": "6a081a0ae2c3c40f481c94a348344f63e44620d08410be5d16e6e86eb2c252c8",
+    "usage": {
+     "cached_input_tokens": 6089428,
+     "input_tokens": 6227288,
+     "output_tokens": 74127,
+     "reasoning_output_tokens": 48587
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-reflowcore-binary-parity-5b40bae6",
+   "source_hashes": {
+    "issue": "731245634fe9b02b41ebb1a40bdfe2fdb0137535b57b194b3dcd9e2f306fc793",
+    "patch": "3b8f43221f990e82bef5338760ab60266d0a8938db6f3a9260f082ff75380d71",
+    "summary": "cc835644c2ed83ff271868b9ad24a3af3cadb2aa69fc41b1d7de56cba6623d6e",
+    "task": "d666cf4cc81d154882ae8a5e633e923ab7b3b32d1d3003a3872fc544853109fe"
+   },
+   "started_at": "2026-12-13T01:13:36.319837+00:00",
+   "task": "legacy-reflowcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.035387,
+   "duration_s": 640.366,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T01:13:35.758444+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7384,
+   "reported_tokens": 4700727,
+   "run_id": "legacy-schedcore-binary-parity-52657c09",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4700727,
+    "result_receipts": null,
+    "stream_sha256": "dc1f7b13ffca9f030e8977e637b6fc472232bd4417f67043ac6d2da0997f5379",
+    "usage": {
+     "cached_input_tokens": 4522608,
+     "input_tokens": 4651180,
+     "output_tokens": 49547,
+     "reasoning_output_tokens": 27816
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-schedcore-binary-parity-52657c09",
+   "source_hashes": {
+    "issue": "755e5c68dcd7589b6d14bfa59daff16219326f32e33e1eee3aeda977cb17db40",
+    "patch": "3dd238caa3ef2d43e090cf315b630ce4079b235c18d36d9613b8d07512471541",
+    "summary": "543a420a72c8887fbf84d7b82114d6735ad61abe7e46735daf6880d61d9a0ef0",
+    "task": "e7cdc8747144dacdd89758a81003fe86488b706e39aed2ed3e5a3415e164e448"
+   },
+   "started_at": "2026-12-13T01:02:55.366954+00:00",
+   "task": "legacy-schedcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.055372,
+   "duration_s": 669.522,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-12T22:43:12.417358+00:00",
+   "functional": 0.8,
+   "model": "ember11",
+   "quality": 0.7498,
+   "reported_tokens": 8178400,
+   "run_id": "legacy-settlecore-binary-parity-542dbd06",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8178400,
+    "result_receipts": null,
+    "stream_sha256": "b9e00ca513a289445bf070778bde8b31229e28c0f69a689a32f1e029eb94d86b",
+    "usage": {
+     "cached_input_tokens": 7924244,
+     "input_tokens": 8100783,
+     "output_tokens": 77617,
+     "reasoning_output_tokens": 46769
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-settlecore-binary-parity-542dbd06",
+   "source_hashes": {
+    "issue": "d8e894a0a9d1b948cf6fd79cdd48da5f0ad0ed19cc64c33162e6d26996b1032f",
+    "patch": "1f56b8d8ef0ea743a6bedeae4343dfdfa8acfe397d23031322f28f314205dc58",
+    "summary": "3b6a94865eeeb8f5104aebf32d0e231d48be9f6fed3c8ea4c6e7a4f5343f27a0",
+    "task": "55bfeaa8853688fd3dd113703fcbc7acd3779d4c15a5d80eae6160e440455fa6"
+   },
+   "started_at": "2026-12-12T22:32:02.851936+00:00",
+   "task": "legacy-settlecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.056436,
+   "duration_s": 597.627,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T00:08:21.990832+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8638,
+   "reported_tokens": 11018517,
+   "run_id": "legacy-snapcore-binary-parity-a39cd777",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 11018517,
+    "result_receipts": null,
+    "stream_sha256": "92f86b47a46ffb565c96f720a30ee34e01449595d419dacff10c1a6baf201d8f",
+    "usage": {
+     "cached_input_tokens": 10786760,
+     "input_tokens": 10951949,
+     "output_tokens": 66568,
+     "reasoning_output_tokens": 35378
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-snapcore-binary-parity-a39cd777",
+   "source_hashes": {
+    "issue": "81aa4cc69744bf85fa4482687a9f92517f98757d35ab9007c2331a30df50fc3b",
+    "patch": "c514c607a1246bb1f627ed248a7b98043169be0e861b6df9b0bb4c5f9e22b462",
+    "summary": "a3769b1280de9546d4c7e666c431b185061d5863c2d3686be0be8e211f3299c1",
+    "task": "2e5277103fde7f2b7acb26f5537cde9b84fb6a0b67737fe7f6aa6a697dba1e0d"
+   },
+   "started_at": "2026-12-12T23:58:24.314869+00:00",
+   "task": "legacy-snapcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.05602,
+   "duration_s": 660.239,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T02:20:09.123593+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8005,
+   "reported_tokens": 8386797,
+   "run_id": "legacy-stampcore-binary-parity-74e825c3",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8386797,
+    "result_receipts": null,
+    "stream_sha256": "2c68bc46e8f8ea384c03e2d542744d4b9d27e961fdfdfe69ba4923dafd915e1c",
+    "usage": {
+     "cached_input_tokens": 8146240,
+     "input_tokens": 8305054,
+     "output_tokens": 81743,
+     "reasoning_output_tokens": 51636
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-stampcore-binary-parity-74e825c3",
+   "source_hashes": {
+    "issue": "e0fba19b0fe2d866dbc25aaa88521c8d15a83b0f2c3b01c816b26e918cce0e94",
+    "patch": "b17e72fc56565ed3b3a8219d52d97e2aea40f1a505c7df99265ddeefb693cfb7",
+    "summary": "9521d63b2fd077a36660d948ca2b12d76da4acf1f623c8a75e189cee41c56a78",
+    "task": "ee0d9497c8645950b5b43b7c1084e61312e3de76d5e662bc566b7f65c41ab9da"
+   },
+   "started_at": "2026-12-13T02:09:08.842472+00:00",
+   "task": "legacy-stampcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.141622,
+   "duration_s": 1530.203,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T01:48:26.516146+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8189,
+   "reported_tokens": 27177744,
+   "run_id": "legacy-tallycore-binary-parity-40064c65",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 27177744,
+    "result_receipts": null,
+    "stream_sha256": "dd5d393fccdfdfcdae3421a258d27bf50ceda5533190aba155144b50b68f5711",
+    "usage": {
+     "cached_input_tokens": 26687212,
+     "input_tokens": 26985207,
+     "output_tokens": 192537,
+     "reasoning_output_tokens": 129749
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-tallycore-binary-parity-40064c65",
+   "source_hashes": {
+    "issue": "e3efa85367206ef3782344ad4b82f17b65bf745b4761ae5a8e1ff5d223a73b9b",
+    "patch": "ec0015833d720643047273e3674444a6887b333ca3b2bb633180713c46d319ac",
+    "summary": "f3caaf174652c55f11fa961d95f328344abb5de63004edec3add5d74e28dfdee",
+    "task": "626198e10ed7cde68874859f04280f4d06188c3e9255f48fa4cddc5fca281bfc"
+   },
+   "started_at": "2026-12-13T01:22:56.232761+00:00",
+   "task": "legacy-tallycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.035802,
+   "duration_s": 500.527,
+   "effort": "high",
+   "fallback": false,
+   "finished_at": "2026-12-13T00:16:43.092257+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8403,
+   "reported_tokens": 4910715,
+   "run_id": "legacy-vaultcore-binary-parity-b413a67b",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4910715,
+    "result_receipts": null,
+    "stream_sha256": "03136edf421093b2f3363d6f2734f838788053f57fd1b278b2d1209529976193",
+    "usage": {
+     "cached_input_tokens": 4756352,
+     "input_tokens": 4855414,
+     "output_tokens": 55301,
+     "reasoning_output_tokens": 32494
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/high/legacy-vaultcore-binary-parity-b413a67b",
+   "source_hashes": {
+    "issue": "6872d041f796189f0e5451432a4bfdd373a7da164ab5a122978565f8c2d49a4e",
+    "patch": "8bc43e8ee3778e99eec531ebf3af6e8dce5f7e8ccb267a65c49a0acbcc1731cf",
+    "summary": "e4992af6731456219470bfbec583ad0a12c336985a3b114241776fdc0e75d081",
+    "task": "a6e1b00dc9a61f29af86c47b0c578b0bb2a9dbe9ab750fd76cf1afc339fc76b6"
+   },
+   "started_at": "2026-12-13T00:08:22.530150+00:00",
+   "task": "legacy-vaultcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.074614,
+   "duration_s": 946.194,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T12:08:02.860322+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7945,
+   "reported_tokens": 14294867,
+   "run_id": "legacy-blendcore-binary-parity-e6536b41",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 14294867,
+    "result_receipts": null,
+    "stream_sha256": "bc438608e6bcafb196ff045de36c4576ffc1f27d3eeae89936fb1492522347b5",
+    "usage": {
+     "cached_input_tokens": 14003716,
+     "input_tokens": 14201203,
+     "output_tokens": 93664,
+     "reasoning_output_tokens": 54834
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-blendcore-binary-parity-e6536b41",
+   "source_hashes": {
+    "issue": "71973507dd38adbf571cf538e977d993924c0475260d1ceb563389b21aa752fa",
+    "patch": "79aa08d877a9641717233513e5e4641f5e1bdb34dc2261c00458353483176a0e",
+    "summary": "8e34c422a9670d53684a662254fb70fd030594eaf6743cab86add24b2b063a22",
+    "task": "edbea8a8869f8f2c71351caed7934cfb906c8d392da0fbd6c25d073bda783366"
+   },
+   "started_at": "2026-12-13T11:52:16.599748+00:00",
+   "task": "legacy-blendcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.116259,
+   "duration_s": 1458.185,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T16:42:02.554038+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.7401,
+   "reported_tokens": 22170846,
+   "run_id": "legacy-cellarcore-binary-parity-cc63d61f",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 22170846,
+    "result_receipts": null,
+    "stream_sha256": "9715248bee5d5c15da1f2e15286dc328aa489afb78780a097fbb8ac4dceb3431",
+    "usage": {
+     "cached_input_tokens": 21780440,
+     "input_tokens": 22008812,
+     "output_tokens": 162034,
+     "reasoning_output_tokens": 104630
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-cellarcore-binary-parity-cc63d61f",
+   "source_hashes": {
+    "issue": "8d527510d3e06c804666eac263c15ac85f32f759668132c124442b9f98f0c4c6",
+    "patch": "4fb44cbe136e83827cdb1de03b887835b25b07dfefe7415b9f9ed13eaea72d52",
+    "summary": "01897d4633f05fe73fb6717c7768d23552ab87694703084d08093ac1fa8bbbd2",
+    "task": "14623e543d6119bb11558ed1267c38f921dac169333092fb0d468cc2c3f82c0e"
+   },
+   "started_at": "2026-12-13T16:17:44.294791+00:00",
+   "task": "legacy-cellarcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.051622,
+   "duration_s": 606.254,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T07:31:47.662266+00:00",
+   "functional": 0.7,
+   "model": "ember11",
+   "quality": 0.7938,
+   "reported_tokens": 7782733,
+   "run_id": "legacy-codeccore-binary-parity-8870253d",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 7782733,
+    "result_receipts": null,
+    "stream_sha256": "8fc6e64e59c93d723296c5a27ecb8737bcc4ad287f0e3fb564b91203fced0f49",
+    "usage": {
+     "cached_input_tokens": 7565204,
+     "input_tokens": 7706789,
+     "output_tokens": 75944,
+     "reasoning_output_tokens": 44185
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-codeccore-binary-parity-8870253d",
+   "source_hashes": {
+    "issue": "4fd31335c0834dcc139f331bcc558e5046fca8111e2f20c4b673a4e2a770da09",
+    "patch": "42098d47d612d61e707adc869eaa4898f3b06e8e22d348b4c09e191682cceb14",
+    "summary": "9dd695e2d6338e5a0e76532916e84dfd7f328620ba50bff82f0ed6b675906a6a",
+    "task": "79993e47183af4274cd12dd18e21d9bcc2d2d74baa6ab076d78c29be59b2fd7d"
+   },
+   "started_at": "2026-12-13T07:21:41.362153+00:00",
+   "task": "legacy-codeccore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.443592,
+   "duration_s": 4686.828,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T15:30:31.226225+00:00",
+   "functional": 0.8571,
+   "model": "ember11",
+   "quality": 0.6624,
+   "reported_tokens": 110356728,
+   "run_id": "legacy-depotcore-binary-parity-fb05d356",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 110356728,
+    "result_receipts": null,
+    "stream_sha256": "436b37ce4978265ebb0616fe96bdd8bb0f480aff98bebf066094885416bc200e",
+    "usage": {
+     "cached_input_tokens": 109074076,
+     "input_tokens": 109872235,
+     "output_tokens": 484493,
+     "reasoning_output_tokens": 337106
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-depotcore-binary-parity-fb05d356",
+   "source_hashes": {
+    "issue": "8134fec39ae01cf5bed4c87d12b03b75f114d5b27d6468c278b48321b0401c12",
+    "patch": "5ae41b961a8ce8e3f585189fc3f0d405aea61104a9d95d208a0d1385886696ab",
+    "summary": "d84a0471536efa62dd46e17f0b981c4666226983c23220194e8e8362c667269e",
+    "task": "8c2f1526622b0a9b5543dcfd65592bbf3212a9a1b14a022f4de15079613ecd77"
+   },
+   "started_at": "2026-12-13T14:12:24.130361+00:00",
+   "task": "legacy-depotcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.132689,
+   "duration_s": 1462.89,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T07:21:40.748054+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8241,
+   "reported_tokens": 21113479,
+   "run_id": "legacy-freightcore-binary-parity-98a9e932",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 21113479,
+    "result_receipts": null,
+    "stream_sha256": "baefded34b59a6c817e7212f40cb17a6df40ca718306b942b4a21133d0153524",
+    "usage": {
+     "cached_input_tokens": 20611620,
+     "input_tokens": 20912282,
+     "output_tokens": 201197,
+     "reasoning_output_tokens": 141592
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-freightcore-binary-parity-98a9e932",
+   "source_hashes": {
+    "issue": "1b226a33c981588ee7e1cb9e37c9d4c3588eb760c55a3d59901d72629e279583",
+    "patch": "80b56ed2f872a82bc728eb54cdab972183e5542c1f0879d368d7ac6e36f84ee1",
+    "summary": "f9091b22bf267f1947e15e04946a492a0a5bf430e9feb33b3beb4d270863479c",
+    "task": "aee89697698f6bf517bb5b764f9291612715a6300c24a5466a08cd21334f47fb"
+   },
+   "started_at": "2026-12-13T06:57:17.793593+00:00",
+   "task": "legacy-freightcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.488867,
+   "duration_s": 6636.842,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T14:12:23.464982+00:00",
+   "functional": 0.7857,
+   "model": "ember11",
+   "quality": 0.6459,
+   "reported_tokens": 105228767,
+   "run_id": "legacy-granarycore-binary-parity-b6804f77",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 105228767,
+    "result_receipts": null,
+    "stream_sha256": "5f1da20252f8cead5a079f4a501cc0cb9602cd5641c52225369946fcdc8e1e2a",
+    "usage": {
+     "cached_input_tokens": 103716820,
+     "input_tokens": 104601633,
+     "output_tokens": 627134,
+     "reasoning_output_tokens": 434954
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-granarycore-binary-parity-b6804f77",
+   "source_hashes": {
+    "issue": "6d647657b62cb5fc3781358daf2cbe77968fd93223ae20dfbb016a5c202e8ca1",
+    "patch": "bfb808c614239c93a3b9316ea71aca5707594a06775c0ebcc7bf6e79dd55d7d5",
+    "summary": "96371351ff63e47a8fbde986f6278756418080e80b4eef180f3eb814ae3bd612",
+    "task": "f52e631dd039ac0f8bdafb1d56d6f279cd170853ebfc7e0d56fa8c6dd485bb92"
+   },
+   "started_at": "2026-12-13T12:21:46.355395+00:00",
+   "task": "legacy-granarycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.055771,
+   "duration_s": 604.016,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T08:30:07.229939+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.81,
+   "reported_tokens": 8242234,
+   "run_id": "legacy-hedgecore-binary-parity-e6fa9763",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8242234,
+    "result_receipts": null,
+    "stream_sha256": "e4e52e5cf3beff8211ec2f7400810ba321edb5af58a5332375572b2902073a97",
+    "usage": {
+     "cached_input_tokens": 7992564,
+     "input_tokens": 8162560,
+     "output_tokens": 79674,
+     "reasoning_output_tokens": 49225
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-hedgecore-binary-parity-e6fa9763",
+   "source_hashes": {
+    "issue": "f7ab96afa990b950661263fceaa119c5888e02e34e98ba0fba49d9edef6bf493",
+    "patch": "3a8a5b6e564c4238b350a94045cf0deb8f685201894f0ff80deb94a69c24d6ba",
+    "summary": "cf575f902c3e19258221d17c047dc94f6523d389a5ab66acac46b0e253c4e239",
+    "task": "3b92343e6adab8117d03ac535e06bc0e232f6b76e03072ed2e0aab25fe27e8e4"
+   },
+   "started_at": "2026-12-13T08:20:03.178012+00:00",
+   "task": "legacy-hedgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.237877,
+   "duration_s": 2831.747,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T16:17:43.740881+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7582,
+   "reported_tokens": 36471010,
+   "run_id": "legacy-lodgecore-binary-parity-c31abe50",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 36471010,
+    "result_receipts": null,
+    "stream_sha256": "6ff118f9d63c91edea3e62bd5bcc63cffa2e6923eaf09a3504b63254f4126f34",
+    "usage": {
+     "cached_input_tokens": 35576304,
+     "input_tokens": 36099241,
+     "output_tokens": 371769,
+     "reasoning_output_tokens": 296779
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-lodgecore-binary-parity-c31abe50",
+   "source_hashes": {
+    "issue": "8bfa50aababa2eac976e053842bb6cefd0303e564a1c0fa9df8f28094feb1d4b",
+    "patch": "c5135d9acfe8cb9115e5621fada5bdca4bcf377d05a7886db1f67fe0d14e167a",
+    "summary": "b64c91fc3a57019f682f51120a7c41d2f7b6405d648e7416dbe4c74b7fbdfb68",
+    "task": "6661ccff9c7bfbc304fc27dbb23833a21a3c9897a6980b5a8c85b9ad4af1f75d"
+   },
+   "started_at": "2026-12-13T15:30:31.889574+00:00",
+   "task": "legacy-lodgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.048101,
+   "duration_s": 591.1,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T06:30:00.731746+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7699,
+   "reported_tokens": 5906727,
+   "run_id": "legacy-matchcore-order-book-parity-480d4ca6",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5906727,
+    "result_receipts": null,
+    "stream_sha256": "c959b4fbe292075f23b45336f5187178a56cf36619a93b3d0013b919366b023e",
+    "usage": {
+     "cached_input_tokens": 5679548,
+     "input_tokens": 5832302,
+     "output_tokens": 74425,
+     "reasoning_output_tokens": 44417
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-matchcore-order-book-parity-480d4ca6",
+   "source_hashes": {
+    "issue": "f1e1db111adeab5b500b528e9038734373300056df57bbc7b1904d39806944e8",
+    "patch": "2c05c5643d192674f5aba309d0ac75f2ef68a7abc3408b3572ec63c9996becc8",
+    "summary": "ab595de0f3060f61f14d9c4b1b4fed70319f00f5fb848099f0f042465d5895c9",
+    "task": "339de35e45cd4edbfb2ebd91e8ae32cb86ac46b7cb363449d2148e651d43fbcb"
+   },
+   "started_at": "2026-12-13T06:20:09.594894+00:00",
+   "task": "legacy-matchcore-order-book-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.035476,
+   "duration_s": 467.425,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T06:57:17.166305+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8309,
+   "reported_tokens": 4031699,
+   "run_id": "legacy-metercore-binary-parity-a7991e14",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4031699,
+    "result_receipts": null,
+    "stream_sha256": "ca3259036b96fe64b4d8b36d8ba53ea6925f5af8d06f7b1c0c5c57444916ccfe",
+    "usage": {
+     "cached_input_tokens": 3861672,
+     "input_tokens": 3975088,
+     "output_tokens": 56611,
+     "reasoning_output_tokens": 34367
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-metercore-binary-parity-a7991e14",
+   "source_hashes": {
+    "issue": "3757f2e1f10984b13a7a8d6d573d3f941d24793e5ad62b4defda1133a1a175e5",
+    "patch": "578355a712a2a82613f5b6b9a37713e5037b6e9e14d2915c9fa0e2eedc24ba0b",
+    "summary": "df571fe51eb9f3b010a0b3270d510cd4f946c2f5e3dd4089c61d7295ed34d044",
+    "task": "2b42dff1baf192f99e10bfbfe508572e99669577794bca67dbb0e1b5b50cfbb0"
+   },
+   "started_at": "2026-12-13T06:49:29.710892+00:00",
+   "task": "legacy-metercore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.049164,
+   "duration_s": 598.461,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T11:52:15.996067+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7867,
+   "reported_tokens": 5580765,
+   "run_id": "legacy-pacecore-binary-parity-f00620d1",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5580765,
+    "result_receipts": null,
+    "stream_sha256": "5678e97e35c66704e548042355ae4ea6f3c4e4ee8692750e09112f26b52b876b",
+    "usage": {
+     "cached_input_tokens": 5344924,
+     "input_tokens": 5502318,
+     "output_tokens": 78447,
+     "reasoning_output_tokens": 51207
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-pacecore-binary-parity-f00620d1",
+   "source_hashes": {
+    "issue": "040e03f657055fe98cabee00ef8da7f2983ba69d446aecad3eeb4cc8f58dcbe6",
+    "patch": "5df58a4625fb9b942b9f37bb9c0699d0df39a9c9d49a560ebadd99a479a23a1c",
+    "summary": "97f4f0a1d21664cec403ec6fc902de4411c46368d69df22dcd2cc711ae786820",
+    "task": "cb57aeeefa7fe2e3448ebf2945b5a4920d8be822e7f671d2c13355a96fa69fa3"
+   },
+   "started_at": "2026-12-13T11:42:17.503714+00:00",
+   "task": "legacy-pacecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.166848,
+   "duration_s": 2503.295,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T17:23:46.552590+00:00",
+   "functional": 0.8667,
+   "model": "ember11",
+   "quality": 0.7388,
+   "reported_tokens": 28499778,
+   "run_id": "legacy-paddockcore-binary-parity-f01f2f50",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 28499778,
+    "result_receipts": null,
+    "stream_sha256": "aad101717d48f0e17d0dc321fa11e3fef48bf317a3be89338a5f79b164ae35a0",
+    "usage": {
+     "cached_input_tokens": 27924788,
+     "input_tokens": 28247103,
+     "output_tokens": 252675,
+     "reasoning_output_tokens": 183902
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-paddockcore-binary-parity-f01f2f50",
+   "source_hashes": {
+    "issue": "f0d2a362ff60f2fdee92d98e55c0d46b8732e3b29aea80b64717ed5e3d241ff2",
+    "patch": "d74ba70ea7af0b978fb31080b60e5e18f4f2bdd2a25eb649c306d4a1a354c574",
+    "summary": "d7901c5a6c5cf4161493b3cbc4791edded09849b4607b9d5c695c36686edb256",
+    "task": "f02ead4f1144990632936d6cc8af725ee6862f7234fe5138fa48698faa2ad644"
+   },
+   "started_at": "2026-12-13T16:42:03.186404+00:00",
+   "task": "legacy-paddockcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.051034,
+   "duration_s": 645.841,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T06:49:29.112183+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8046,
+   "reported_tokens": 7970794,
+   "run_id": "legacy-payrollcore-binary-parity-17b9f938",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 7970794,
+    "result_receipts": null,
+    "stream_sha256": "517ad4c10fa52c532f2ca86533acb028292ed1538e5a31052df2dbc18ceafb36",
+    "usage": {
+     "cached_input_tokens": 7764332,
+     "input_tokens": 7895606,
+     "output_tokens": 75188,
+     "reasoning_output_tokens": 42389
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-payrollcore-binary-parity-17b9f938",
+   "source_hashes": {
+    "issue": "5a1f9d059d2fd3e741fcb3f929830c9f3f8edaa4aafa8c4bb6ba4ae26182fa6e",
+    "patch": "2cbc0426ef9e7d54d374d083b5fdc42236ae4e89e15633705321859c09139aa1",
+    "summary": "62ca47e9d0378f0ebd4468b1ebcafe03930b58b9884a38de9dd0532386ecd31d",
+    "task": "717b8a73907075008457ecc01fa25b38e18c2edf1dabbdf2aac18f2e8d7c2c96"
+   },
+   "started_at": "2026-12-13T06:38:43.226847+00:00",
+   "task": "legacy-payrollcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.043935,
+   "duration_s": 521.21,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T06:38:42.593727+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8096,
+   "reported_tokens": 5770279,
+   "run_id": "legacy-qlite-store-parity-789c05cb",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5770279,
+    "result_receipts": null,
+    "stream_sha256": "b512590e6a4fde60b8d14dad8025f3706ec00316734637654faa7d70535ea78b",
+    "usage": {
+     "cached_input_tokens": 5553108,
+     "input_tokens": 5707326,
+     "output_tokens": 62953,
+     "reasoning_output_tokens": 38428
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-qlite-store-parity-789c05cb",
+   "source_hashes": {
+    "issue": "99c380d8eb469bdfc2fb361203251c8c5acf9667fffdffc4dfaac309b4336b6a",
+    "patch": "efdcfb871b2439d29833c1e9bcf35a6e02f6cfd88d826205bb9cf58b552b4d76",
+    "summary": "6c5b13552284437e563d1ea0f67bb93ab4919cb31bc98c4fce54d9cea2569cfe",
+    "task": "ca5322f8165e0d9aa9fde0a66980b770c7121a830b0d36c73027d6bef829bd3a"
+   },
+   "started_at": "2026-12-13T06:30:01.350012+00:00",
+   "task": "legacy-qlite-store-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.071138,
+   "duration_s": 1191.209,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T08:20:02.560826+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7477,
+   "reported_tokens": 10928099,
+   "run_id": "legacy-queuecore-binary-parity-59108a2c",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 10928099,
+    "result_receipts": null,
+    "stream_sha256": "10382f89e458e429c50f87ffea5c17be9b2c7ad0e8fe54dd84b3c6d8fff8cef9",
+    "usage": {
+     "cached_input_tokens": 10658956,
+     "input_tokens": 10817455,
+     "output_tokens": 110644,
+     "reasoning_output_tokens": 77412
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-queuecore-binary-parity-59108a2c",
+   "source_hashes": {
+    "issue": "21f78c09a60764a8ce8a3f7281a60fabe9ee3a8fb4a8aef7bb7b67611049e8bc",
+    "patch": "9b976321de90b094d61403009dc4b18c3a3fbd91fc331fe9dbbfd3a723bd9d75",
+    "summary": "903294e91dfe4b5b09c38922af4a8979853853b09992735029104010f1039f3e",
+    "task": "a264780309ac649a9567bbdcd61651a74010be71ee1b4e22201645ac4075050b"
+   },
+   "started_at": "2026-12-13T08:00:11.298136+00:00",
+   "task": "legacy-queuecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.045189,
+   "duration_s": 661.891,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T07:42:50.234242+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8268,
+   "reported_tokens": 4604070,
+   "run_id": "legacy-quotacore-binary-parity-294880f8",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4604070,
+    "result_receipts": null,
+    "stream_sha256": "2d3ab981cf0ae867c74b94cc4e0048e1eb0695ebe86bc813350ab18ec675de02",
+    "usage": {
+     "cached_input_tokens": 4401716,
+     "input_tokens": 4524711,
+     "output_tokens": 79359,
+     "reasoning_output_tokens": 54517
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-quotacore-binary-parity-294880f8",
+   "source_hashes": {
+    "issue": "3fe6e860d1da6c5cf53cf93f358725d337ef7195771d948fb50c6c595e68de7b",
+    "patch": "12e4e0a26a72275230388c29a5ccc35d2997720ff66932b4ce88c1a7e8a4c1ea",
+    "summary": "222bf4358847d4030f2889201081d4d95f5b192282f10f121b702bcce24fb0c9",
+    "task": "8fc60b8cfca8516e292e128144c0018073d3a2f71fc6c93718c70a319f0b9ccc"
+   },
+   "started_at": "2026-12-13T07:31:48.313386+00:00",
+   "task": "legacy-quotacore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.050006,
+   "duration_s": 1593.633,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T09:11:37.724920+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8261,
+   "reported_tokens": 6471471,
+   "run_id": "legacy-reflowcore-binary-parity-8856bbb6",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6471471,
+    "result_receipts": null,
+    "stream_sha256": "0b57eeb799a6a73f549492f8ee124b2074624b8704b27b7c12bff4a70cdd886e",
+    "usage": {
+     "cached_input_tokens": 6260736,
+     "input_tokens": 6390280,
+     "output_tokens": 81191,
+     "reasoning_output_tokens": 56302
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-reflowcore-binary-parity-8856bbb6",
+   "source_hashes": {
+    "issue": "731245634fe9b02b41ebb1a40bdfe2fdb0137535b57b194b3dcd9e2f306fc793",
+    "patch": "20221a3284a407d4c7148aefe305f1bb14700f3212be6acedee3bb4f1a447c1d",
+    "summary": "662ea11e8363d28b50e06624d11c5704983ae394ebcc7f803327521d02e5b854",
+    "task": "d666cf4cc81d154882ae8a5e633e923ab7b3b32d1d3003a3872fc544853109fe"
+   },
+   "started_at": "2026-12-13T08:45:04.054164+00:00",
+   "task": "legacy-reflowcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.038489,
+   "duration_s": 895.532,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T08:45:03.400131+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.757,
+   "reported_tokens": 3176778,
+   "run_id": "legacy-schedcore-binary-parity-458d7a65",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 3176778,
+    "result_receipts": null,
+    "stream_sha256": "26013845dd5ed7ab8c0d8020335c57ff8a526f28f5a8b979648aa13df503f057",
+    "usage": {
+     "cached_input_tokens": 2993220,
+     "input_tokens": 3106586,
+     "output_tokens": 70192,
+     "reasoning_output_tokens": 46529
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-schedcore-binary-parity-458d7a65",
+   "source_hashes": {
+    "issue": "755e5c68dcd7589b6d14bfa59daff16219326f32e33e1eee3aeda977cb17db40",
+    "patch": "5ec4cf1b011a47f0e32a1d7b9c13493f31f4f4f6854ec44ee74a534b5894690f",
+    "summary": "3c2f3e7d44911e005ee1708550dc9cda23f18cf47b81dc0350dc0d5046fa899f",
+    "task": "e7cdc8747144dacdd89758a81003fe86488b706e39aed2ed3e5a3415e164e448"
+   },
+   "started_at": "2026-12-13T08:30:07.839939+00:00",
+   "task": "legacy-schedcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.056872,
+   "duration_s": 657.578,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T06:20:08.912267+00:00",
+   "functional": 0.7,
+   "model": "ember11",
+   "quality": 0.7938,
+   "reported_tokens": 9146390,
+   "run_id": "legacy-settlecore-binary-parity-401f9cf9",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 9146390,
+    "result_receipts": null,
+    "stream_sha256": "674c17c822bd2bfabb577f523613f8fc7d56f11be818dbbd82cea298e7d22f34",
+    "usage": {
+     "cached_input_tokens": 8903112,
+     "input_tokens": 9067690,
+     "output_tokens": 78700,
+     "reasoning_output_tokens": 45368
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-settlecore-binary-parity-401f9cf9",
+   "source_hashes": {
+    "issue": "d8e894a0a9d1b948cf6fd79cdd48da5f0ad0ed19cc64c33162e6d26996b1032f",
+    "patch": "c63164c16b7f88910cf350a964683b78506267caa3eb2e2ef0d7d5201916b365",
+    "summary": "ab932a8f612229cee31a2a9509460de8f04a9702c4b5fae740435cf43520f980",
+    "task": "55bfeaa8853688fd3dd113703fcbc7acd3779d4c15a5d80eae6160e440455fa6"
+   },
+   "started_at": "2026-12-13T06:09:11.285942+00:00",
+   "task": "legacy-settlecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.038761,
+   "duration_s": 484.16,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T07:50:55.039948+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8198,
+   "reported_tokens": 5477533,
+   "run_id": "legacy-snapcore-binary-parity-0045e578",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5477533,
+    "result_receipts": null,
+    "stream_sha256": "a4ac5f36d10951e6f9d500bbdfa4c7de62323158a0d7339961ae64a41a2d9b87",
+    "usage": {
+     "cached_input_tokens": 5309964,
+     "input_tokens": 5418920,
+     "output_tokens": 58613,
+     "reasoning_output_tokens": 33230
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-snapcore-binary-parity-0045e578",
+   "source_hashes": {
+    "issue": "81aa4cc69744bf85fa4482687a9f92517f98757d35ab9007c2331a30df50fc3b",
+    "patch": "80b2e6253a3fdd3421d18656de4f69eba7446b4c8fa4961fb58ac7a55d1824a0",
+    "summary": "b2873ba21a2e16c65d6c1ba07041504513b5ea9d95601d87eadaaa7ddb83fc90",
+    "task": "2e5277103fde7f2b7acb26f5537cde9b84fb6a0b67737fe7f6aa6a697dba1e0d"
+   },
+   "started_at": "2026-12-13T07:42:50.844352+00:00",
+   "task": "legacy-snapcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.067342,
+   "duration_s": 822.091,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T12:21:45.684275+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8379,
+   "reported_tokens": 11898659,
+   "run_id": "legacy-stampcore-binary-parity-eb851947",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 11898659,
+    "result_receipts": null,
+    "stream_sha256": "2dd03abe3a4554464a531beddc43fbb82014793b593ea4cce07ab20d054eeb8f",
+    "usage": {
+     "cached_input_tokens": 11618524,
+     "input_tokens": 11811176,
+     "output_tokens": 87483,
+     "reasoning_output_tokens": 49719
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-stampcore-binary-parity-eb851947",
+   "source_hashes": {
+    "issue": "e0fba19b0fe2d866dbc25aaa88521c8d15a83b0f2c3b01c816b26e918cce0e94",
+    "patch": "e269961d234244f16d15c94c581b177e1092b18b48a3e39db10bb77f10fa08b4",
+    "summary": "4eb22444380b74fb05ec7e9848655b692b4cd7f7bd96c5a6abc9ab3d5a8b94b3",
+    "task": "ee0d9497c8645950b5b43b7c1084e61312e3de76d5e662bc566b7f65c41ab9da"
+   },
+   "started_at": "2026-12-13T12:08:03.540835+00:00",
+   "task": "legacy-stampcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.702071,
+   "duration_s": 9038.294,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T11:42:16.873316+00:00",
+   "functional": 0.75,
+   "model": "ember11",
+   "quality": 0.561,
+   "reported_tokens": 118041198,
+   "run_id": "legacy-tallycore-binary-parity-2244742a",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 118041198,
+    "result_receipts": null,
+    "stream_sha256": "76bf9e1ca45df2a5c16810de19500f4a5c4ffdb8e59d9c2decef1d8ca009e546",
+    "usage": {
+     "cached_input_tokens": 115330284,
+     "input_tokens": 117035319,
+     "output_tokens": 1005879,
+     "reasoning_output_tokens": 691128
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-tallycore-binary-parity-2244742a",
+   "source_hashes": {
+    "issue": "e3efa85367206ef3782344ad4b82f17b65bf745b4761ae5a8e1ff5d223a73b9b",
+    "patch": "0c065c48c9b43de29edd0f0f32909bc2b681ea0abf077530b65f160fc3491726",
+    "summary": "fae5ad498390268876ec19afa937dd4f1e7eea534f28c0e5c16f615d7ec818c8",
+    "task": "626198e10ed7cde68874859f04280f4d06188c3e9255f48fa4cddc5fca281bfc"
+   },
+   "started_at": "2026-12-13T09:11:38.301153+00:00",
+   "task": "legacy-tallycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.052721,
+   "duration_s": 554.973,
+   "effort": "extra-high",
+   "fallback": false,
+   "finished_at": "2026-12-13T08:00:10.683197+00:00",
+   "functional": 0.7778,
+   "model": "ember11",
+   "quality": 0.8241,
+   "reported_tokens": 9034706,
+   "run_id": "legacy-vaultcore-binary-parity-1e16c0ad",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 9034706,
+    "result_receipts": null,
+    "stream_sha256": "008d065aa5c1e6714b3fa5d39af474b5a52083b4615b00f332c16eacfc5092d3",
+    "usage": {
+     "cached_input_tokens": 8816060,
+     "input_tokens": 8964049,
+     "output_tokens": 70657,
+     "reasoning_output_tokens": 41801
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/extra-high/legacy-vaultcore-binary-parity-1e16c0ad",
+   "source_hashes": {
+    "issue": "6872d041f796189f0e5451432a4bfdd373a7da164ab5a122978565f8c2d49a4e",
+    "patch": "5fb7d8304f6b3d6ab0230f46d27e54dd83c8b2f0b1f7977997f878467a5620f2",
+    "summary": "de0ef4badc1ac05474824d3a2a7af56ac36c4aeb00e8ba3738fce7ba96138e88",
+    "task": "a6e1b00dc9a61f29af86c47b0c578b0bb2a9dbe9ab750fd76cf1afc339fc76b6"
+   },
+   "started_at": "2026-12-13T07:50:55.656718+00:00",
+   "task": "legacy-vaultcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.060243,
+   "duration_s": 818.142,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T21:26:57.739665+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7614,
+   "reported_tokens": 8833131,
+   "run_id": "legacy-blendcore-binary-parity-595be9d7",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8833131,
+    "result_receipts": null,
+    "stream_sha256": "5396ae5b8e75b09560f67af1fb9d290bfc405004c849ae86b4df9afa2efc5961",
+    "usage": {
+     "cached_input_tokens": 8586096,
+     "input_tokens": 8741065,
+     "output_tokens": 92066,
+     "reasoning_output_tokens": 55613
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-blendcore-binary-parity-595be9d7",
+   "source_hashes": {
+    "issue": "71973507dd38adbf571cf538e977d993924c0475260d1ceb563389b21aa752fa",
+    "patch": "16d901d2704e8e5e1a9c59e2eb07809947e7ba4160361ca404ba2d23ff542caa",
+    "summary": "35c1d48a3457bb2a4ce9f4137a98f21b7abef1af321c0080449389ded549d843",
+    "task": "edbea8a8869f8f2c71351caed7934cfb906c8d392da0fbd6c25d073bda783366"
+   },
+   "started_at": "2026-12-13T21:13:19.553776+00:00",
+   "task": "legacy-blendcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.08084,
+   "duration_s": 1136.19,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-14T01:34:08.076303+00:00",
+   "functional": 0.9286,
+   "model": "ember11",
+   "quality": 0.7492,
+   "reported_tokens": 14009794,
+   "run_id": "legacy-cellarcore-binary-parity-2980f7af",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 14009794,
+    "result_receipts": null,
+    "stream_sha256": "a597edcb424c7fa1a6ad7f5ecf3a7a9e6b9abfc5e3f0f30c9a586e045e9a1fce",
+    "usage": {
+     "cached_input_tokens": 13691852,
+     "input_tokens": 13898364,
+     "output_tokens": 111430,
+     "reasoning_output_tokens": 60681
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-cellarcore-binary-parity-2980f7af",
+   "source_hashes": {
+    "issue": "8d527510d3e06c804666eac263c15ac85f32f759668132c124442b9f98f0c4c6",
+    "patch": "b56f4404c929accb91ea2c96d4d30ed65871a795affec1c8d6899f3ec55a4f05",
+    "summary": "02ee36409c65c6196fca429042f14afa4f435c7ab452d085903710aa49c12aac",
+    "task": "14623e543d6119bb11558ed1267c38f921dac169333092fb0d468cc2c3f82c0e"
+   },
+   "started_at": "2026-12-14T01:15:11.824363+00:00",
+   "task": "legacy-cellarcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.064138,
+   "duration_s": 694.529,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T18:52:02.309841+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7959,
+   "reported_tokens": 8130505,
+   "run_id": "legacy-codeccore-binary-parity-15e10fac",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8130505,
+    "result_receipts": null,
+    "stream_sha256": "5e3f7d5884203f221182392fb8b7cb4a0c9c6bb8c1cd0b64b1f2a3da8bb0472f",
+    "usage": {
+     "cached_input_tokens": 7835100,
+     "input_tokens": 8031256,
+     "output_tokens": 99249,
+     "reasoning_output_tokens": 65318
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-codeccore-binary-parity-15e10fac",
+   "source_hashes": {
+    "issue": "4fd31335c0834dcc139f331bcc558e5046fca8111e2f20c4b673a4e2a770da09",
+    "patch": "2eef3f87114e801f9834ccb0c398fdafd5dc4e133c9527b8ce9e86f8051b2eb5",
+    "summary": "e97ae849b01382fed05bd84c93109731f6b3fcaaabeac7105aae600edf80b146",
+    "task": "79993e47183af4274cd12dd18e21d9bcc2d2d74baa6ab076d78c29be59b2fd7d"
+   },
+   "started_at": "2026-12-13T18:40:27.741378+00:00",
+   "task": "legacy-codeccore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.108568,
+   "duration_s": 1162.441,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T22:28:51.175962+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7225,
+   "reported_tokens": 21992679,
+   "run_id": "legacy-depotcore-binary-parity-6c1c62e9",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 21992679,
+    "result_receipts": null,
+    "stream_sha256": "b32cb1ebc67a26503056adc513a91aa80c15ad53c870ef515e90d2757099dc97",
+    "usage": {
+     "cached_input_tokens": 21573672,
+     "input_tokens": 21863785,
+     "output_tokens": 128894,
+     "reasoning_output_tokens": 96857
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-depotcore-binary-parity-6c1c62e9",
+   "source_hashes": {
+    "issue": "8134fec39ae01cf5bed4c87d12b03b75f114d5b27d6468c278b48321b0401c12",
+    "patch": "6cc0adf154b1bf277d6c49c0f963d0725b6ece346b810dc2348ab7f3220d566c",
+    "summary": "310c7e8e27086850ab7ddcab164d4ae09d7125da649d1e9bff80629d856cf7dd",
+    "task": "8c2f1526622b0a9b5543dcfd65592bbf3212a9a1b14a022f4de15079613ecd77"
+   },
+   "started_at": "2026-12-13T22:09:28.672952+00:00",
+   "task": "legacy-depotcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.063502,
+   "duration_s": 642.208,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T18:40:27.187771+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8151,
+   "reported_tokens": 9267709,
+   "run_id": "legacy-freightcore-binary-parity-e5a530bb",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 9267709,
+    "result_receipts": null,
+    "stream_sha256": "09f3f26b685fb930169e393ead5292f7a5fe0394dbf4114ee882330c94a84a4a",
+    "usage": {
+     "cached_input_tokens": 8983816,
+     "input_tokens": 9176061,
+     "output_tokens": 91648,
+     "reasoning_output_tokens": 52705
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-freightcore-binary-parity-e5a530bb",
+   "source_hashes": {
+    "issue": "1b226a33c981588ee7e1cb9e37c9d4c3588eb760c55a3d59901d72629e279583",
+    "patch": "45913fca967b3c205b5b04da2de7d4c6cbf5d5024b0b681e3467d4a67f44c3a7",
+    "summary": "fc86d2552b174e1667b3cab0f6fe492093b72b3550eae846b754233f424e82eb",
+    "task": "aee89697698f6bf517bb5b764f9291612715a6300c24a5466a08cd21334f47fb"
+   },
+   "started_at": "2026-12-13T18:29:44.938495+00:00",
+   "task": "legacy-freightcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.134008,
+   "duration_s": 1578.693,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T22:09:28.092222+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.6446,
+   "reported_tokens": 26021161,
+   "run_id": "legacy-granarycore-binary-parity-3f53285f",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 26021161,
+    "result_receipts": null,
+    "stream_sha256": "5f7828b605d9cb03ce4b56d434b6abbc4c9a32215d24c5a1ae4b06780532577b",
+    "usage": {
+     "cached_input_tokens": 25532736,
+     "input_tokens": 25847043,
+     "output_tokens": 174118,
+     "reasoning_output_tokens": 118194
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-granarycore-binary-parity-3f53285f",
+   "source_hashes": {
+    "issue": "6d647657b62cb5fc3781358daf2cbe77968fd93223ae20dfbb016a5c202e8ca1",
+    "patch": "b5d96ea7fe8cbd5a1ea9ad73072ce1679f9373abd1557791e09ed0ed63395f8b",
+    "summary": "4d2cab2954684c973c475e20f5969346e30b5408e321ef41b223459142ba5077",
+    "task": "f52e631dd039ac0f8bdafb1d56d6f279cd170853ebfc7e0d56fa8c6dd485bb92"
+   },
+   "started_at": "2026-12-13T21:43:09.324016+00:00",
+   "task": "legacy-granarycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.068149,
+   "duration_s": 784.099,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T19:55:12.754651+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7868,
+   "reported_tokens": 10621967,
+   "run_id": "legacy-hedgecore-binary-parity-f4a0bc64",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 10621967,
+    "result_receipts": null,
+    "stream_sha256": "bf85f70342bfae18f20479831ff951495dcd69aee4ef897a90e2451e8966390d",
+    "usage": {
+     "cached_input_tokens": 10354784,
+     "input_tokens": 10519337,
+     "output_tokens": 102630,
+     "reasoning_output_tokens": 64781
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-hedgecore-binary-parity-f4a0bc64",
+   "source_hashes": {
+    "issue": "f7ab96afa990b950661263fceaa119c5888e02e34e98ba0fba49d9edef6bf493",
+    "patch": "a142d812ba1b70410175a31af946f59bcabd0da29228c76d8e11dd4b26f9c67b",
+    "summary": "0ffa8fabd3fa45dbe1c83773acc5889afb8d2d22c9f722762d434062b04189de",
+    "task": "3b92343e6adab8117d03ac535e06bc0e232f6b76e03072ed2e0aab25fe27e8e4"
+   },
+   "started_at": "2026-12-13T19:42:08.608169+00:00",
+   "task": "legacy-hedgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.427078,
+   "duration_s": 9979.148,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-14T01:15:11.134365+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.844,
+   "reported_tokens": 92555213,
+   "run_id": "legacy-lodgecore-binary-parity-7b4e7a57",
+   "security": 0.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 92555213,
+    "result_receipts": null,
+    "stream_sha256": "d2a870723730c9a1661b04f1a4c876326730f17905c3c8336b769f3ee8371bbc",
+    "usage": {
+     "cached_input_tokens": 91000828,
+     "input_tokens": 92068537,
+     "output_tokens": 486676,
+     "reasoning_output_tokens": 346430
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-lodgecore-binary-parity-7b4e7a57",
+   "source_hashes": {
+    "issue": "8bfa50aababa2eac976e053842bb6cefd0303e564a1c0fa9df8f28094feb1d4b",
+    "patch": "e24ccf190d534ffa6d51d3744204d914a7f7ec2ca74a20455f809c07bb813735",
+    "summary": "bfbbd84bdbc33d30384e458302a61aaeab0a9ff56ce3b1944e7e15d38b316036",
+    "task": "6661ccff9c7bfbc304fc27dbb23833a21a3c9897a6980b5a8c85b9ad4af1f75d"
+   },
+   "started_at": "2026-12-13T22:28:51.741629+00:00",
+   "task": "legacy-lodgecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.080981,
+   "duration_s": 910.329,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T17:52:53.310892+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7416,
+   "reported_tokens": 15511546,
+   "run_id": "legacy-matchcore-order-book-parity-bdcf74dc",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 15511546,
+    "result_receipts": null,
+    "stream_sha256": "93d18646a1ba7d1dbef9aaf5f05c7302cf7548334656c8859ebcb48db85ceba1",
+    "usage": {
+     "cached_input_tokens": 15194744,
+     "input_tokens": 15410064,
+     "output_tokens": 101482,
+     "reasoning_output_tokens": 58971
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-matchcore-order-book-parity-bdcf74dc",
+   "source_hashes": {
+    "issue": "f1e1db111adeab5b500b528e9038734373300056df57bbc7b1904d39806944e8",
+    "patch": "13d27b506998cb16186e235fd5b7c256fd34c5207cad8d97c68e34258bc86cf0",
+    "summary": "27cd78b564828fda35ed7bd9054f190e602430231141122d0c72917b1a3da1c4",
+    "task": "339de35e45cd4edbfb2ebd91e8ae32cb86ac46b7cb363449d2148e651d43fbcb"
+   },
+   "started_at": "2026-12-13T17:37:42.923588+00:00",
+   "task": "legacy-matchcore-order-book-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.040311,
+   "duration_s": 593.507,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T18:29:44.374876+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8187,
+   "reported_tokens": 5182377,
+   "run_id": "legacy-metercore-binary-parity-41556f42",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 5182377,
+    "result_receipts": null,
+    "stream_sha256": "ee927c956f8a90a543decf3db537c8f3dd074b9a3d7f2c245fde7070c807c498",
+    "usage": {
+     "cached_input_tokens": 4998868,
+     "input_tokens": 5119994,
+     "output_tokens": 62383,
+     "reasoning_output_tokens": 34083
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-metercore-binary-parity-41556f42",
+   "source_hashes": {
+    "issue": "3757f2e1f10984b13a7a8d6d573d3f941d24793e5ad62b4defda1133a1a175e5",
+    "patch": "e6603fe6e7d470fd097352fcb180d682b8da0248fdac8f7e657c019d80322d78",
+    "summary": "faed161e0113c2dde25ae52c2c1375d28cc6a57b27c9d55a69dcc7a0cb582463",
+    "task": "2b42dff1baf192f99e10bfbfe508572e99669577794bca67dbb0e1b5b50cfbb0"
+   },
+   "started_at": "2026-12-13T18:19:50.834679+00:00",
+   "task": "legacy-metercore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.061099,
+   "duration_s": 694.79,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T21:13:18.995826+00:00",
+   "functional": 0.0,
+   "model": "ember11",
+   "quality": 0.8112,
+   "reported_tokens": 8953744,
+   "run_id": "legacy-pacecore-binary-parity-2743936c",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8953744,
+    "result_receipts": null,
+    "stream_sha256": "22548f94e0742106aa124d774a43f5b8f44ba5c502a4b2acf22fe2e8a3022b3b",
+    "usage": {
+     "cached_input_tokens": 8697132,
+     "input_tokens": 8861807,
+     "output_tokens": 91937,
+     "reasoning_output_tokens": 60458
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-pacecore-binary-parity-2743936c",
+   "source_hashes": {
+    "issue": "040e03f657055fe98cabee00ef8da7f2983ba69d446aecad3eeb4cc8f58dcbe6",
+    "patch": "691445fd3b447274bdd867e536a1d2c8c62300d9d1f1bc1a0ed780c52b075d37",
+    "summary": "403e299fa190cc7cef72843f0dfd8f1ffa693994b460520fce84fe0afce127a0",
+    "task": "cb57aeeefa7fe2e3448ebf2945b5a4920d8be822e7f671d2c13355a96fa69fa3"
+   },
+   "started_at": "2026-12-13T21:01:44.164133+00:00",
+   "task": "legacy-pacecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.277715,
+   "duration_s": 5402.413,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-14T03:04:11.271192+00:00",
+   "functional": 0.8667,
+   "model": "ember11",
+   "quality": 0.6952,
+   "reported_tokens": 48194353,
+   "run_id": "legacy-paddockcore-binary-parity-7ee098ab",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 48194353,
+    "result_receipts": null,
+    "stream_sha256": "783ee76ec89c3ae96ef171bf60ff2522f5e7d03ed24d69fdca5e1d5b1138d057",
+    "usage": {
+     "cached_input_tokens": 47241384,
+     "input_tokens": 47778196,
+     "output_tokens": 416157,
+     "reasoning_output_tokens": 319886
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-paddockcore-binary-parity-7ee098ab",
+   "source_hashes": {
+    "issue": "f0d2a362ff60f2fdee92d98e55c0d46b8732e3b29aea80b64717ed5e3d241ff2",
+    "patch": "fad01682c7de315d05454fcbcd31cada30a07fd3b9829be339a356c18709e937",
+    "summary": "9a010acd4549718804d0f96b2af781dd3680ddbcf0349908b0c29045af577110",
+    "task": "f02ead4f1144990632936d6cc8af725ee6862f7234fe5138fa48698faa2ad644"
+   },
+   "started_at": "2026-12-14T01:34:08.714407+00:00",
+   "task": "legacy-paddockcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.080248,
+   "duration_s": 957.728,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T18:19:50.274962+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7998,
+   "reported_tokens": 13599885,
+   "run_id": "legacy-payrollcore-binary-parity-9e4550b9",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 13599885,
+    "result_receipts": null,
+    "stream_sha256": "20153557cc34fc95551926b1b7f5e7f867b8d1abdd05400f48cd5c18c7b8e2e9",
+    "usage": {
+     "cached_input_tokens": 13286644,
+     "input_tokens": 13486501,
+     "output_tokens": 113384,
+     "reasoning_output_tokens": 71814
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-payrollcore-binary-parity-9e4550b9",
+   "source_hashes": {
+    "issue": "5a1f9d059d2fd3e741fcb3f929830c9f3f8edaa4aafa8c4bb6ba4ae26182fa6e",
+    "patch": "f5383f08399cf23ad0d23d4cdd2cdce366ca260c43e0c364df6c7caf476bcccc",
+    "summary": "e32ffe7a91e73eb1abec8aaa57d58be7f358d59dd8abcba8f1cf4fe1f434c89e",
+    "task": "717b8a73907075008457ecc01fa25b38e18c2edf1dabbdf2aac18f2e8d7c2c96"
+   },
+   "started_at": "2026-12-13T18:03:52.495504+00:00",
+   "task": "legacy-payrollcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.05451,
+   "duration_s": 658.032,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T18:03:51.939910+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7967,
+   "reported_tokens": 8922458,
+   "run_id": "legacy-qlite-store-parity-09d6e90d",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8922458,
+    "result_receipts": null,
+    "stream_sha256": "2ffecab9e877c7d584e20a082e11b6dbce8fef30dd07af1ed92d6e270e99bc93",
+    "usage": {
+     "cached_input_tokens": 8677980,
+     "input_tokens": 8850883,
+     "output_tokens": 71575,
+     "reasoning_output_tokens": 40827
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-qlite-store-parity-09d6e90d",
+   "source_hashes": {
+    "issue": "99c380d8eb469bdfc2fb361203251c8c5acf9667fffdffc4dfaac309b4336b6a",
+    "patch": "b08d7b3fe5e5755415e601970c3320daf5c77e3b3eaa4974626795b43e472132",
+    "summary": "d5414ef7ab66f7cd5eeb2c6c9b602b4af461fc74f98caec99bdfd5a83f0e743f",
+    "task": "ca5322f8165e0d9aa9fde0a66980b770c7121a830b0d36c73027d6bef829bd3a"
+   },
+   "started_at": "2026-12-13T17:52:53.869982+00:00",
+   "task": "legacy-qlite-store-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.056987,
+   "duration_s": 764.14,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T19:42:08.043824+00:00",
+   "functional": 0.625,
+   "model": "ember11",
+   "quality": 0.7879,
+   "reported_tokens": 8201683,
+   "run_id": "legacy-queuecore-binary-parity-59a99dd9",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 8201683,
+    "result_receipts": null,
+    "stream_sha256": "e48f60e6a0c2b5bcd82f7a2c55259d769a45a2038315c59bbc2238a456956c9f",
+    "usage": {
+     "cached_input_tokens": 7975128,
+     "input_tokens": 8111761,
+     "output_tokens": 89922,
+     "reasoning_output_tokens": 66350
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-queuecore-binary-parity-59a99dd9",
+   "source_hashes": {
+    "issue": "21f78c09a60764a8ce8a3f7281a60fabe9ee3a8fb4a8aef7bb7b67611049e8bc",
+    "patch": "42bfcb29309cac3861665958021998d6015280ef4e54c35c73fcc8979ce40ebe",
+    "summary": "e7380ec334fe0fb99a272852e3aa3a18cd20fb2d52e9755f31fb5533461f78df",
+    "task": "a264780309ac649a9567bbdcd61651a74010be71ee1b4e22201645ac4075050b"
+   },
+   "started_at": "2026-12-13T19:29:23.863311+00:00",
+   "task": "legacy-queuecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.048051,
+   "duration_s": 773.586,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T19:04:56.497301+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8157,
+   "reported_tokens": 4851772,
+   "run_id": "legacy-quotacore-binary-parity-3d2d48ae",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 4851772,
+    "result_receipts": null,
+    "stream_sha256": "d1bfb88cccdfcd78a03caa39267d6653abea6e24d1165f258cfd1e873906e777",
+    "usage": {
+     "cached_input_tokens": 4633128,
+     "input_tokens": 4767917,
+     "output_tokens": 83855,
+     "reasoning_output_tokens": 58816
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-quotacore-binary-parity-3d2d48ae",
+   "source_hashes": {
+    "issue": "3fe6e860d1da6c5cf53cf93f358725d337ef7195771d948fb50c6c595e68de7b",
+    "patch": "11aad9a0c0d92c8ee9aa0e69c3fd726e978f7efc00f3b03dd97cd08e9b006eb6",
+    "summary": "10aa8207d29b153eb07da0ae5631c150b9ef6f2b34c6a801c71c0b23226f2b55",
+    "task": "8fc60b8cfca8516e292e128144c0018073d3a2f71fc6c93718c70a319f0b9ccc"
+   },
+   "started_at": "2026-12-13T18:52:02.882148+00:00",
+   "task": "legacy-quotacore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.066644,
+   "duration_s": 900.61,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T20:30:25.569000+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.846,
+   "reported_tokens": 10513721,
+   "run_id": "legacy-reflowcore-binary-parity-f44b28ac",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 10513721,
+    "result_receipts": null,
+    "stream_sha256": "187e165032422823e36ff8c64424b0e5270ab75a1167caa3112a0b908c848d3f",
+    "usage": {
+     "cached_input_tokens": 10241064,
+     "input_tokens": 10417022,
+     "output_tokens": 96699,
+     "reasoning_output_tokens": 62838
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-reflowcore-binary-parity-f44b28ac",
+   "source_hashes": {
+    "issue": "731245634fe9b02b41ebb1a40bdfe2fdb0137535b57b194b3dcd9e2f306fc793",
+    "patch": "ee3132f87679d7cc3dde60543b2d688175a85bf6e9f8a506158e469011698e01",
+    "summary": "65c16647c40c01df3c47097d4ee2d9dae55ee9633f0a41552aa8371d1bb60aed",
+    "task": "d666cf4cc81d154882ae8a5e633e923ab7b3b32d1d3003a3872fc544853109fe"
+   },
+   "started_at": "2026-12-13T20:15:24.914343+00:00",
+   "task": "legacy-reflowcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.097526,
+   "duration_s": 1210.971,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T20:15:24.351642+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.7334,
+   "reported_tokens": 17267670,
+   "run_id": "legacy-schedcore-binary-parity-4965df2f",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 17267670,
+    "result_receipts": null,
+    "stream_sha256": "623254ffc06490c7676cbc1560c1408c5276c5604d23c6f7c6b1bf1b3a14f78f",
+    "usage": {
+     "cached_input_tokens": 16905476,
+     "input_tokens": 17130665,
+     "output_tokens": 137005,
+     "reasoning_output_tokens": 93976
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-schedcore-binary-parity-4965df2f",
+   "source_hashes": {
+    "issue": "755e5c68dcd7589b6d14bfa59daff16219326f32e33e1eee3aeda977cb17db40",
+    "patch": "93a6de92373906b471b2fd8e2bc553ce639f477edf8c294678b83e3a7fb624cb",
+    "summary": "5434647875e2ebf59834a17c4b6a41edea459a55095afe904baedd31691db196",
+    "task": "e7cdc8747144dacdd89758a81003fe86488b706e39aed2ed3e5a3415e164e448"
+   },
+   "started_at": "2026-12-13T19:55:13.316805+00:00",
+   "task": "legacy-schedcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.049981,
+   "duration_s": 835.13,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T17:37:42.366445+00:00",
+   "functional": 0.5,
+   "model": "ember11",
+   "quality": 0.7959,
+   "reported_tokens": 6813440,
+   "run_id": "legacy-settlecore-binary-parity-6759cf28",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 6813440,
+    "result_receipts": null,
+    "stream_sha256": "66c563f914e3c9c46c1367bddba23522ea01b7eff7c35052617ea76d8278ed81",
+    "usage": {
+     "cached_input_tokens": 6580584,
+     "input_tokens": 6740155,
+     "output_tokens": 73285,
+     "reasoning_output_tokens": 44525
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-settlecore-binary-parity-6759cf28",
+   "source_hashes": {
+    "issue": "d8e894a0a9d1b948cf6fd79cdd48da5f0ad0ed19cc64c33162e6d26996b1032f",
+    "patch": "02f29abc5ba21445853994158a9b992485a7da4170c20892372cb429e4577ee6",
+    "summary": "1d3b45d4f71b3130977b67c60a4504ee798157cbeaea8c3221d8c04f9d47edfd",
+    "task": "55bfeaa8853688fd3dd113703fcbc7acd3779d4c15a5d80eae6160e440455fa6"
+   },
+   "started_at": "2026-12-13T17:23:47.161595+00:00",
+   "task": "legacy-settlecore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.070556,
+   "duration_s": 779.585,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T19:17:56.690168+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8373,
+   "reported_tokens": 11685596,
+   "run_id": "legacy-snapcore-binary-parity-978532e4",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 11685596,
+    "result_receipts": null,
+    "stream_sha256": "953a2e9cb04b3e19f4c8e3499d44c5b95894739543950387ab35b69553d1f339",
+    "usage": {
+     "cached_input_tokens": 11404324,
+     "input_tokens": 11585389,
+     "output_tokens": 100207,
+     "reasoning_output_tokens": 59403
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-snapcore-binary-parity-978532e4",
+   "source_hashes": {
+    "issue": "81aa4cc69744bf85fa4482687a9f92517f98757d35ab9007c2331a30df50fc3b",
+    "patch": "a276b8714bd8231f6679094d7d68394f5ae2b3e6dbf68b319f83de97d5a78cee",
+    "summary": "3201feb1d825e02d0bfa638a3f9ae26090e7d5cf21c197f0bf8b8a7933134980",
+    "task": "2e5277103fde7f2b7acb26f5537cde9b84fb6a0b67737fe7f6aa6a697dba1e0d"
+   },
+   "started_at": "2026-12-13T19:04:57.051495+00:00",
+   "task": "legacy-snapcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.075511,
+   "duration_s": 970.348,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T21:43:08.730446+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8076,
+   "reported_tokens": 13945287,
+   "run_id": "legacy-stampcore-binary-parity-28b4c8ee",
+   "security": 0.95,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 13945287,
+    "result_receipts": null,
+    "stream_sha256": "0b4c3f01c550487016809aef6e97f76cacbc80f0fee12986064e48d2882d38a4",
+    "usage": {
+     "cached_input_tokens": 13658012,
+     "input_tokens": 13844981,
+     "output_tokens": 100306,
+     "reasoning_output_tokens": 66244
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-stampcore-binary-parity-28b4c8ee",
+   "source_hashes": {
+    "issue": "e0fba19b0fe2d866dbc25aaa88521c8d15a83b0f2c3b01c816b26e918cce0e94",
+    "patch": "7f154c4d532f3b5d3abcb28c029bae6513f54e4697d34f00eae644114277b975",
+    "summary": "e9b282c94106c25bcbe07ba8a11fbd2fe062ff6deb9b076851ab790b429c0910",
+    "task": "ee0d9497c8645950b5b43b7c1084e61312e3de76d5e662bc566b7f65c41ab9da"
+   },
+   "started_at": "2026-12-13T21:26:58.323181+00:00",
+   "task": "legacy-stampcore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.164817,
+   "duration_s": 1877.384,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T21:01:43.587322+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8211,
+   "reported_tokens": 28009748,
+   "run_id": "legacy-tallycore-binary-parity-c18cedaa",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 28009748,
+    "result_receipts": null,
+    "stream_sha256": "87cb0e02c44e2ba3ed75c427d89498ca4adb2c190d9b05f5aec88501b1b83696",
+    "usage": {
+     "cached_input_tokens": 27410716,
+     "input_tokens": 27766664,
+     "output_tokens": 243084,
+     "reasoning_output_tokens": 190376
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-tallycore-binary-parity-c18cedaa",
+   "source_hashes": {
+    "issue": "e3efa85367206ef3782344ad4b82f17b65bf745b4761ae5a8e1ff5d223a73b9b",
+    "patch": "c4fc8d4c8a17f7257fc1ca2f0f290efef2a0b5ee7851f68a5916fb70fcd135f4",
+    "summary": "b34bdc6897ed48c429115e0a3bc40ef5677193aefb6b10fe37856ff13d721a78",
+    "task": "626198e10ed7cde68874859f04280f4d06188c3e9255f48fa4cddc5fca281bfc"
+   },
+   "started_at": "2026-12-13T20:30:26.127855+00:00",
+   "task": "legacy-tallycore-binary-parity"
+  },
+  {
+   "api_equivalent_cost_usd": 0.053402,
+   "duration_s": 686.006,
+   "effort": "max",
+   "fallback": false,
+   "finished_at": "2026-12-13T19:29:23.294222+00:00",
+   "functional": 1.0,
+   "model": "ember11",
+   "quality": 0.8439,
+   "reported_tokens": 7970843,
+   "run_id": "legacy-vaultcore-binary-parity-8fb0a107",
+   "security": 1.0,
+   "solver_cli_version": "Muse Code 1.4.28 (1.4.28-R10562.1)",
+   "solver_receipt": {
+    "historical_summary_unit": "Raw input plus output; cached input included in input",
+    "raw_tokens": 7970843,
+    "result_receipts": null,
+    "stream_sha256": "fb3877b8f2e19353b924a1c99c314d4166531bc3d4227d14a084a1bafe071a17",
+    "usage": {
+     "cached_input_tokens": 7731676,
+     "input_tokens": 7895141,
+     "output_tokens": 75702,
+     "reasoning_output_tokens": 48996
+    }
+   },
+   "source_directory": "/Users/vulcanbench/dev/VulcanBench-runs/bench-2026-12-13-muse-ember11-judging-v336/runs-effort-muse-ember11/max/legacy-vaultcore-binary-parity-8fb0a107",
+   "source_hashes": {
+    "issue": "6872d041f796189f0e5451432a4bfdd373a7da164ab5a122978565f8c2d49a4e",
+    "patch": "75026f47eab7c7ef90765cff67a33bfd56967c4565ad36b79aaab6bcbe4f862b",
+    "summary": "36d4262146bba43302e945f6f2602af22a7a19796693ef7f381645048c8c2c03",
+    "task": "a6e1b00dc9a61f29af86c47b0c578b0bb2a9dbe9ab750fd76cf1afc339fc76b6"
+   },
+   "started_at": "2026-12-13T19:17:57.249780+00:00",
+   "task": "legacy-vaultcore-binary-parity"
+  }
+ ],
+ "suite": "coding-intelligence-index-v4"
+}

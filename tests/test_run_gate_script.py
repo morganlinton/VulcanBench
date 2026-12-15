@@ -246,6 +246,7 @@ def test_refs_prints_one_json_line_per_reference(gate: Gate) -> None:
         "fable52",
         "terra",
         "dsflash",
+        "astra63",
     ]
     assert refs[2] == {
         "name": "opus",
@@ -260,7 +261,7 @@ def test_refs_prints_one_json_line_per_reference(gate: Gate) -> None:
         "version": "0.166.0",
     }
     # The release 1 board lineup, each on its Frontier v4 CLI pin.
-    assert refs[4:] == [
+    assert refs[4:7] == [
         {
             "name": "fable52",
             "agent": "claude-code",
@@ -270,6 +271,39 @@ def test_refs_prints_one_json_line_per_reference(gate: Gate) -> None:
         {"name": "terra", "agent": "codex", "model": "gpt-6.1-terra", "version": "0.159.0"},
         {"name": "dsflash", "agent": "dsh", "model": "deepseek-flash", "version": "0.2.1-rc.2"},
     ]
+    # GPT-6.3 Astra for the grid board (docs/DECISIONS.md 2026-12-14).
+    assert refs[7] == {
+        "name": "astra63",
+        "agent": "codex",
+        "model": "gpt-6.3-astra",
+        "version": "0.177.4",
+    }
+
+
+def test_astra63_runs_gpt_63_astra_on_its_codex_pin(gate: Gate) -> None:
+    # GPT-6.3 Astra: Codex 0.177.4 (the first pin whose catalog lists it here),
+    # the gate's Codex config and web tools off, like the other Codex rows.
+    r = gate.run("astra63", gate.task, GATE_EFFORT="max", GATE_EARLY_EXIT="0")
+    assert r.returncode == 0, r.stdout + r.stderr
+    job = f"astra63-max-{gate.task}"
+    st = gate.status(job)
+    assert st["phase"] == "done" and st["effort"] == "max"
+    assert st["ref"] == "astra63" and st["agent"] == "codex" and st["model"] == "gpt-6.3-astra"
+    argv = json.loads((gate.out / "jobs" / job / "argv.json").read_text())["argv"]
+    assert argv[argv.index("-a") + 1] == "codex"
+    assert argv[argv.index("-m") + 1] == "gpt-6.3-astra"
+    aks = [argv[i + 1] for i, a in enumerate(argv) if a == "--ak"]
+    assert "version=0.177.4" in aks and "disable_web_search=true" in aks
+    assert any(a.startswith("config=") and a.endswith("codex-gate.toml") for a in aks)
+
+
+def test_astra63_refuses_the_persistent_mode_and_ultra(gate: Gate) -> None:
+    # "persistent" is a Codex reasoning mode of GPT-6.3 Astra, not a GATE_EFFORT
+    # level; ultra stays blocked on every model. Neither starts harbor.
+    for level in ("persistent", "ultra"):
+        r = gate.run("astra63", gate.task, GATE_EFFORT=level)
+        assert r.returncode == 2, r.stdout + r.stderr
+        assert not (gate.out / "jobs" / f"astra63-{level}-{gate.task}").exists()
 
 
 def test_sol62_at_max_effort_is_a_named_measurement(gate: Gate) -> None:

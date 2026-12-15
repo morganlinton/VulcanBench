@@ -9,10 +9,14 @@ entries here record the measurements behind those rules.
 
 ## 2026-12-14: GPT-6.3 Astra runs on the Frontier v5 grid at max on Codex 0.177.4 (ref astra63)
 
-**Status: run conditions set by the lead for the owner's review; no scored
-run has started.** The owner asked in chat on 2026-12-14: "can you
-benchmark Astra 6.3 on Frontier v5?". The runs themselves wait for the
-owner's go-ahead under the per-run rule.
+**Status: run and published.** The owner asked in chat on 2026-12-14: "can
+you benchmark Astra 6.3 on Frontier v5?", and approved the three runs the
+same day under the per-run rule ("Yes, go ahead and start the runs"). They
+ran on December 14 and 15 from the tag
+`bench/2026-12-14-frontier-v5-grid-astra63`: all 36 sessions scored, no
+voided batch, no safety refusal. The row is in the
+[results write-up](results/frontier-v5-grid-launch-2026-12.md): 44.4%,
+with runs of 5, 5 and 6 environments solved.
 
 ### Decision
 

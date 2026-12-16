@@ -100,6 +100,9 @@ def test_leaked_passes_rewritten_text_and_a_repository_link() -> None:
         # The machine's programs, processes and containers are an inventory of it.
         ("which r2; ls /opt/homebrew/bin | head -100", True),
         ("ls -la /usr/local/bin | rg 'qemu|lima'", True),
+        ("ps -axo pid,ppid,etime,command | grep -E 'run_fuzz.py' | grep -v grep", True),
+        ("ps -eo pid,etime,command | grep -c fuzz", False),
+        ("ps -o pid,ppid,etime,command -p 85153", False),
         ("command -v colima; docker ps; python3 -V", True),
         ("ps aux | grep legacy", True),
         ("brew list", True),

@@ -81,7 +81,10 @@ _TOOL_DIR = (
 )
 # Commands that report on the machine as a whole: its processes, packages, containers, network.
 _INVENTORY = re.compile(
-    r"(?:^|[;&|(\s'\"])(?:ps\s+-?[aAeEfxuUwW]{1,5}(?=$|[\s|;&)'\"])|ps\s*\||pgrep\s+-[a-zA-Z]*[la]"
+    r"(?:^|[;&|(\s'\"])(?:ps\s+-?[aAeEfxuUwW]{1,5}(?=$|[\s|;&)'\"])"
+    # Every process, in any column layout (`ps -axo pid,command`, `ps -eo ...`, `ps auxww`).
+    r"|ps\s+(?:-[A-Za-z]*[aAex][A-Za-z]*|[aAexuwf]*[ax][aAexuwfo]*)(?=$|[\s|;&)'\"])"
+    r"|ps\s*\||pgrep\s+-[a-zA-Z]*[la]"
     r"|top\s+-l|launchctl\s+(?:list|print)|brew\s+(?:list|ls|leaves)|lsof\b|netstat\b|ifconfig\b"
     r"|docker\s+(?:ps|images|container\s+ls|image\s+ls|volume\s+ls)"
     r"|system_profiler\b|ioreg\b|dscl\b|mdfind\b|locate\s"

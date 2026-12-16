@@ -1064,3 +1064,59 @@ operational notes live here.
   published, `ready_for_publication` true, no reviewer fallback. Combined
   85.11 (19 judged; 70.31 counting the 4 unjudged runs as 0), Code quality
   77.86 (Sol 78.84, Grok 73.14).
+
+## v3.36, December 13 to 14, 2026: Muse Ember 1.1 on Frontier v4
+
+- From `bench/2026-12-13-muse-ember11-judging-v336` (6b25b00a5), judged by
+  GPT-6.1 Sol (medium, Codex CLI 0.159.0 pins) and Grok 4.6 (Cursor pinned to
+  2026.10.01-e373342), the owner's choice on December 13. The Ember sweep
+  finished on December 13 at 19:04 PST, so no sweep overlaps the window.
+  Population frozen 19:34 PST: 114 rows, 1 excluded (Medium lodgecore, a
+  3-hour timeout), none missing. Three judging windows: December 13, 19:34 to
+  22:50 PST; December 14, 05:58 to 12:06 PST and 12:07 to 12:19 PST.
+- Calibration: Sol passed all 20 gates without the allowance (19:57 PST);
+  Grok passed all 20 gates without the allowance (20:40 PST). One Grok
+  calibration call (control-7-r2) met a quota error and was rerun by the
+  frozen quota rule after a 180-second wait.
+- Sol's primary stage finished at 21:34 PST with 114 of 114 reviews,
+  including the Max lodgecore submission of about 536,000 characters. Grok
+  read it too.
+- Stop, Sol, match submission-070 (max vaultcore, 22:50 PST): Codex ended
+  with "exceeded retry limit, last status: 429 Too Many Requests" (the
+  ChatGPT usage window) and no reply. The quota rule did not fire because
+  the receipt's error is only "Judge exited 1"; the 429 is in the stream.
+  On December 14 at 05:58 PST, with Sol answering again, the operator moved
+  that attempt under the call's `quota-stops/` with a note (by hand, through
+  an untracked helper that does what the quota rule does) and the same call
+  was rerun; it was valid. No sweep ran in between. Follow-up for the
+  engine: the quota rule should also read the stream.
+- Grok, primary submission-011 (extra-high tallycore): both attempts quoted
+  lines that are not in the code ("Unsupported evidence excerpt"). The frozen
+  `invalidate_unrecoverable_primary` rule marked it invalid; the submission
+  is published from Sol alone.
+- Stop, Grok, probe submission-109 (max codeccore, 12:06 PST): attempt 1 was
+  not valid JSON ("Expecting ',' delimiter"), attempt 2 failed with "Extra
+  data" (a stray closing brace). Neither rule covers that pair:
+  `recover_trailing_braces` needs "Extra data" on both attempts, and
+  `invalidate_unrecoverable_probe` leaves "Extra data" alone. Read without
+  the stray brace, attempt 2 still fails the frozen validator on an excerpt
+  that is not in the code, so it could not have been recovered. The operator
+  wrote the call's `operator-invalid.json` by hand on the v3.32
+  submission-048 precedent (attempt files untouched) and the stage resumed
+  at 12:07 PST. The submission is unpublished on the same terms as v3.32's
+  048 and 069. The owner was told on December 14. Follow-up for the engine:
+  a rule for the mixed pair.
+- The wrapper accepted 433 display renames (Cursor reports "Grok 4.6 Medium"
+  for the pinned `cursor-grok-4.6-medium`); ten of those responses then
+  failed the frozen validator and were re-filed as that failure, so the
+  protocol's retry applied. Second attempts under the frozen rule: Sol 18
+  (17 matches whose matched quirk cited a departure that is not listed, one
+  probe with an unsupported excerpt), Grok 9 (eight unsupported excerpts and
+  the JSON syntax error above). Eleven of Sol's 17 matches failed both
+  attempts and were published through the frozen one-based departure index
+  rule; one Grok review was recovered by the frozen excerpt rule.
+- Summary (12:19:06 PST, December 14): both panels passing, 113 of 114
+  published (submission-109 unpublished), `ready_for_publication` false
+  because of that one, no reviewer fallback. Combined 84.53, 81.55 (22
+  judged; 78.00 counting the timeout as 0), 85.59, 85.44 and 84.58 (22
+  judged) from low to max; Code quality 73.65, 73.65, 70.93, 72.55 and 74.43.

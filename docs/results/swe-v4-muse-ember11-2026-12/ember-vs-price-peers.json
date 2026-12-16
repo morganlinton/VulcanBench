@@ -1,0 +1,14 @@
+{
+  "final": true,
+  "sources": {
+    "board_csv_sha256": "fe2e49425842906f3e618b928d9920919b78882eb3d09119c9e61b0a4d42deae",
+    "v3.36_summary_sha256": "6c02b49354e92e88526c222fbf6a7ea8237c0eddc9a7518bc6189599ed844374"
+  },
+  "best": {
+    "ember": "high",
+    "dsflash": "low",
+    "gpt61terra": "max"
+  },
+  "png_sha256": "4bf903f50c311829e3c0a50cc5f95aef8bbbbc512a14f6f0e445f76ce2434521",
+  "table": "ember-vs-price-peers-efforts.csv"
+}

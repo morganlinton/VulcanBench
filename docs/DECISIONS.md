@@ -7,6 +7,146 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
+
+### Decision
+
+The owner asked on 2026-12-16 that a reader get from VulcanBench's published
+traces what other benchmarks' trajectories give ("the same level of data ...
+as they do from TerminalBench"), and then said "Publish full traces". The
+Muse Ember 1.1 traces repository now carries each run's content as well as
+its shape: the task prompt, every tool call's input and the output returned
+to the model, every assistant message, every reasoning summary, and the
+reminder and compaction text.
+
+The reason the earlier repositories were structure only was to keep worked
+solutions off the open web. That reason is weak for Frontier v4: its tasks,
+tests and reference patches are already public in this repository, and the
+v4 board was archived on 2026-12-05. Every file still carries the canary.
+
+### What stays out, and what is rewritten
+
+- Not included: Muse Code's own system instructions, tool definitions,
+  skills and session context (Meta's text, and it carries host and account
+  details), the raw reasoning (Muse Code stores it encrypted; the summaries
+  are included), and Muse Code's session and call ids.
+- Rewritten: the task workspace to `/workspace`, the run's scratch directory
+  to `/scratch`, other host temporary paths to `/hosttmp`, the home
+  directory to `/home/user`, the machine's host name to `host.local`, the
+  account name to `user`, and the session id to `<session>`.
+
+### Evidence
+
+- `scripts/export_ember_redacted_traces.py --content` writes the full form;
+  without the flag it still reproduces the structure-only files byte for
+  byte. 115 traces, 44 MB, 14,046 tool calls; one has no output (Medium
+  lodgecore reached the time limit while it was running).
+- A first pass rewrote paths only. A second, independent scan of the output
+  then found the Mac's host name in `uname -a` output (it contains the
+  owner's first name), the account name in file listings, `id` output and
+  three environment dumps, and pieces of the per-user temporary directory
+  name in paths the agent had retyped wrongly. All three are now rewritten
+  and the export refuses to write a trace that still holds one.
+- The three environment dumps hold 24 variables and no credential. The final
+  scan found no host path, host or account name, owner name, email address,
+  IP or MAC address, key-shaped secret, token or authorization header.
+
+### Revisit
+
+- The other Frontier v4 traces repositories are still structure only. Each
+  needs its own exporter change and its own scan; the misses above are the
+  checklist to start from.
+- Frontier v5 environments are private until retired (R34), so this decision
+  does not extend to v5 traces.
+
+## 2026-12-16: Muse Code's own helper calls are not in the usage record; published Ember figures stay as the main agent's (corrects 2026-12-10)
+
+**Status: disclosed, not restated.** The owner merged the disclosure on
+2026-12-16 (site PR VulcanBenchCOM#151, traces exporter PR #374). No
+published score, token or cost figure changed. Restating the cost and
+changing the adapter both wait for the owner's word.
+
+### What was wrong
+
+The 2026-12-10 entry says Muse Code 1.4.28 "runs its goal and verify
+observers on the main model" and that a call on any other model fails the
+run. The site report said the published model call counts include those
+observers. Building the public traces on 2026-12-15 showed otherwise:
+
+- Muse Code 1.4.6 and 1.4.9 wrote each reminder observer's session under
+  `subagent/`, so `collect_usage` read its calls and the one-model guard
+  checked them. Muse Code 1.4.28 writes no observer session log. The 115
+  Ember run folders hold one `session.jsonl` each and no `subagent/` log.
+- The usage record (`muse_usage`) is built from `model_completed` records
+  only. In 1.4.28 the observer's calls and the context-compaction calls have
+  no `model_completed` record. They appear only in Muse Code's own ledger
+  (`goal_usage_attribution`), as owner `reminder_child` and as usage family
+  `compaction`.
+- So the published Ember tokens, model calls and cost count the main agent's
+  13,536 calls and nothing else, and the one-model guard never saw the
+  helper calls. The session's roster names the observer's model as
+  "same-as-main" (2026-12-10 smoke); nothing in the saved logs records the
+  model per helper call.
+
+### Evidence
+
+Read from the saved session logs, no model calls made.
+
+Muse Ember 1.1 (115 runs, Muse Code 1.4.28), usage in the ledger with no
+`model_completed` record:
+
+| Helper call | Calls | Input tokens | Cached | Output tokens | At Ember list price |
+| --- | --- | --- | --- | --- | --- |
+| Goal-reminder observer | 134 | 11,850,468 | 1,438,284 | 50,269 | $0.75 |
+| Context compaction | 17 | 6,573,216 | 0 | 54,489 | $0.48 |
+
+Together $1.23, or 11%, on top of the published $11.31. Of the 134 observer
+calls, 112 ended with no reminder and 22 installed one. At every level the
+ledger's `main_root` provider usage equals the `model_completed` totals, in
+calls and in each token count, so the main agent's figures are right as
+published.
+
+Muse Wonder Full (Muse Code 1.4.6 and 1.4.9), same check on the four run
+roots on 2026-12-16:
+
+- Reminder observers are counted. Their sessions are on disk under
+  `subagent/`, and the ledger's provider usage equals the `model_completed`
+  totals in every level: on 1.4.6 inside the main totals (Low 47 calls,
+  Medium 42), on 1.4.9 under `auxiliary` as Muse Spark 1.3 (Medium 4, High
+  48, Extra-high 46, Max 46).
+- Two context-compaction calls are not counted, one each in two published
+  runs: Extra-high depotcore (the rerun, 204,439 input and 3,261 output
+  tokens) and Max paddockcore (164,465 input and 3,459 output). At the Muse
+  Wonder 1.0 list price the card uses, that is $0.88 and $0.73: $1.61 on a
+  sweep of about $541 (0.3%), or about 4 cents and 3 cents a task on the
+  Extra-high and Max columns. Low, Medium and High have none.
+- The first Low attempt (`runs-effort-musewonder-full`, skill reminder on,
+  not published) was checked too and has no compaction calls.
+
+### What changed
+
+- The Ember report, its bundle README and the `model_calls` field note now
+  say the counts are the main agent's and give the helper usage beside the
+  cost (VulcanBenchCOM#151). The public traces show each helper call as its
+  own event, and the traces manifest carries both cost figures per run.
+- The Ember results README carries the same disclosure, and the 2026-12-10
+  entry points here.
+- Nothing was changed for Muse Wonder Full. Its gap is zero at Low, Medium
+  and High and a few cents a task at Extra-high and Max.
+
+### Revisit
+
+- Adapter: `collect_usage` should read helper usage from the ledger
+  (`reminder_child` provider records and the `compaction` family) into a
+  separate bucket, and its docstring's "two views of the same request" holds
+  only for `main_root` provider records. That is an engine change and goes in
+  its own PR. Until then, any Muse Code 1.4.28 result carries this caveat.
+- Restating: if the owner chooses to count helper usage, Ember's sweep cost
+  becomes $12.54 and the per-task costs, the board rows, both cards and the
+  bundle are rebuilt together.
+- A newer Muse Code may log helper sessions again. Check for `subagent/`
+  logs and for ledger usage without a `model_completed` record before
+  trusting the usage record on a new version.
 ## 2026-12-15: Frontier v5 runs every model at every unblocked effort level (R35, amends R24)
 
 **Status: the rule is the owner's; the details under it were set by the
@@ -288,6 +428,9 @@ like every sweep.
   goal and verify observers on the main model, unlike 1.4.9, which ran them
   on Spark 1.3 (2026-10-16). A run with a call on any other model fails
   instead of being counted.
+  Corrected 2026-12-16: 1.4.28 writes no observer session logs, so this
+  guard and the usage record cover the main agent's calls only. See the
+  2026-12-16 entry.
 - Launcher: `scripts/cii-v4-board/run_ember_sweep.py`. A subscription limit
   stops the sweep as infrastructure, not a result; the stopped attempt is set
   aside and the task reruns after the window resets, as in the Wonder sweep.

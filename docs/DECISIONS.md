@@ -7,6 +7,98 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-16: Frontier v5 grid traces go out in Harbor's trial layout; whether they carry full content is the owner's call (R36, proposed)
+
+**Status: proposed, nothing published.** The owner asked in chat on
+2026-12-16, about the GPT-6.3 Astra grid runs: "I want to make sure to share
+the same level of detailed traces as TerminalBench does", with the Muse
+Ember 1.1 traces as the reference. The exporter and both forms below are
+built and checked on the 36 max sessions. Which form is published waits on
+the owner, because the fuller one publishes private task material and the
+full-content entry below says it "does not extend to v5 traces".
+
+### What Terminal-Bench publishes (checked 2026-12-16)
+
+Terminal-Bench runs through Harbor and publishes each trial's Harbor
+directory on Harbor Hub: `config.json`, `lock.json`, `result.json`,
+`trial.log`, `agent/` (the ATIF `trajectory.json` with every step, tool
+call, tool output and per-step token count, plus the agent's native logs,
+system instructions included), `verifier/` (rewards and test output) and
+`artifacts/`. An ATIF trajectory is required for every passing trial. Its
+tasks and tests are public and carry a canary.
+
+### Decision (the part that is settled)
+
+Frontier v5 grid sessions are exported by
+`scripts/frontier-v5/export_grid_traces.py` in the same shape, one
+directory per session under `traces/<effort>/run-<n>/<environment>/`:
+
+- `trajectory.json`: Harbor's own ATIF file, so `harbor view` and any ATIF
+  reader open it;
+- `result.json`: solved or not, budget reached, time per phase, tokens,
+  cost estimate;
+- `config.json`: agent, version, model, effort, timeout multipliers and the
+  budget instruction, without host paths;
+- `tool-calls.jsonl`: one line per command with status, exit code and
+  timing, which the trajectory does not carry.
+
+A `manifest.csv` and a README sit at the top, as in the Frontier v4 traces
+repositories. Every file carries the canary. Left out of every form: the
+verifier's output and the per-unit record (the held-out checks, R8 and
+R33), the agent's native logs (Codex keeps raw reasoning encrypted there),
+the environment's pinned commit (private, R34) and Harbor's host paths.
+Session and call ids become ordinals.
+
+### The open choice
+
+| | Structure only (the default) | Full content (`--content`) |
+|---|---|---|
+| Steps, sources, timestamps, tool names | yes | yes |
+| Per-step tokens and cost, timing, exit codes | yes | yes |
+| Task prompt, commands, tool output, agent messages | lengths only | yes |
+| Publishes worklists and worked changes | no | yes, for all twelve environments |
+| Consistent with R8 and R34 as written | yes | no, it amends them |
+| Size for 36 sessions | 5.4 MB | 49 MB |
+
+Structure only also puts a sha256 of each session's full trajectory in
+`result.json` and the manifest, so the full files can be checked against it
+when an environment is retired and its traces are published.
+
+Full content is what Terminal-Bench gives, and it can do so because its
+tasks are public. On the grid it would put each environment's worklist and
+the agent's working changes on the open web while those environments are
+still scored, and that cannot be withdrawn (the reason R34 gave for not
+making the repository private applies in reverse). The held-out checks
+would stay private either way.
+
+### Evidence
+
+- All 36 sessions export in both forms; every exported trajectory validates
+  against Harbor 0.24.0's `Trajectory` model. Each trajectory's token totals
+  equal the scored run record's (36 of 36), and solved per run is the
+  board's (5, 5, 6).
+- Structure only: the export holds 89 distinct strings that are not
+  timestamps, ordinals or hashes, all identifiers that are already public
+  (model, agent, tool and environment names, the budget instruction).
+- Full content, scanned a second time with a separate script: no host path,
+  host name, owner or account name, key-shaped secret or account token. No
+  session opened Codex's credential directories. The email addresses and IP
+  addresses in it are the repositories' test fixtures and reserved ranges.
+  The task prompt is in all 36 sessions.
+- Codex recorded no reasoning summaries in these sessions and stores raw
+  reasoning encrypted, so neither form has reasoning text; reasoning tokens
+  are counted per step.
+- With `--content` the harness's own system instructions are withheld
+  unless `--harness-instructions` is given (the Muse Ember entry below left
+  Muse Code's out; Terminal-Bench leaves them in).
+
+### Revisit
+
+- When the lower effort levels (R35) are imported: the exporter takes every
+  level and run it is given, and refuses a partial run.
+- Other references need a `REFS` entry, and Claude Code sessions need their
+  own scan (their trajectories carry reasoning text).
+
 ## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
 
 ### Decision

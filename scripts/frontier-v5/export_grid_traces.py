@@ -25,7 +25,8 @@ Two forms, because Frontier v5 environments are private while they are on the gr
   model, tool name, token counts and cost, and the length of each message, argument and
   observation, but none of their text: no task prompt (it holds the worklist), no commands,
   no output, no file content and no model prose. ``result.json`` names a sha256 of the
-  full-content trajectory, so the full file can be checked against it when it is published;
+  full-content trajectory (the ``--content --harness-instructions`` file), so the full file
+  can be checked against it when it is published;
 - ``--content`` writes the same files with their text: the task prompt as the agent received
   it, every tool call's arguments and the output returned to the model, and every assistant
   message. That form publishes each environment's worklist and the agent's worked changes, so
@@ -487,7 +488,8 @@ def export_session(
             session=session,
             effort=effort,
             content=form,
-            harness_instructions=harness_instructions,
+            # A structure-only export commits to the fullest form, harness instructions included.
+            harness_instructions=harness_instructions or not content,
             labels=labels,
         )
         for form in (False, True)
@@ -659,8 +661,8 @@ Java, TypeScript, Python and Rust), each with a smaller and a larger open-source
 Every environment gives the agent the repository and a worklist of defects to fix and \
 features to add, with {budget_min} minutes of wall-clock time. Held-out checks grade each \
 piece of work, and an environment counts as solved only when every piece passes. The \
-harness, the grid layout, the scoring and the method are open; the worklists, the held-out \
-checks and the reference changes are private while an environment is on the grid.
+harness, the grid layout, the scoring and the method are open; {private} are private while \
+an environment is on the grid.
 
 ## How these runs were made
 
@@ -707,7 +709,8 @@ the session.{structure_fields}
 **result.json**: `solved`, `budget_reached`, `safety_refusal`, `exception`, `started_at`, \
 `finished_at`, `agent_minutes`, `timing` (seconds for environment setup, agent setup, the \
 agent's session and the verifier), `steps`, `model_calls`, `tool_calls`, `commands`, \
-`failed_commands`, `tokens`, `cost_usd_estimate`, and `full_trajectory_sha256`.
+`failed_commands`, `tokens`, `cost_usd_estimate`, and `full_trajectory_sha256` (the sha256 of \
+the session's full-content `trajectory.json`).
 
 **config.json**: the agent, its version, the model and the effort level Harbor was given, \
 the timeout multipliers and the budget instruction added to the task prompt.
@@ -730,7 +733,7 @@ for step in trajectory["steps"]:
               round(metrics["cost_usd"], 4))
 ```
 
-## Notes
+{content_example}## Notes
 
 - **Cost.** These runs used a subscription sign-in, so nothing was billed per token. \
 `cost_usd_estimate` prices each session's tokens at the model's standard list price, with \
@@ -791,7 +794,7 @@ paths of the machine the runs were made on.""",
 
 - The task prompt, as the agent received it.
 - Every tool call with its arguments and the output returned to the model.
-- Every assistant message, in full.
+- Every assistant message, in full.{harness_included}
 - Every model call: input, cached, output and reasoning tokens, and cost at list price.
 - Every command: the command line, status, exit code, output length and timing.
 - Per session: solved or not, whether the budget was reached, time per phase, totals.
@@ -803,6 +806,17 @@ paths of the machine the runs were made on.""",
 - Session and call ids (replaced with ordinals), the environment's pinned commit, and the \
 paths of the machine the runs were made on.""",
 }
+
+CONTENT_EXAMPLE = """Example: the commands of one session, in order.
+
+```python
+import json
+
+for line in open("{example}/tool-calls.jsonl").read().splitlines()[1:]:
+    print(json.loads(line)["input"]["command"])
+```
+
+"""
 
 STRUCTURE_FIELDS = (
     " In these files `message` is empty, `arguments` is `{}` and an observation has no "
@@ -857,6 +871,17 @@ def write_readme(
             "step keeps its place, source and length."
         )
     )
+    harness_included = (
+        f"\n- {names['harness']}'s own system instructions and state notices, as Harbor "
+        "recorded them (the `system` steps)."
+        if harness_instructions
+        else ""
+    )
+    private = (
+        "the held-out checks and the reference changes"
+        if content
+        else "the worklists, the held-out checks and the reference changes"
+    )
     text = README.format(
         canary=CANARY,
         guid=CANARY_GUID,
@@ -875,9 +900,13 @@ def write_readme(
         budget_reached=sum(level["budget_reached"] for level in summary),
         safety_refusals=sum(level["safety_refusals"] for level in summary),
         schema=schema,
-        contents=CONTENTS[content].format(harness_note=harness_note)
+        contents=CONTENTS[content].format(
+            harness_note=harness_note, harness_included=harness_included
+        )
         if content
         else CONTENTS[content],
+        private=private,
+        content_example=CONTENT_EXAMPLE.format(example=manifest[0]["dir"]) if content else "",
         manifest_fields=", ".join(f"`{name}`" for name in MANIFEST_FIELDS),
         structure_fields="" if content else STRUCTURE_FIELDS,
         command_input=", and `input` (the command line)" if content else "",

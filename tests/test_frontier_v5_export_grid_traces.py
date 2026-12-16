@@ -303,7 +303,7 @@ def test_content_keeps_the_text_and_withholds_harness_instructions(tmp_path: Pat
 def test_the_structure_export_commits_to_the_full_trajectory(tmp_path: Path) -> None:
     _whole_run(tmp_path)
     structure = _export(tmp_path, "structure")
-    content = _export(tmp_path, "content", "--content")
+    content = _export(tmp_path, "content", "--content", "--harness-instructions")
     with (structure / "manifest.csv").open() as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == len(ENVIRONMENTS)

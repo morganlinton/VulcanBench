@@ -1,4 +1,4 @@
-"""The three Claude Code traces exporters (Fable 5.2, Sonnet 5.5, Opus 5.5): both modes."""
+"""The Claude Code traces exporters (Fable 5.2, Sonnet 5.5, Haiku 5.5, Opus 5.5): both modes."""
 
 from __future__ import annotations
 
@@ -11,13 +11,18 @@ import pytest
 from harness.agent import tool_calls
 from scripts import (
     export_fable52_redacted_traces,
+    export_haiku55_redacted_traces,
     export_opus55_redacted_traces,
     export_sonnet55_redacted_traces,
     traces_content,
 )
 from scripts.traces_content import WITHHELD, claude_scrub
 
-OLDER = [export_sonnet55_redacted_traces, export_opus55_redacted_traces]
+OLDER = [
+    export_sonnet55_redacted_traces,
+    export_haiku55_redacted_traces,
+    export_opus55_redacted_traces,
+]
 TMP = "/private/var/folders/8c/l0jw07rj1l90scrh6fbl1m_w0000gn/T"
 WORKSPACE = f"{TMP}/vulcanbench-legacy-demo-1a2b3c4d-abcd1234/workspace"
 SESSION = "5f0c1d2e-3a4b-4c5d-8e6f-7a8b9c0d1e2f"

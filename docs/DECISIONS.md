@@ -56,8 +56,10 @@ Each README states how many outputs were withheld and why.
   ten names in `/Applications` in three runs, the home directory's
   top-level folder names in one, and parts of two tool directories). Move
   it onto the shared module and republish if the owner wants them out.
-- Claude Haiku 5.5 has a public traces repository but its exporter is not
-  on main, so it has no content mode yet.
+- Claude Haiku 5.5's exporter was only on an unmerged branch
+  (`haiku55-frontier-v4-results`). It is on main with this change, made
+  from the Sonnet 5.5 exporter with the same five differences, and writes
+  what is published.
 
 ## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
 

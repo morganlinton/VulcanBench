@@ -187,6 +187,13 @@ smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
 - The board is built with `scripts/frontier-v5/grid_board.py` from the
   imported run records, and the site's build publishes only the score
   fields from it.
+- **Traces.** GPT-6.3 Astra's 36 sessions are public in full at
+  [vulcanbench-gpt63-astra-frontier-v5-traces](https://github.com/morganlinton/vulcanbench-gpt63-astra-frontier-v5-traces):
+  one directory per session in Harbor's trial layout, with the ATIF
+  trajectory (task prompt, every tool call with its arguments and output,
+  every assistant message, tokens and cost per step), the result, the run
+  configuration and a per-command log. Verifier output is not published
+  (R36 in [DECISIONS](../DECISIONS.md)).
 
 ## Not yet in
 
@@ -196,6 +203,8 @@ smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
   offers, one row per level. GPT-6.3 Astra's low, medium, high and xhigh
   rows come first, then GPT-6.2 Sol's and GPT-6.1 Terra's, as their runs
   are approved and land.
+- **Traces for the other rows**: only GPT-6.3 Astra's sessions are
+  published so far.
 - **Claude Fable 5.2 runs 2 and 3**: they land as its weekly usage window
   allows, about one a week (R27).
 - **DeepSeek V4.1 Flash**: the board launches without it, by the owner's

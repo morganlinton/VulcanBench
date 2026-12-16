@@ -7,6 +7,58 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-16: Full-content exporters for the other Frontier v4 sweeps withhold what a call showed of the host
+
+### Decision
+
+Every other Frontier v4 traces exporter now has the `--content` mode the
+Muse Ember 1.1 one has (entry below), built on one shared module,
+`scripts/traces_content.py`. Without the flag each exporter still writes
+what is published, byte for byte. Nothing was published by this change:
+each sweep's full export is staged locally and each publication still
+needs the owner's yes.
+
+The shared module adds one rule the Ember exporter did not have. Rewriting
+paths and names is not enough when the agent looked at the machine itself,
+so the output of such a call is replaced by a note and its input is kept.
+A call counts when it:
+
+- lists a host directory outside the workspace (the shared `/tmp`, the
+  per-user temporary directory, the home directory, `/Applications`, a
+  Homebrew directory, or `../..` from the workspace);
+- reports on the machine as a whole (processes, packages, containers,
+  network), unless the result is only counted or thrown away;
+- searches or lists the whole disk (`find / -name ...`, `locate`);
+- names a path under the home directory that is not part of the toolchain
+  (interpreters, package caches and the harness's own files are allowed).
+
+Each README states how many outputs were withheld and why.
+
+### Evidence
+
+- Claude Code's sandbox lets the agent read most of the machine. In the
+  Opus 5.5 Max cellarcore run the agent ran `find / -name SPEC.md`, which
+  listed the owner's Downloads folder and another checkout, and then read
+  an unrelated private document it found there. A path rewrite alone would
+  have published that document under `/home/user/Downloads`.
+- Other sweeps listed `/Applications` (the installed programs), the shared
+  `/tmp` (other sessions' files) and the running processes while looking
+  for a disassembler or an interpreter.
+- Reflection Beam's run folders hold only a step skeleton, but the Mirror
+  session databases backed up on 2026-10-27 hold everything. All 115
+  decode with Mirror 0.1.1's own schema and match their runs record for
+  record, so Beam's content mode reads them (`--content --databases`).
+
+### Revisit
+
+- The Muse Ember 1.1 exporter predates the rule and does not use the shared
+  module. Its published full traces include a few such outputs (the first
+  ten names in `/Applications` in three runs, the home directory's
+  top-level folder names in one, and parts of two tool directories). Move
+  it onto the shared module and republish if the owner wants them out.
+- Claude Haiku 5.5 has a public traces repository but its exporter is not
+  on main, so it has no content mode yet.
+
 ## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
 
 ### Decision

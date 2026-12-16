@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from scripts import export_musewonder_full_redacted_traces as exporter
+from scripts.traces_content import WITHHELD
 
 RUN_ID = "legacy-democore-binary-parity-0123abcd"
 TASK = "legacy-democore-binary-parity"
@@ -318,3 +319,111 @@ def test_self_check_catches_a_leak(tmp_path: Path) -> None:
     problems = exporter.self_check(out)
     assert any("path or username" in p for p in problems)
     assert any("free text" in p for p in problems)
+
+
+SCRATCH = "/private/var/folders/xy/abcdefgh12345678/T/vb-muse-session-abcd1234"
+WORKSPACE = "/private/var/folders/xy/abcdefgh12345678/T/vulcanbench-democore-0123abcd/workspace"
+
+
+def _content_run(tmp_path: Path) -> tuple[Path, dict]:
+    """The synthetic run with what the full-content export also reads."""
+    run, summary = _synthetic_run(tmp_path)
+    log = run / "muse-session-logs/2026/10/16/sess-main/session.jsonl"
+    more = [
+        _record(20, "run-main", {"kind": "started", "prompt": f"Use {SCRATCH}/tmp. SECRET-PROMPT"}),
+        _record(21, "run-main", {"kind": "reasoning_summary_committed", "text": "SECRET-SUMMARY"}),
+        _record(
+            22,
+            "run-main",
+            {
+                "kind": "assistant_tool_calls_committed",
+                "tool_calls": [
+                    {"call_id": "call_2", "name": "read_skill", "args": json.dumps({"name": "x"})},
+                    {
+                        "call_id": "call_3",
+                        "name": "read_file",
+                        "args": json.dumps({"path": f"{WORKSPACE}/x.py"}),
+                    },
+                ],
+            },
+        ),
+        _record(
+            23,
+            "run-main",
+            {
+                "kind": "tool_result_batch_committed",
+                "results": [
+                    {"tool_call_id": "call_2", "text": "VENDOR-SKILL-TEXT"},
+                    {"tool_call_id": "call_3", "text": f"# {WORKSPACE}/x.py\ndef parse_ledger():"},
+                ],
+            },
+        ),
+    ]
+    with log.open("a") as sink:
+        sink.writelines(json.dumps(r) + "\n" for r in more)
+    argv = [
+        "muse",
+        "exec",
+        "--workspace",
+        WORKSPACE,
+        "--session-id",
+        "sess-main-id",
+        "<task prompt>",
+    ]
+    start = {"argv": argv, "session_data_root": f"{SCRATCH}/data"}
+    with (run / "trace.jsonl").open("a") as sink:
+        sink.write(json.dumps({"type": "cli_agent_start", "data": start}) + "\n")
+    (run / "final.patch").write_text(f"diff --git a/x.py b/x.py\n+# {WORKSPACE}\n")
+    return run, summary
+
+
+def test_content_mode_carries_text_with_host_details_rewritten(tmp_path: Path) -> None:
+    run, summary = _content_run(tmp_path)
+    host = exporter.run_scrub(run)
+    events, stats = exporter.redact_run(run, summary, host)
+    body = json.dumps(events)
+    assert host.leaked(body) is None and "morganlinton" not in body
+    assert host.text(stats["prompt"]) == "Use /scratch/tmp. SECRET-PROMPT"
+    calls = [e for e in events if e["event"] == "tool_call" and "agent" not in e]
+    results = [e for e in events if e["event"] == "tool_result" and "agent" not in e]
+    # A file under the home directory that is no part of the toolchain: input kept, output not.
+    assert calls[0]["input"]["command"] == "cat /home/user/dev/VulcanBench/x.py"
+    assert results[0]["output"] == WITHHELD and host.withheld == 1
+    # Muse Code's own skill text is Meta's, not the agent's work.
+    assert results[1]["output"] == exporter.VENDOR_NOTE and "VENDOR-SKILL-TEXT" not in body
+    assert calls[2]["input"] == {"path": "/workspace/x.py"}
+    assert results[2]["output"] == "# /workspace/x.py\ndef parse_ledger():"
+    message = next(e for e in events if e["event"] == "assistant_message")
+    assert message["text"] == "SECRET-PROSE ```def parse_ledger(): pass``` /home/user"
+    summary_event = next(e for e in events if e["event"] == "reasoning_summary")
+    assert summary_event["text"] == "SECRET-SUMMARY"
+    decision = next(e for e in events if e["event"] == "reminder_decision")
+    assert (decision["observer_reason"], decision["reminder_text"]) == (
+        "SECRET-REASON",
+        "SECRET-ADVISORY",
+    )
+    assert events[-1]["final_patch"] == "diff --git a/x.py b/x.py\n+# /workspace\n"
+    head = exporter.header(summary, "high", RUN_ID, host.text(stats["prompt"]))
+    assert (
+        head["redaction"] == exporter.REDACTION_CONTENT and "SECRET-PROMPT" in head["task_prompt"]
+    )
+
+
+def test_default_mode_is_untouched_by_the_content_records(tmp_path: Path) -> None:
+    run, summary = _content_run(tmp_path)
+    events, stats = exporter.redact_run(run, summary)
+    body = json.dumps(events)
+    assert "prompt" not in stats
+    assert not any(secret in body for secret in (*SECRETS, "SECRET-SUMMARY", "VENDOR-SKILL-TEXT"))
+    assert all(not {"input", "output", "text", "final_patch"} & set(e) for e in events) and not any(
+        e["event"] == "reasoning_summary" for e in events
+    )
+    assert "task_prompt" not in exporter.header(summary, "high", RUN_ID)
+
+
+def test_content_readme_is_made_from_the_published_one(tmp_path: Path) -> None:
+    out, _ = _export(tmp_path)
+    full = exporter.content_readme((out / "README.md").read_text(), withheld=5)
+    assert "Full agent traces from" in full and "Why the traces are redacted" not in full
+    assert "The output of 5 tool calls" in full and "`final_patch`" in full
+    assert chr(0x2014) not in full and chr(0x2013) not in full

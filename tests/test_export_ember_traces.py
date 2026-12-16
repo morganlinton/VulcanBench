@@ -244,3 +244,138 @@ def test_self_check_passes_a_clean_trace_and_catches_leaks(tmp_path: Path) -> No
         exporter.self_check(
             _export(tmp_path / "d", [{"event": "background_notice", "t_ms": "/Users/someone"}])
         )
+
+
+TMP = "/private/var/folders/ab/q7xk2mvp9d4wz1ht6c_w0000gn/T"
+WORKSPACE = f"{TMP}/vulcanbench-legacy-democore-binary-parity-0123abcd-zzzz/workspace"
+SCRATCH = f"{TMP}/vb-muse-session-q1w2e3r4"
+SESSION = "5b1f0c2e-1111-4222-8333-444455556666"
+
+
+def _scrub() -> exporter.Scrub:
+    return exporter.Scrub(WORKSPACE, SCRATCH, SESSION, "/Users/samantha")
+
+
+def test_scrub_rewrites_host_details_and_nothing_else() -> None:
+    scrub = _scrub()
+    assert (
+        scrub.text(f"cd {WORKSPACE}/src && ls {SCRATCH}/tmp")
+        == "cd /workspace/src && ls /scratch/tmp"
+    )
+    assert scrub.text(WORKSPACE.removeprefix("/private") + "/a.py") == "/workspace/a.py"
+    assert scrub.text(f"{TMP}/xcrun_db-1") == "/hosttmp/xcrun_db-1"
+    assert scrub.text("/Users/samantha/.local/bin/python3.12") == "/home/user/.local/bin/python3.12"
+    assert scrub.text("/Users/sam") == "/home/user"  # a path cut short by output truncation
+    assert scrub.text("/Users/Shared/x") == "/Users/Shared/x"
+    assert scrub.text("-rw-r--r--@ 1 samantha  staff  507 README.md") == (
+        "-rw-r--r--@ 1 user  staff  507 README.md"
+    )
+    assert scrub.text("uid=501(samantha) gid=20(staff)\nUSER=samantha") == (
+        "uid=501(user) gid=20(staff)\nUSER=user"
+    )
+    assert scrub.text("samantha-notes.txt lib/samantha.py") == "samantha-notes.txt lib/samantha.py"
+    assert scrub.text("Darwin Sams-MacBook-Pro-2.local 27.0.0 Darwin Kernel Version") == (
+        "Darwin host.local 27.0.0 Darwin Kernel Version"
+    )
+    assert scrub.text("ssh Sams-MacBook-Air.local") == "ssh host.local"
+    assert scrub.text("Mach-O 64-bit executable arm64") == "Mach-O 64-bit executable arm64"
+    # A path the agent retyped wrongly still loses the per-user directory name.
+    assert "w0000gn" not in scrub.text("/tmp/x/k2mvp9d4wz1ht6c_w0000gn/T/probe")
+    assert scrub.text(f"logs/{SESSION}/tool-outputs/1") == "logs/<session>/tool-outputs/1"
+    assert scrub.text("def parse_ledger(rows): return /home/app/data") == (
+        "def parse_ledger(rows): return /home/app/data"
+    )
+    assert scrub.any({"command": f"cat {WORKSPACE}/a", "n": 3, "l": [SCRATCH]}) == {
+        "command": "cat /workspace/a",
+        "n": 3,
+        "l": ["/scratch"],
+    }
+    assert scrub.leaked("print('ok') in /workspace") is None
+    assert scrub.leaked("see /private/var/folders/zz") == "a host temporary path"
+    assert scrub.leaked("Sams-MacBook-Pro.local") == "a host name"
+
+
+def _content_run(tmp_path: Path) -> Path:
+    extra = [
+        _record(
+            12, {"kind": "started", "prompt": f"Write temporary files in {SCRATCH}/tmp. Fix it."}
+        ),
+        _record(
+            13,
+            {
+                "kind": "tool_result_batch_committed",
+                "results": [
+                    {"tool_call_id": "call_abc", "text": f"{WORKSPACE}/a.py: SECRET-COMMAND failed"}
+                ],
+            },
+        ),
+        _record(14, {"kind": "reasoning_summary_committed", "text": "Checking the ledger parser."}),
+    ]
+    return _run(tmp_path, extra)
+
+
+def test_content_mode_carries_inputs_outputs_and_text(tmp_path: Path) -> None:
+    events, totals = exporter.session_events(_content_run(tmp_path), START, _scrub())
+    by_event = {e["event"]: e for e in events}
+    for event in events:
+        expected = exporter.EVENT_KEYS.get(event["event"], set()) | exporter.CONTENT_KEYS.get(
+            event["event"], set()
+        )
+        assert set(event) - {"event"} == expected
+    call = by_event["tool_call"]
+    assert call["input"] == {"command": "SECRET-COMMAND"}
+    assert call["output"] == "/workspace/a.py: SECRET-COMMAND failed"
+    assert (call["status"], call["exit_code"]) == ("error", 2)  # the structure is unchanged
+    assert by_event["assistant_message"]["text"] == "SECRET-PROSE def parse_ledger("
+    assert by_event["assistant_message"]["chars"] == 30
+    assert by_event["reasoning_summary"] == {
+        "event": "reasoning_summary",
+        "t_ms": 14000,
+        "text": "Checking the ledger parser.",
+    }
+    assert by_event["reminder_outcome"]["observer_reason"] == "SECRET-PROSE"
+    assert by_event["reminder_outcome"]["reminder_text"] == "SECRET-ADVISORY"
+    assert by_event["context_compaction"]["summary"] == "SECRET-PROSE"
+    assert totals["prompt"] == "Write temporary files in /scratch/tmp. Fix it."
+    assert totals["outputs_missing"] == 0
+    # Ids never travel, with or without content.
+    text = json.dumps(events) + json.dumps(totals)
+    assert "call_abc" not in text and "usage-" not in text and "01a26f4d" not in text
+
+
+def test_content_mode_marks_a_call_with_no_result(tmp_path: Path) -> None:
+    started = _record(12, {"kind": "started", "prompt": "Fix it."})
+    events, totals = exporter.session_events(_run(tmp_path, [started]), START, _scrub())
+    assert next(e for e in events if e["event"] == "tool_call")["output"] is None
+    assert totals["outputs_missing"] == 1
+
+
+def test_content_mode_needs_the_task_prompt(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="no task prompt"):
+        exporter.session_events(_run(tmp_path), START, _scrub())
+
+
+def test_self_check_in_content_mode(tmp_path: Path) -> None:
+    def call(output: str) -> dict:
+        keys = exporter.EVENT_KEYS["tool_call"]
+        return {
+            "event": "tool_call",
+            **{k: 0 for k in keys},
+            "tool": "bash",
+            "kind": "shell",
+            "status": "ok",
+            "input": {"command": "cat /home/app/notes.md"},
+            "output": output,
+        }
+
+    exporter.self_check(_export(tmp_path / "a", [call("an em dash — in a file is content")]), True)
+    with pytest.raises(SystemExit, match="fields"):  # content fields are refused without the flag
+        exporter.self_check(_export(tmp_path / "b", [{**call("x"), "input": {"command": "ls"}}]))
+    with pytest.raises(SystemExit, match="host name"):
+        exporter.self_check(_export(tmp_path / "c", [call("Darwin Sams-MacBook-Pro.local")]), True)
+    with pytest.raises(SystemExit, match="key-shaped secret"):
+        exporter.self_check(_export(tmp_path / "d", [call("ghp_" + "a1B2" * 9)]), True)
+    with pytest.raises(SystemExit, match="host path"):
+        exporter.self_check(_export(tmp_path / "e", [call("/private/var/folders/ab/cd/T/x")]), True)
+    with pytest.raises(SystemExit, match="string"):  # only the named fields may hold text
+        exporter.self_check(_export(tmp_path / "f", [{**call("x"), "status": "free text"}]), True)

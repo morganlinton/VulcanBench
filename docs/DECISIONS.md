@@ -7,6 +7,58 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
+
+### Decision
+
+The owner asked on 2026-12-16 that a reader get from VulcanBench's published
+traces what other benchmarks' trajectories give ("the same level of data ...
+as they do from TerminalBench"), and then said "Publish full traces". The
+Muse Ember 1.1 traces repository now carries each run's content as well as
+its shape: the task prompt, every tool call's input and the output returned
+to the model, every assistant message, every reasoning summary, and the
+reminder and compaction text.
+
+The reason the earlier repositories were structure only was to keep worked
+solutions off the open web. That reason is weak for Frontier v4: its tasks,
+tests and reference patches are already public in this repository, and the
+v4 board was archived on 2026-12-05. Every file still carries the canary.
+
+### What stays out, and what is rewritten
+
+- Not included: Muse Code's own system instructions, tool definitions,
+  skills and session context (Meta's text, and it carries host and account
+  details), the raw reasoning (Muse Code stores it encrypted; the summaries
+  are included), and Muse Code's session and call ids.
+- Rewritten: the task workspace to `/workspace`, the run's scratch directory
+  to `/scratch`, other host temporary paths to `/hosttmp`, the home
+  directory to `/home/user`, the machine's host name to `host.local`, the
+  account name to `user`, and the session id to `<session>`.
+
+### Evidence
+
+- `scripts/export_ember_redacted_traces.py --content` writes the full form;
+  without the flag it still reproduces the structure-only files byte for
+  byte. 115 traces, 44 MB, 14,046 tool calls; one has no output (Medium
+  lodgecore reached the time limit while it was running).
+- A first pass rewrote paths only. A second, independent scan of the output
+  then found the Mac's host name in `uname -a` output (it contains the
+  owner's first name), the account name in file listings, `id` output and
+  three environment dumps, and pieces of the per-user temporary directory
+  name in paths the agent had retyped wrongly. All three are now rewritten
+  and the export refuses to write a trace that still holds one.
+- The three environment dumps hold 24 variables and no credential. The final
+  scan found no host path, host or account name, owner name, email address,
+  IP or MAC address, key-shaped secret, token or authorization header.
+
+### Revisit
+
+- The other Frontier v4 traces repositories are still structure only. Each
+  needs its own exporter change and its own scan; the misses above are the
+  checklist to start from.
+- Frontier v5 environments are private until retired (R34), so this decision
+  does not extend to v5 traces.
+
 ## 2026-12-16: Muse Code's own helper calls are not in the usage record; published Ember figures stay as the main agent's (corrects 2026-12-10)
 
 **Status: disclosed, not restated.** The owner merged the disclosure on

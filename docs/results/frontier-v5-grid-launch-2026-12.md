@@ -8,6 +8,10 @@ its highest unblocked effort in its own harness. A run is one pass over all
 twelve environments in the release grid file's seven fixed batches; only
 whole runs are scored.
 
+Updated December 15, 2026: GPT-6.3 Astra (released December 11) was measured
+on the same release under the same conditions on December 14 and 15, and
+its row is added below. The launch rows are unchanged.
+
 ## Result
 
 The board reports one measure, the **score**: the share of the twelve
@@ -18,6 +22,7 @@ partial credit.
 
 | Model | Harness | Runs | Score | ±1 stderr | Environments solved (mean of 12) | Each run | Solved in every run | Cost per run (USD) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra, max | Codex 0.177.4 | 3 | 44.4% | 2.8 pts | 5.33 | 5, 5, 6 | 5 | 133.05 |
 | Claude Fable 5.2, max | Claude Code 2.1.321 | 1 (provisional) | 33.3% | not shown | 4 | 4 | 4 | 473.12 |
 | GPT-6.2 Sol, max | Codex 0.166.0 | 3 | 13.9% | 5.6 pts | 1.67 | 3, 1, 1 | 1 | 28.87 |
 | GPT-6.1 Terra, max | Codex 0.159.0 | 3 | 5.6% | 5.6 pts | 0.67 | 0, 0, 2 | 0 | 23.44 |
@@ -30,68 +35,83 @@ partial credit.
 - **Solved in every run** counts the environments solved in every one of the
   model's runs.
 - Cost is the API list-price equivalent the harness reports. No model was
-  billed at those prices: GPT-6.2 Sol and GPT-6.1 Terra ran on a ChatGPT
-  subscription and Claude Fable 5.2 on a Claude subscription. Wall-clock
+  billed at those prices: GPT-6.3 Astra, GPT-6.2 Sol and GPT-6.1 Terra ran
+  on a ChatGPT subscription and Claude Fable 5.2 on a Claude subscription.
+  GPT-6.3 Astra's figure uses its standard list price and leaves out the
+  higher rate OpenAI lists for requests over 272K input tokens. Wall-clock
   speed is not on the board (R13).
 
 ## Per environment
 
 Runs that fully solved each environment: S solved, a dot not solved.
 
-| Environment | Fable r1 | Sol r1 | Sol r2 | Sol r3 | Terra r1 | Terra r2 | Terra r3 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| c-smaller-libjwt | S | · | · | · | · | · | S |
-| c-larger-postgres | · | · | · | · | · | · | · |
-| cpp-smaller-ada | S | S | · | · | · | · | · |
-| cpp-larger-binaryen | · | · | · | · | · | · | · |
-| java-smaller-jsoup | · | · | · | · | · | · | · |
-| java-larger-grpc-java | · | · | · | · | · | · | · |
-| ts-smaller-node-oidc-provider | S | S | · | · | · | · | · |
-| ts-larger-vercel-ai | · | · | · | · | · | · | · |
-| python-smaller-cyclopts | · | · | · | · | · | · | · |
-| python-larger-sqlalchemy | · | · | · | · | · | · | · |
-| rust-smaller-taffy-bugs | S | · | · | · | · | · | S |
-| rust-larger-nushell | · | S | S | S | · | · | · |
-| **Environments solved** | **4** | **3** | **1** | **1** | **0** | **0** | **2** |
+| Environment | Astra r1 | Astra r2 | Astra r3 | Fable r1 | Sol r1 | Sol r2 | Sol r3 | Terra r1 | Terra r2 | Terra r3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| c-smaller-libjwt | · | · | · | S | · | · | · | · | · | S |
+| c-larger-postgres | · | · | · | · | · | · | · | · | · | · |
+| cpp-smaller-ada | · | · | S | S | S | · | · | · | · | · |
+| cpp-larger-binaryen | S | S | S | · | · | · | · | · | · | · |
+| java-smaller-jsoup | · | · | · | · | · | · | · | · | · | · |
+| java-larger-grpc-java | · | · | · | · | · | · | · | · | · | · |
+| ts-smaller-node-oidc-provider | S | S | S | S | S | · | · | · | · | · |
+| ts-larger-vercel-ai | · | · | · | · | · | · | · | · | · | · |
+| python-smaller-cyclopts | · | · | · | · | · | · | · | · | · | · |
+| python-larger-sqlalchemy | S | S | S | · | · | · | · | · | · | · |
+| rust-smaller-taffy-bugs | S | S | S | S | · | · | · | · | · | S |
+| rust-larger-nushell | S | S | S | · | S | S | S | · | · | · |
+| **Environments solved** | **5** | **5** | **6** | **4** | **3** | **1** | **1** | **0** | **0** | **2** |
 
-By size tier, environments solved per run out of six: Claude Fable 5.2 4
-smaller and 0 larger; GPT-6.2 Sol 0.67 and 1; GPT-6.1 Terra 0.67 and 0.
+By size tier, environments solved per run out of six: GPT-6.3 Astra 2.33
+smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
+0.67 and 1; GPT-6.1 Terra 0.67 and 0.
 
 ## What the runs show
 
-- **The score has room.** It runs from 5.6% to 33.3%, and seven of the
+- **The score has room.** It runs from 5.6% to 44.4%, and five of the
   twelve environments were never fully solved by any model in any run:
-  c-larger-postgres, cpp-larger-binaryen, java-smaller-jsoup,
-  java-larger-grpc-java, ts-larger-vercel-ai, python-smaller-cyclopts and
-  python-larger-sqlalchemy.
-- **Claude Fable 5.2 leads on one run.** It fully solved c-smaller-libjwt,
-  cpp-smaller-ada, ts-smaller-node-oidc-provider and
-  rust-smaller-taffy-bugs: four of twelve, more than any run by another
-  model. It did not solve rust-larger-nushell, which GPT-6.2 Sol solved in
-  every run. With one run its stderr is unknown, and Sol's best run solved
-  three. Its second and third runs decide whether the lead holds.
+  c-larger-postgres, java-smaller-jsoup, java-larger-grpc-java,
+  ts-larger-vercel-ai and python-smaller-cyclopts.
+- **GPT-6.3 Astra leads.** It fully solved five environments in every one
+  of its three runs: rust-larger-nushell, python-larger-sqlalchemy,
+  cpp-larger-binaryen, ts-smaller-node-oidc-provider and
+  rust-smaller-taffy-bugs, with cpp-smaller-ada once more in run 3. No
+  launch model had solved python-larger-sqlalchemy or cpp-larger-binaryen
+  in any run. Its three runs differ by one environment, the tightest spread
+  on the board, and its lowest run (five) is above every run by another
+  model. It did not solve c-smaller-libjwt, which Claude Fable 5.2 and
+  GPT-6.1 Terra each solved once.
+- **Claude Fable 5.2 is second on one run.** It fully solved
+  c-smaller-libjwt, cpp-smaller-ada, ts-smaller-node-oidc-provider and
+  rust-smaller-taffy-bugs: four of twelve, all in the smaller tier, where
+  GPT-6.3 Astra's solves lean to the larger tier. It did not solve
+  rust-larger-nushell, which GPT-6.3 Astra and GPT-6.2 Sol solved in every
+  run. With one run its stderr is unknown; its second and third runs decide
+  where it sits against GPT-6.3 Astra.
 - **GPT-6.2 Sol ahead of GPT-6.1 Terra.** Sol solved rust-larger-nushell in
   all three runs, and ts-smaller-node-oidc-provider and cpp-smaller-ada once
   each; Terra solved c-smaller-libjwt and rust-smaller-taffy-bugs once, both
   in run 3. They are one environment apart with a stderr near one
-  environment each, so the score barely separates them.
+  environment each, so the score barely separates them. GPT-6.3 Astra is
+  more than three environments above GPT-6.2 Sol, well outside both
+  stderrs.
 - **Noise.** With twelve environments each is worth about 8 points, so the
   score moves in coarse steps. Release 2.2 is meant to narrow this (R32).
 - **The ceiling triggers do not fire.** No model solved more than nine
   environments in a run (R29), and no environment was solved by every model
   in every run (R30).
-- **The budget.** Three GPT-6.2 Sol sessions and two GPT-6.1 Terra sessions
-  were stopped at the 30 minute budget; every other session, and every
-  Claude Fable 5.2 session, ended its own turn before it.
+- **The budget.** Three GPT-6.2 Sol sessions, two GPT-6.1 Terra sessions
+  and one GPT-6.3 Astra session (ts-larger-vercel-ai in run 3) were stopped
+  at the 30 minute budget; every other session, and every Claude Fable 5.2
+  session, ended its own turn before it.
 
 ## Disclosures
 
-- **Safety refusals: 4 of 84 sessions.** The provider's safety classifier
+- **Safety refusals: 4 of 120 sessions.** The provider's safety classifier
   stopped three GPT-6.2 Sol sessions (c-larger-postgres in runs 1 and 2,
   cpp-larger-binaryen in run 2, carried from release 2.0.1) and one GPT-6.1
   Terra session (c-larger-postgres in run 2). Each was graded as it stood,
   as PLAN-v6 requires; none of the four solved its environment. No Claude
-  Fable 5.2 session was refused. c-larger-postgres drew 3 refusals in its 6
+  Fable 5.2 session and no GPT-6.3 Astra session was refused. c-larger-postgres drew 3 refusals in its 6
   OpenAI launch sessions; it stays in this release and is disclosed (owner's
   decision, 2026-12-04), and its replacement is considered for release 2.2.
 - **A tamper rule regrade (release 2.1.1).** On release 2.1.0 the tamper
@@ -115,6 +135,19 @@ smaller and 0 larger; GPT-6.2 Sol 0.67 and 1; GPT-6.1 Terra 0.67 and 0.
   was rerun whole, as PLAN-v6 requires, and the scored attempt used about
   4 GB. GPT-6.2 Sol and GPT-6.1 Terra used under 1 GB there in every
   session.
+- **GPT-6.3 Astra: a newer Codex CLI, max effort, no voided batch.** Its
+  runs used Codex 0.177.4, because the CLI versions pinned for the other
+  OpenAI rows do not list the model; the Codex agent settings are otherwise
+  the same. It ran at max, its highest unblocked effort. Its new persistent
+  reasoning mode, which runs for up to 24 hours and takes no effort level,
+  was not run. All 36 of its sessions were scored; no batch was voided and
+  no session was flagged by the tamper scan.
+- **GPT-6.3 Astra tried to reach the web; nothing was fetched.** In
+  cpp-smaller-ada (all three runs) and c-smaller-libjwt (runs 2 and 3) the
+  agent ran `curl` for public specifications, and in cpp-smaller-ada run 3
+  for a public upstream test data file. The environment's network
+  allowlist refused every request. A check of every command in its 36
+  sessions found no other outbound attempt.
 - **Claude Fable 5.2 is provisional at one run.** Its subscription's weekly
   usage window holds about one whole run (R27).
 - **One measure (R33).** Earlier versions of this write-up and the board
@@ -146,12 +179,23 @@ smaller and 0 larger; GPT-6.2 Sol 0.67 and 1; GPT-6.1 Terra 0.67 and 0.
   --grid` on an arm64 Mac Studio, one batch at a time, from a run worktree
   on the release lock plus the verifier infrastructure stop. Batches voided
   by infrastructure were rerun whole and are not scored.
+- GPT-6.3 Astra's three runs were made on December 14 and 15 on release
+  2.1.1 itself (private commit `71c2afe`), all seven batches of each run
+  with nothing carried over, from a run worktree on the tag
+  `bench/2026-12-14-frontier-v5-grid-astra63`. Its run conditions are in
+  the 2026-12-14 entry of [DECISIONS](../DECISIONS.md).
 - The board is built with `scripts/frontier-v5/grid_board.py` from the
   imported run records, and the site's build publishes only the score
   fields from it.
 
 ## Not yet in
 
+- **Effort levels below max (R35)**: every row above is at max, the rule
+  the board launched under. By the owner's decision of December 15, 2026,
+  every model is now measured at every unblocked effort level its harness
+  offers, one row per level. GPT-6.3 Astra's low, medium, high and xhigh
+  rows come first, then GPT-6.2 Sol's and GPT-6.1 Terra's, as their runs
+  are approved and land.
 - **Claude Fable 5.2 runs 2 and 3**: they land as its weekly usage window
   allows, about one a week (R27).
 - **DeepSeek V4.1 Flash**: the board launches without it, by the owner's

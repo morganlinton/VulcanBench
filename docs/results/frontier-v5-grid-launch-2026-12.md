@@ -12,6 +12,13 @@ Updated December 15, 2026: GPT-6.3 Astra (released December 11) was measured
 on the same release under the same conditions on December 14 and 15, and
 its row is added below. The launch rows are unchanged.
 
+Updated December 16, 2026: GPT-6.3 Astra's first run at each effort level
+below max (low, medium, high and xhigh) was made on December 15 and 16
+under the same conditions (R35). Those four rows are added below as
+provisional, at one run each, and are broken out in
+[GPT-6.3 Astra by effort level](#gpt-63-astra-by-effort-level). Every other
+row is unchanged.
+
 ## Result
 
 The board reports one measure, the **score**: the share of the twelve
@@ -24,14 +31,19 @@ partial credit.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GPT-6.3 Astra, max | Codex 0.177.4 | 3 | 44.4% | 2.8 pts | 5.33 | 5, 5, 6 | 5 | 133.05 |
 | Claude Fable 5.2, max | Claude Code 2.1.321 | 1 (provisional) | 33.3% | not shown | 4 | 4 | 4 | 473.12 |
+| GPT-6.3 Astra, high | Codex 0.177.4 | 1 (provisional) | 33.3% | not shown | 4 | 4 | 4 | 119.16 |
+| GPT-6.3 Astra, low | Codex 0.177.4 | 1 (provisional) | 33.3% | not shown | 4 | 4 | 4 | 109.18 |
+| GPT-6.3 Astra, xhigh | Codex 0.177.4 | 1 (provisional) | 25.0% | not shown | 3 | 3 | 3 | 128.20 |
+| GPT-6.3 Astra, medium | Codex 0.177.4 | 1 (provisional) | 25.0% | not shown | 3 | 3 | 3 | 108.23 |
 | GPT-6.2 Sol, max | Codex 0.166.0 | 3 | 13.9% | 5.6 pts | 1.67 | 3, 1, 1 | 1 | 28.87 |
 | GPT-6.1 Terra, max | Codex 0.159.0 | 3 | 5.6% | 5.6 pts | 0.67 | 0, 0, 2 | 0 | 23.44 |
 
 - **Score** is the mean over the model's whole runs of environments fully
   solved over twelve. The stderr is the sample standard deviation of the run
   scores over the square root of the number of runs, not shown at one run.
-  Rows sort by the score, then by environments solved in every run. A model
-  with fewer than three runs is provisional (R27).
+  Rows sort by the score, then by environments solved in every run; rows
+  tied on both are in no meaningful order. A row is one model at one effort
+  level (R35), and a row with fewer than three runs is provisional (R27).
 - **Solved in every run** counts the environments solved in every one of the
   model's runs.
 - Cost is the API list-price equivalent the harness reports. No model was
@@ -63,7 +75,65 @@ Runs that fully solved each environment: S solved, a dot not solved.
 
 By size tier, environments solved per run out of six: GPT-6.3 Astra 2.33
 smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
-0.67 and 1; GPT-6.1 Terra 0.67 and 0.
+0.67 and 1; GPT-6.1 Terra 0.67 and 0. These figures are for the max rows;
+GPT-6.3 Astra's lower effort levels are in the next section.
+
+## GPT-6.3 Astra by effort level
+
+GPT-6.3 Astra is the first model measured at every unblocked effort level
+its harness offers (R35). Max has three whole runs. Low, medium, high and
+xhigh have one whole run each so far, so those four rows are provisional and
+carry no stderr.
+
+| Effort | Runs | Score | ±1 stderr | Each run (of 12) | Output tokens per run | Cost per run (USD) |
+| --- | --- | --- | --- | --- | --- | --- |
+| low | 1 (provisional) | 33.3% | not shown | 4 | 589,174 | 109.18 |
+| medium | 1 (provisional) | 25.0% | not shown | 3 | 590,190 | 108.23 |
+| high | 1 (provisional) | 33.3% | not shown | 4 | 644,946 | 119.16 |
+| xhigh | 1 (provisional) | 25.0% | not shown | 3 | 711,858 | 128.20 |
+| max | 3 | 44.4% | 2.8 pts | 5, 5, 6 | 749,839 | 133.05 |
+
+Runs that fully solved each environment: S solved, a dot not solved.
+
+| Environment | low r1 | medium r1 | high r1 | xhigh r1 | max r1 | max r2 | max r3 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c-smaller-libjwt | · | · | · | · | · | · | · |
+| c-larger-postgres | · | · | · | · | · | · | · |
+| cpp-smaller-ada | · | · | · | · | · | · | S |
+| cpp-larger-binaryen | S | S | · | S | S | S | S |
+| java-smaller-jsoup | · | · | · | · | · | · | · |
+| java-larger-grpc-java | · | · | · | · | · | · | · |
+| ts-smaller-node-oidc-provider | · | · | S | · | S | S | S |
+| ts-larger-vercel-ai | · | · | · | · | · | · | · |
+| python-smaller-cyclopts | · | · | · | · | · | · | · |
+| python-larger-sqlalchemy | S | · | S | · | S | S | S |
+| rust-smaller-taffy-bugs | S | S | S | S | S | S | S |
+| rust-larger-nushell | S | S | S | S | S | S | S |
+| **Environments solved** | **4** | **3** | **4** | **3** | **5** | **5** | **6** |
+
+- **Max is ahead of every lower level on the runs so far.** Its lowest run
+  solved five environments, and no run at a lower level solved more than
+  four.
+- **The four lower levels are not separated from each other.** Low and high
+  solved four environments, medium and xhigh three. One environment is
+  about 8 points and max's own three runs differ by one environment, so a
+  one-environment gap between single runs is within run-to-run variation.
+  The order does not follow effort: low ties high, and both sit above
+  medium and xhigh. Runs 2 and 3 at each level are needed before any level
+  below max can be ranked.
+- **What holds across levels.** rust-larger-nushell and
+  rust-smaller-taffy-bugs were solved in all seven runs. cpp-larger-binaryen
+  was solved in six (not at high) and python-larger-sqlalchemy in five (not
+  at medium or xhigh). ts-smaller-node-oidc-provider was solved only at
+  high and max, and cpp-smaller-ada only once, at max. The five
+  environments no model has solved stayed unsolved at every level.
+- **Effort moves cost little here.** Cost per run goes from 108.23 USD at
+  medium to 133.05 USD at max, so the cheapest level costs 81% of max. A
+  max run writes 27% more output tokens than the low run, but input tokens,
+  nearly all of them cache reads, differ by only 11% (168.6 million at low,
+  189.8 million a run at max).
+- **The budget.** No session at the four lower levels reached the 30 minute
+  budget.
 
 ## What the runs show
 
@@ -148,6 +218,15 @@ smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
   for a public upstream test data file. The environment's network
   allowlist refused every request. A check of every command in its 36
   sessions found no other outbound attempt.
+- **GPT-6.3 Astra's lower effort levels: same settings, 48 sessions
+  scored.** The low, medium, high and xhigh runs used the same Codex
+  0.177.4 and the same agent settings as its max runs; only the effort
+  level differs. All 48 sessions were scored: no batch was voided, no
+  session was refused, and none was flagged by the tamper scan. The agent
+  again ran `curl` for public specifications, in cpp-smaller-ada at all
+  four levels and in c-smaller-libjwt at low, high and xhigh. The network
+  allowlist refused every request, and a check of every command in the 48
+  sessions found no other outbound attempt.
 - **Claude Fable 5.2 is provisional at one run.** Its subscription's weekly
   usage window holds about one whole run (R27).
 - **One measure (R33).** Earlier versions of this write-up and the board
@@ -184,10 +263,14 @@ smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
   with nothing carried over, from a run worktree on the tag
   `bench/2026-12-14-frontier-v5-grid-astra63`. Its run conditions are in
   the 2026-12-14 entry of [DECISIONS](../DECISIONS.md).
+- GPT-6.3 Astra's low, medium, high and xhigh runs were made on December 15
+  and 16, one whole run per level, on the same release, private commit and
+  tag as its max runs.
 - The board is built with `scripts/frontier-v5/grid_board.py` from the
   imported run records, and the site's build publishes only the score
   fields from it.
-- **Traces.** GPT-6.3 Astra's 36 sessions are public in full at
+- **Traces.** GPT-6.3 Astra's 84 sessions, at all five effort levels, are
+  public in full at
   [vulcanbench-gpt63-astra-frontier-v5-traces](https://github.com/morganlinton/vulcanbench-gpt63-astra-frontier-v5-traces):
   one directory per session in Harbor's trial layout, with the ATIF
   trajectory (task prompt, every tool call with its arguments and output,
@@ -197,12 +280,11 @@ smaller and 3 larger; Claude Fable 5.2 4 smaller and 0 larger; GPT-6.2 Sol
 
 ## Not yet in
 
-- **Effort levels below max (R35)**: every row above is at max, the rule
-  the board launched under. By the owner's decision of December 15, 2026,
-  every model is now measured at every unblocked effort level its harness
-  offers, one row per level. GPT-6.3 Astra's low, medium, high and xhigh
-  rows come first, then GPT-6.2 Sol's and GPT-6.1 Terra's, as their runs
-  are approved and land.
+- **More runs at the lower effort levels (R35)**: GPT-6.3 Astra's low,
+  medium, high and xhigh rows are at one run each, and runs 2 and 3 at each
+  level fill them to three. The other rows above are at max only, the rule
+  the board launched under; GPT-6.2 Sol's and GPT-6.1 Terra's lower levels
+  follow, as their runs are approved and land.
 - **Traces for the other rows**: only GPT-6.3 Astra's sessions are
   published so far.
 - **Claude Fable 5.2 runs 2 and 3**: they land as its weekly usage window

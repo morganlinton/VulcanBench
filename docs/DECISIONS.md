@@ -95,6 +95,10 @@ host paths. Session and call ids become ordinals.
   reasoning encrypted, so there is no reasoning text; reasoning tokens are
   counted per step.
 - 146 files, 50 MB.
+- Later on 2026-12-16 the 48 sessions of the low, medium, high and xhigh
+  runs were added on the owner's word ("Publish both"), 84 sessions and
+  338 files in all. They passed the same validation and the same scan, and
+  the 36 max sessions are byte-identical to the first publication.
 
 ### Revisit
 

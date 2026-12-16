@@ -57,6 +57,12 @@ the site's board file. The judging round is logged in
    owner's Muse Code High Usage plan, not an API key, so nothing was billed
    per token. Cost is the reported tokens at Meta's list price for Ember
    ($0.07 input, $0.002 cached input and $0.35 output per million tokens).
+   The tokens, model calls and cost are the main agent's. Muse Code 1.4.28
+   also made 134 goal-reminder observer calls and 17 context-compaction
+   calls of its own, which its session log meters apart and the harness's
+   usage record does not count. At the same rates they would add $1.23
+   (11%) to the $11.31 (found 2026-12-15 while building the public traces;
+   [DECISIONS](../../DECISIONS.md), 2026-12-16 entry).
 2. **The scores do not rise with effort level.** High is best and Medium is
    lowest; the other four columns are within about one point of each other,
    inside one standard error.

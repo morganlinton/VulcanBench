@@ -1,7 +1,7 @@
 [project]
 name = "vulcanbench"
-version = "0.9.0"
-description = "VulcanBench v1 - open-source LLM benchmarking harness for realistic software engineering tasks"
+version = "0.10.0"
+description = "Open-source tool for benchmarking LLM coding agents on real software engineering tasks"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.12"
@@ -45,6 +45,7 @@ dev = [
   "mypy>=1.11.0",
   "pytest>=8.2.0",
   "pytest-cov>=5.0.0",
+  "pytest-xdist>=3.6.0",
   "black>=24.4.0",
   "pre-commit>=3.7.0",
   "types-pyyaml>=6.0.12",
@@ -52,6 +53,7 @@ dev = [
 test = [
   "pytest>=8.2.0",
   "pytest-cov>=5.0.0",
+  "pytest-xdist>=3.6.0",  # CI runs the suite with -n auto
   "pytest-mock>=3.14.0",
   "pytest-asyncio>=0.23.0",  # pyproject sets asyncio_mode; plugin must be present or pytest warns
   "httpx>=0.27.0",     # Starlette TestClient
@@ -128,7 +130,22 @@ exclude = [
   "harness/maintenance_review_v3262.py",
   "harness/maintenance_review_v3263.py",
   "harness/maintenance_review_v3264.py",
+  "harness/maintenance_review_v3265.py",
   "harness/maintenance_review_v327.py",
+  "harness/maintenance_review_v328.py",
+  "harness/maintenance_review_v329.py",
+  "harness/maintenance_review_v330.py",
+  "harness/maintenance_review_v3301.py",
+  "harness/maintenance_review_v3302.py",
+  "harness/maintenance_review_v3303.py",
+  "harness/maintenance_review_v3304.py",
+  "harness/maintenance_review_v3305.py",
+  "harness/maintenance_review_v331.py",
+  "harness/maintenance_review_v332.py",
+  "harness/maintenance_review_v333.py",
+  "harness/maintenance_review_v334.py",
+  "harness/maintenance_review_v335.py",
+  "harness/maintenance_review_v336.py",
 ]
 
 [tool.ruff.lint]
@@ -197,7 +214,22 @@ module = [
   "harness.maintenance_review_v3262",
   "harness.maintenance_review_v3263",
   "harness.maintenance_review_v3264",
+  "harness.maintenance_review_v3265",
   "harness.maintenance_review_v327",
+  "harness.maintenance_review_v328",
+  "harness.maintenance_review_v329",
+  "harness.maintenance_review_v330",
+  "harness.maintenance_review_v3301",
+  "harness.maintenance_review_v3302",
+  "harness.maintenance_review_v3303",
+  "harness.maintenance_review_v3304",
+  "harness.maintenance_review_v3305",
+  "harness.maintenance_review_v331",
+  "harness.maintenance_review_v332",
+  "harness.maintenance_review_v333",
+  "harness.maintenance_review_v334",
+  "harness.maintenance_review_v335",
+  "harness.maintenance_review_v336",
   "harness.maintenance_summary",
   "harness.panel_comparison",
   "harness.panel_receipts",
@@ -220,7 +252,11 @@ testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = "-ra -q --strict-markers --cov=harness --cov-report=term-missing:skip-covered --cov-fail-under=80"
+# Keep --cov and --strict-markers out of here (the Makefile and CI pass them). A
+# workspace under runs/ with no pytest config of its own inherits this table, so
+# the coverage gate made every pytest check on a correct patch exit 1 under
+# --sandbox local, and the run scored 0.0 (issue 79).
+addopts = "-ra -q"
 filterwarnings = [
   # audioop is deprecated on 3.12 and removed in 3.13 (audioop-lts backfills it
   # there); the voice suite uses it deliberately; see harness/voice/audio.py.
@@ -267,7 +303,22 @@ omit = [
   "harness/maintenance_review_v3262.py",
   "harness/maintenance_review_v3263.py",
   "harness/maintenance_review_v3264.py",
+  "harness/maintenance_review_v3265.py",
   "harness/maintenance_review_v327.py",
+  "harness/maintenance_review_v328.py",
+  "harness/maintenance_review_v329.py",
+  "harness/maintenance_review_v330.py",
+  "harness/maintenance_review_v3301.py",
+  "harness/maintenance_review_v3302.py",
+  "harness/maintenance_review_v3303.py",
+  "harness/maintenance_review_v3304.py",
+  "harness/maintenance_review_v3305.py",
+  "harness/maintenance_review_v331.py",
+  "harness/maintenance_review_v332.py",
+  "harness/maintenance_review_v333.py",
+  "harness/maintenance_review_v334.py",
+  "harness/maintenance_review_v335.py",
+  "harness/maintenance_review_v336.py",
   "harness/maintenance_review_v312.py",
   "harness/maintenance_review_v36.py",
   "harness/maintenance_review_v361.py",

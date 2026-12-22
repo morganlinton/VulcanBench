@@ -148,11 +148,14 @@ cython_debug/
 
 # Project specific
 runs/
+# The dashboard's Runs page is source, not run output.
+!dashboard/app/runs/
 tasks/v1/*/repo_snapshot.tar.gz
 tasks/v1/*/repo_snapshot/
 *.tar.gz
 # But DO track committed task snapshots (stored via Git LFS, see .gitattributes).
 !tasks/v2/**/repo_snapshot.tar.gz
+!tasks/dailywork-v1/**/repo_snapshot.tar.gz
 *.zip
 node_modules/
 .next/
@@ -187,3 +190,7 @@ runs-incomplete-xhigh/
 # VulcanBench Verdict v1 items embed task issues and patches: benchmark data, never committed
 verdict-v1-items/
 verdict-v2-items/
+
+# Local sweep launchers, watchdog logs, and pid files
+logs/
+*.pid

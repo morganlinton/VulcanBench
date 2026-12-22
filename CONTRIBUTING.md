@@ -64,11 +64,9 @@ next fix lands, run `make lint` (or full `make ci`) before any push.
 ## Versioning
 
 VulcanBench follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`)
-for the `vulcanbench` Python package: what `pip install vulcanbench` and
-`make setup` deliver, which is `harness/` and `backend/`. The version number
-describes what a user of that package receives. It does not describe the state
-of the repository, and it does not change in the pull request that adds a
-feature: it changes when a release is cut.
+for the `vulcanbench` Python package, which is `harness/` and `backend/`. The
+number describes what a user of that package receives, not the state of the
+repository.
 
 ### What moves the number
 
@@ -81,48 +79,96 @@ While the project is pre-1.0:
 - **Patch** (`0.9.0` to `0.9.1`): bug fixes only, with no new capability.
 - **Major**: reserved for 1.0, and for incompatible changes after it.
 
-Changes that do not alter what the package does for its users do not move the
-number: documentation, CI and workflow files, scripts outside the package,
-results and cards under `docs/results/`, task content under `tasks/` (suites
-carry their own `version` in `suite.json`; see
-[docs/HOW_WE_WORK.md](docs/HOW_WE_WORK.md)), and experiments that are not part
-of the wheel (for example `engine-rs/`). Note them in the changelog when they
-are worth knowing about; do not release for them. Other components keep their
-own numbers: the dashboard's `package.json`, the sandbox image tags, and any
-crate's `Cargo.toml`.
+Changes that do not alter what the package does do not move the number:
+documentation, CI and workflow files, scripts outside the package, results and
+cards under `docs/results/`, and task content under `tasks/` (suites carry
+their own `version` in `suite.json`; see
+[docs/HOW_WE_WORK.md](docs/HOW_WE_WORK.md)). Do not cut a release for them
+alone. The dashboard and the Mac app keep their own numbers in their
+`package.json`.
 
 ### How a change is recorded
 
-Every pull request that changes the package in a way a user could notice adds
-a line under `## [Unreleased]` in `CHANGELOG.md`, in the same PR, under
-`### Added`, `### Changed`, `### Fixed` or `### Removed`. That section is what
-decides the next version: any `### Added` entry, or a `### Changed` entry that
-alters behaviour, makes the next release a minor; a section holding only fixes
-makes it a patch.
+**Feature PRs add a changelog line; they do not bump the version.** When a PR
+changes something a harness user sees (a provider, harness, CLI command or
+flag, metric, run artifact, or a fix to any of these), add a line under
+`## [Unreleased]` in `CHANGELOG.md`, in its `### Added`, `### Changed`,
+`### Fixed` or `### Removed` subsection. Those entries decide whether the next
+release is a minor or a patch. Results, task-authoring and docs-only PRs do not need
+one. Leave the version alone: parallel PRs that each bump it would conflict,
+and the version moves once per release, in the release PR.
 
-### How a release is cut
+### Cutting a release
 
-Maintainers cut releases from `main`; do not tag or publish from a feature PR
-unless explicitly asked. A release is one commit on `main` that:
+The maintainer decides when the changes under `[Unreleased]` are worth a
+release; agents open a release PR only when asked. Releases are cut from
+`main`:
 
-1. renames `[Unreleased]` in `CHANGELOG.md` to the new version with the date,
-   and opens a fresh, empty `[Unreleased]` section above it;
-2. sets `__version__` in `harness/__init__.py` (canonical: `vulcanbench
-   --version` and the backend API read it) and `version` in `pyproject.toml`
-   to the same string;
-3. updates the `test_version` assertion in `tests/test_cli.py` to match;
-4. is tagged `v<version>` (for example `v0.10.0`) and published as a GitHub
-   release, which triggers the PyPI publish workflow.
+1. **Open a release PR** on a branch from `main` (for example
+   `release/0.10.0`) that changes only:
+   - `harness/__init__.py`: `__version__`, the canonical runtime version used
+     by `vulcanbench --version` and the backend API (`backend/app.py` imports
+     it, so it needs no edit)
+   - `pyproject.toml`: `version`, set to the same string
+   - `uv.lock`: the `vulcanbench` package's `version` (`uv lock --check`
+     confirms the lockfile still matches)
+   - `tests/test_cli.py`: the `test_version` assertion
+   - `README.md`: the version blurb, if it names the release number
+   - `CHANGELOG.md`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`
+     and put a fresh, empty `## [Unreleased]` above it. Add a line for
+     anything merged since the last release that is missing one.
 
-Every version string that lands in `harness/__init__.py` therefore corresponds
-to a tagged release, so the history of the number is the history of releases.
+   Put the [release post](#release-post) in the PR body.
+2. **Merge it** once CI passes.
+3. **Tag the release PR's merge commit** and push the tag:
 
-When finishing a user-facing release, include ready-to-post tweet text in the
-PR description or chat reply (see [Release tweet](#release-tweet) below). Agents
-working in this repo must do this whenever they cut a release.
+   ```bash
+   git fetch origin
+   git tag -a vX.Y.Z -m "VulcanBench X.Y.Z" <merge commit>
+   git push origin vX.Y.Z
+   ```
 
-`backend/app.py` imports `__version__` from `harness`: no separate edit needed
-there.
+   Tags use the `v` prefix. Never tag a feature branch or an unmerged commit:
+   every release is a commit on `main`.
+4. **CI creates the GitHub Release.** The tag starts
+   `.github/workflows/release.yml`, which publishes a release with install
+   steps and notes generated from the merged PRs. Publishing it also starts
+   `publish-pypi.yml`; until PyPI publishing is configured for this
+   repository, that run fails without uploading anything.
+5. **Announce it** with the release post and image, linking the release.
+
+### Release post
+
+Every release PR carries a ready-to-post X post in its body (or, for an
+agent, in the chat reply), so the maintainer can post it with light edits.
+
+**Format**
+
+- Lead with `VulcanBench vX.Y.Z` and one line on what it is (open-source LLM coding benchmark)
+- 2 to 4 concrete bullets as short phrases (new command, harness, suite or fix, not internal refactors)
+- Link: `https://github.com/morganlinton/VulcanBench`
+- Stay under 280 characters as X counts them (a link counts as 23); use a thread only if necessary
+- Tone: factual, excited but not hype-y; 0 to 2 relevant hashtags at most
+
+**Image.** Attach one clean 16:9 PNG (2400x1350): white background, the logo
+chip and wordmark as the brand section of [CLAUDE.md](CLAUDE.md) specifies,
+the version large in Chakra Petch SemiBold, one headline line, at most one
+supporting line in IBM Plex Mono, and the repository URL. No charts,
+screenshots or extra copy. The fonts are in `scripts/rankings-chart/` and the
+logo is `docs/assets/vulcanbench-logo.png`. The image is posted, not
+committed.
+
+**Example**
+
+```text
+VulcanBench v0.10.0 is out, open-source benchmark for LLMs on real coding tasks.
+
+• Every run now logs its tool calls, one schema across 11 harnesses
+• vulcanbench tool-calls backfills older runs
+• New Mirror harness for Reflection Beam, with full traces
+
+https://github.com/morganlinton/VulcanBench
+```
 
 ### Regenerating cost priors
 
@@ -150,29 +196,6 @@ make validate-tasks-docker
 Host validation (`make validate-tasks`) is faster but does not catch container-only
 issues (e.g. Go `GOCACHE` in non-root sandboxes). Rust tasks automatically use
 ``vulcanbench/sandbox:rust`` in Docker (build with ``make sandbox-image-rust``).
-
-### Release tweet
-lightly edit. Put it in the PR body or hand it to the user in chat.
-
-**Format**
-
-- Lead with `VulcanBench vX.Y.Z` and one-line what it is (open-source LLM coding benchmark)
-- 2 to 4 concrete bullets as short phrases (new command, fix, suite, not internal refactors)
-- Link: `https://github.com/morganlinton/VulcanBench`
-- Stay under ~280 characters when possible; use a thread only if necessary
-- Tone: factual, excited but not hype-y; no hashtag spam (0 to 2 relevant tags max)
-
-**Example**
-
-```text
-VulcanBench v0.3.0 is out, open-source benchmark for LLMs on real coding tasks.
-
-• vulcanbench estimate, see API spend before you run
-• v1-compare, 12-task head-to-head suite
-• Fixes Go scoring in Docker + GPT-5 temperature
-
-https://github.com/morganlinton/VulcanBench
-```
 
 ## Adding a New Task
 
@@ -252,6 +275,11 @@ Three grading modes, chosen per task via `metadata.grader`:
    changing one means a version bump and `make freeze-suite`. The full
    workflow, including how benchmark runs are launched, is in
    [docs/HOW_WE_WORK.md](docs/HOW_WE_WORK.md).
+7. A new execution harness needs a tool-call extractor in
+   `harness/agent/tool_calls.py` that reads what the adapter records (its
+   stream, session log or trace) into the shared schema, plus a fixture test.
+   `tests/test_tool_calls.py` fails for an adapter without one. See
+   [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md#tool-calls).
 
 ## Reporting Issues
 

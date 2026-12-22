@@ -195,6 +195,20 @@ _PROVIDER_EFFORT_MAPS = {
     "pi": _PI_EFFORT_VALUES,
     # DeepSeek Harness's DeepSeek route takes off, low, high and max.
     "dsh": {"low": "low", "high": "high", "max": "max"},
+    # Kimi Code sends K3.1 Pro's thinking effort: low, high, max (no medium; thinking stays on).
+    "kimi-code": {"low": "low", "high": "high", "max": "max"},
+    # Antigravity CLI puts the effort in the model slug; Gemini 4 Neon offers
+    # low, medium, high and xhigh (no minimal or max).
+    "agy": {"low": "low", "medium": "medium", "high": "high", "extra-high": "xhigh"},
+    # Kiro CLI sends --effort; Amazon Ergo offers low, medium, high, xhigh and max
+    # (no none or minimal: Ergo always reasons).
+    "kiro": {
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "extra-high": "xhigh",
+        "max": "max",
+    },
     # Mirror sends Beam's reasoning_effort: low, medium, high, xhigh, max (no none or minimal).
     "mirror": {
         "low": "low",
@@ -289,7 +303,7 @@ def effort_config(
     elif provider_name == "zai":
         # GLM 5.3+ exposes reasoning_effort; earlier GLMs are effort-less.
         effort_map = _ZAI_EFFORT_VALUES if zai_supports_effort(model) else None
-    elif provider_name in {"mock", "ollama", "openrouter"}:
+    elif provider_name in {"mock", "ollama", "openrouter", "router"}:
         effort_map = None
     else:
         raise EffortNotSupportedError(

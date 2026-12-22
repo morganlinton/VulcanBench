@@ -35,10 +35,12 @@ import shutil
 import signal
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import uuid
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +53,7 @@ from harness.agent.providers import (
     ProviderError,
     TokenUsage,
 )
+from harness.agent.quota_probe import parse_rate_limit_info, probe_claude_usage, quota_block
 from harness.pricing import cost_usd
 from harness.redaction import sanitize
 from harness.sandbox.docker_executor import ResourceSpec
@@ -67,6 +70,9 @@ CLI_AGENT_PROVIDERS = frozenset(
         "pi",
         "dsh",
         "mirror",
+        "kimi-code",
+        "agy",
+        "kiro",
     }
 )
 
@@ -280,49 +286,22 @@ def _subscription_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
-#: Default image for containerized agent execution (Harbor-style: the CLI is
-#: installed inside the container). Built by ``make agent-image-codex``.
-DEFAULT_AGENT_IMAGE = os.environ.get("VULCANBENCH_AGENT_IMAGE", "vulcanbench/agent-codex:latest")
-
-#: Per-harness agent images (``make agent-image-<harness>``). The
-#: VULCANBENCH_AGENT_IMAGE env override wins for every harness.
-_AGENT_IMAGES = {
-    "codex": "vulcanbench/agent-codex:latest",
-    "claude-code": "vulcanbench/agent-claude-code:latest",
-}
-
-
-def default_agent_image(harness_id: str) -> str:
-    """The containerized-agent image for ``harness_id``.
-
-    Raises for harnesses without a container image so the failure is a clear
-    configuration error instead of a docker pull of a nonexistent tag.
-    """
-    override = os.environ.get("VULCANBENCH_AGENT_IMAGE")
-    if override:
-        return override
-    image = _AGENT_IMAGES.get(harness_id)
-    if image is None:
-        raise ProviderError(
-            f"agent-in-container mode has no image for harness {harness_id!r}; "
-            f"supported: {', '.join(sorted(_AGENT_IMAGES))}"
-        )
-    return image
-
-
 @dataclass(frozen=True)
 class AgentContainerSpec:
     """How to run a subscription CLI inside a container instead of the host.
 
-    The workspace is bind-mounted at its host path so the CLI's ``--cd`` and
-    every path in the event stream stay identical to a host run. Subscription
+    ``image`` is the task's sandbox image with the agent layer on top
+    (:func:`harness.agent.agent_images.ensure_agent_image`), so the agent sees
+    the same toolchains as the verifier. The workspace is bind-mounted at its
+    host path so the CLI's ``--cd`` and every path in the event stream stay
+    identical to a host run. Subscription
     auth is a run-scoped copy of the CLI's credential file, mounted read-write
     (CLIs refresh tokens); the copy keeps a misbehaving run from corrupting
     the host credentials. The agent phase needs the provider API, so the
     container runs on the default network, unlike the network-off verifier.
     """
 
-    image: str = DEFAULT_AGENT_IMAGE
+    image: str
     resources: ResourceSpec | None = None
 
 
@@ -450,22 +429,59 @@ def _stage_claude_code_auth(run_scratch: Path) -> Path:
     return auth_dir
 
 
-def _sync_codex_auth_back(auth_dir: Path) -> None:
+def _remove_staged_auth(auth_dir: Path) -> None:
+    """Delete a run-scoped credential copy once it has been synced back.
+
+    The staged directory holds the subscription's OAuth tokens and, after a
+    run, whatever account state the CLI wrote beside them (Claude Code adds
+    the signed-in account to ``.claude.json``). Nothing in it is run evidence:
+    the stream log and trace already carry the session. Leaving it in the run
+    directory put live credentials into anything that copies run directories.
+    Best-effort: cleanup must never fail a finished run.
+    """
+    shutil.rmtree(auth_dir, ignore_errors=True)
+
+
+def _finish_staged_auth(auth_dir: Path, *, saved: bool) -> None:
+    """Delete the staged credentials, unless they are the only valid login.
+
+    Refresh tokens rotate, so when a refreshed token could not be saved to the
+    host (a locked Keychain, say) deleting the copy would sign the operator out.
+    """
+    if saved:
+        _remove_staged_auth(auth_dir)
+        return
+    print(
+        f"warning: refreshed sign-in tokens could not be saved to this machine, so "
+        f"{auth_dir} was kept. It holds live credentials: sign in to the CLI again, "
+        "then delete it.",
+        file=sys.stderr,
+    )
+
+
+def _sync_codex_auth_back(auth_dir: Path) -> bool:
     """Persist refreshed tokens from the run-scoped copy back to the host.
 
     OAuth refresh tokens rotate: when a containerized run refreshes, the only
     valid refresh token lives in the staged copy, and discarding it bricks
     host auth (observed live with claude-code; the same hazard applies here).
-    Best-effort by design: auth sync must never fail a finished run.
+    Best-effort by design: auth sync must never fail a finished run. Returns
+    whether the host now holds the staged tokens, so the copy can be deleted.
     """
     with contextlib.suppress(Exception):
         staged = auth_dir / "auth.json"
+        if not staged.is_file():
+            return True
         source = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
-        if staged.is_file() and source.is_file() and staged.read_bytes() != source.read_bytes():
+        if not source.is_file():
+            return False
+        if staged.read_bytes() != source.read_bytes():
             shutil.copy2(staged, source)
+        return True
+    return False
 
 
-def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
+def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> bool:
     """Claude Code variant of :func:`_sync_codex_auth_back`.
 
     The host store is either ``.credentials.json`` (Linux) or the macOS
@@ -474,15 +490,15 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
     with contextlib.suppress(Exception):
         staged = auth_dir / ".credentials.json"
         if not staged.is_file():
-            return
+            return True
         current = staged.read_text(encoding="utf-8")
         if current.strip() == staged_original.strip():
-            return
+            return True
         config_home = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
         file_source = config_home / ".credentials.json"
         if file_source.is_file():
             file_source.write_text(current, encoding="utf-8")
-            return
+            return True
         lookup = subprocess.run(
             ["security", "find-generic-password", "-s", "Claude Code-credentials"],
             capture_output=True,
@@ -492,7 +508,7 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
         )
         match = re.search(r'"acct"<blob>="([^"]*)"', lookup.stdout + lookup.stderr)
         if match:
-            subprocess.run(
+            stored = subprocess.run(
                 [
                     "security",
                     "add-generic-password",
@@ -508,6 +524,8 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
                 timeout=30,
                 check=False,
             )
+            return stored.returncode == 0
+    return False
 
 
 def _fold_usage(usage: dict[str, Any]) -> tuple[int, int]:
@@ -530,6 +548,22 @@ def _fold_usage_totals(usages: Iterable[dict[str, Any]]) -> tuple[int, int]:
         prompt += p
         completion += c
     return prompt, completion
+
+
+def _anthropic_raw_usage(usages: Iterable[dict[str, Any]]) -> dict[str, int]:
+    """Unweighted token counts from Anthropic usage blocks.
+
+    ``_fold_usage`` weights cache reads and writes by their price, which is
+    right for cost but not a token count; this keeps the raw counts so runs
+    from different harnesses can be compared (see ``raw_usage``).
+    """
+    raw = {"input_uncached": 0, "cache_read": 0, "cache_write": 0, "output": 0}
+    for usage in usages:
+        raw["input_uncached"] += int(usage.get("input_tokens", 0) or 0)
+        raw["cache_read"] += int(usage.get("cache_read_input_tokens", 0) or 0)
+        raw["cache_write"] += int(usage.get("cache_creation_input_tokens", 0) or 0)
+        raw["output"] += int(usage.get("output_tokens", 0) or 0)
+    return raw
 
 
 def _version(executable: str) -> str | None:
@@ -726,7 +760,7 @@ def run_cursor_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
     """
     if agent_container is not None:
         raise ProviderError(
-            "agent-in-container mode currently supports only the codex harness, not cursor"
+            "agent-in-container mode supports only the codex and claude-code harnesses, not cursor"
         )
     del priced_spec, max_turns
     workspace = workspace.resolve()
@@ -1099,7 +1133,7 @@ def run_grok_build_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
     """
     if agent_container is not None:
         raise ProviderError(
-            "agent-in-container mode currently supports only the codex harness, not grok-build"
+            "agent-in-container mode supports only the codex and claude-code harnesses, not grok-build"
         )
     workspace = workspace.resolve()
     if timeout_s is not None and timeout_s <= 0:
@@ -1856,7 +1890,7 @@ def run_zcode_task(  # noqa: PLR0912, PLR0915, linear process + harvest
     """
     if agent_container is not None:
         raise ProviderError(
-            "agent-in-container mode currently supports only the codex harness, not zcode"
+            "agent-in-container mode supports only the codex and claude-code harnesses, not zcode"
         )
     del priced_spec, max_turns
     workspace = workspace.resolve()
@@ -2088,8 +2122,23 @@ class CliAgentOutcome:
     # Build's trace `_meta.totalTokens`); no prompt/completion split exists,
     # so it never feeds pricing, it is provenance, not a bill.
     cli_total_tokens: int | None = None
+    # Unweighted token counts (input_uncached, cache_read, cache_write,
+    # output) for harnesses that report them. ``prompt_tokens`` is not
+    # comparable across harnesses: Claude Code's is price-weighted
+    # (``_fold_usage``) while Codex's is a raw count including cached input.
+    # Provenance only; pricing and published efficiency use the fields above.
+    raw_usage: dict[str, int] | None = None
     reported_effort: str | None = None
     sandbox_profile: str | None = None
+    # Per-message model names the CLI streamed (Claude Code ``message.model``),
+    # so a fallback or routed turn is visible next to the init model.
+    served_models: dict[str, int] | None = None
+    served_model_switches: int = 0
+    # Subscription usage-window snapshot around the task (quota_probe.quota_block).
+    quota: dict[str, Any] | None = None
+    # Plan credits the CLI metered for the run (Kiro's ``meteringUsage``) when it
+    # reports credits instead of tokens; provenance, never priced as dollars.
+    cli_reported_credits: float | None = None
 
     def summary(self) -> dict[str, Any]:
         """Provenance block persisted into the run summary."""
@@ -2111,9 +2160,37 @@ class CliAgentOutcome:
             "reasoning_output_tokens": self.reasoning_output_tokens,
             "cli_reported_cost_usd": self.cli_reported_cost_usd,
             "cli_total_tokens": self.cli_total_tokens,
+            "raw_usage": self.raw_usage,
             "reported_effort": self.reported_effort,
             "sandbox_profile": self.sandbox_profile,
+            "served_models": self.served_models,
+            "served_model_switches": self.served_model_switches,
+            "quota": self.quota,
+            "cli_reported_credits": self.cli_reported_credits,
         }
+
+
+#: Claude Code's ``--thinking-display`` values. Headless runs default to
+#: progress notes only; an operator can ask for API-side thinking summaries.
+CLAUDE_THINKING_DISPLAYS = frozenset({"summarized", "updates", "omitted"})
+
+
+def claude_thinking_display() -> str | None:
+    """Operator-chosen ``--thinking-display`` for Claude Code solver runs.
+
+    Read from ``VULCANBENCH_CLAUDE_THINKING_DISPLAY``; unset keeps the CLI's
+    default, so earlier columns' run conditions are unchanged. An unknown
+    value fails the run before any model call rather than being ignored.
+    """
+    value = os.environ.get("VULCANBENCH_CLAUDE_THINKING_DISPLAY", "").strip()
+    if not value:
+        return None
+    if value not in CLAUDE_THINKING_DISPLAYS:
+        raise ProviderError(
+            f"VULCANBENCH_CLAUDE_THINKING_DISPLAY={value!r} is not one of "
+            f"{sorted(CLAUDE_THINKING_DISPLAYS)}"
+        )
+    return value
 
 
 def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
@@ -2178,6 +2255,12 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
     ]
     if effort:
         cmd += ["--effort", effort]
+    thinking_display = claude_thinking_display()
+    if thinking_display:
+        # Visibility only: the API thinks and bills the same under every
+        # display; "summarized" returns readable summaries of the reasoning
+        # into the stream (docs/DECISIONS.md 2026-11-09).
+        cmd += ["--thinking-display", thinking_display]
     if not network:
         cmd += ["--disallowedTools", _WEB_TOOLS]
 
@@ -2204,6 +2287,9 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
             + cmd
         )
 
+    probe_env = _subscription_env(env_overrides)
+    probe_quota = os.environ.get("VULCANBENCH_QUOTA_PROBE") == "1"
+    probe_before = probe_claude_usage(claude_bin, model, probe_env) if probe_quota else None
     collector.record(
         "cli_agent_start",
         {
@@ -2230,6 +2316,8 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as e:
+        if auth_dir is not None:
+            _remove_staged_auth(auth_dir)  # nothing ran, so nothing was refreshed
         raise ProviderError(
             f"{claude_bin!r} not found on PATH; install Claude Code and sign in "
             "with your subscription by running `claude` once"
@@ -2275,6 +2363,10 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
 
     usage_by_msg: dict[str, dict[str, Any]] = {}
     result_msg: dict[str, Any] | None = None
+    served: Counter[str] = Counter()
+    last_served: str | None = None
+    stream_first: dict[str, Any] | None = None
+    stream_last: dict[str, Any] | None = None
     stream_f = stream_log_path.open("w", encoding="utf-8") if stream_log_path else None
     try:
         assert proc.stdout is not None
@@ -2304,9 +2396,24 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
                         "harness_version": outcome.harness_version,
                     },
                 )
+            elif etype == "rate_limit_event":
+                snapshot = parse_rate_limit_info(event.get("rate_limit_info"))
+                if snapshot is not None:
+                    stream_first = stream_first or snapshot
+                    stream_last = snapshot
             elif etype == "assistant":
                 msg = event.get("message") or {}
                 usage = msg.get("usage")
+                msg_model = msg.get("model")
+                if isinstance(msg_model, str) and msg_model:
+                    # Count per message id, like usage: a re-emitted block
+                    # must not look like a second routed turn.
+                    msg_key = str(msg.get("id") or len(usage_by_msg))
+                    if msg_key not in usage_by_msg or not isinstance(usage, dict):
+                        if last_served is not None and msg_model != last_served:
+                            outcome.served_model_switches += 1
+                        last_served = msg_model
+                        served[msg_model] += 1
                 if isinstance(usage, dict):
                     # Keyed by message id: some CLI versions re-emit a message
                     # per content block; overwriting avoids double counting.
@@ -2345,16 +2452,28 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
         if container_name is not None:
             _kill_agent_container(container_name)
         if auth_dir is not None:
-            _sync_claude_code_auth_back(auth_dir, staged_original)
+            saved = _sync_claude_code_auth_back(auth_dir, staged_original)
+            _finish_staged_auth(auth_dir, saved=saved)
 
     proc.wait()
     stderr_thread.join(timeout=5)
     outcome.timed_out = killed["timeout"]
+    outcome.served_models = dict(served) or None
+    probe_after = probe_claude_usage(claude_bin, model, probe_env) if probe_quota else None
+    outcome.quota = quota_block(
+        stream_first=stream_first,
+        stream_last=stream_last,
+        probe_before=probe_before,
+        probe_after=probe_after,
+    )
+    if outcome.quota is not None:
+        collector.record("cli_agent_quota", outcome.quota)
 
     if result_msg is None:
         # Killed by the budget/cost watchdog (partial work still counts), or
         # the CLI died without reporting, approximate usage from the stream.
         outcome.prompt_tokens, outcome.completion_tokens = _fold_usage_totals(usage_by_msg.values())
+        outcome.raw_usage = _anthropic_raw_usage(usage_by_msg.values())
         outcome.num_turns = len(usage_by_msg)
         if not (killed["timeout"] or killed["cost"]):
             tail = "".join(stderr_chunks)[-500:].strip()
@@ -2365,6 +2484,7 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
 
     usage = result_msg.get("usage") or {}
     outcome.prompt_tokens, outcome.completion_tokens = _fold_usage(usage)
+    outcome.raw_usage = _anthropic_raw_usage([usage])
     outcome.subtype = result_msg.get("subtype")
     outcome.num_turns = result_msg.get("num_turns")
     outcome.session_id = result_msg.get("session_id") or outcome.session_id
@@ -2415,18 +2535,43 @@ def _codex_item_trace_data(item: dict[str, Any]) -> tuple[str, dict[str, Any]] |
     if item_type == "command_execution":
         return "tool_observation", {
             "tool": "command_execution",
+            "id": item.get("id"),
             "command": item.get("command"),
             "result": item.get("aggregated_output") or item.get("output"),
             "exit_code": item.get("exit_code"),
             "status": item.get("status"),
         }
-    if item_type in {"file_change", "mcp_tool_call", "web_search"}:
+    if item_type in _CODEX_TOOL_ITEMS:
         return "tool_observation", {
             "tool": item_type,
+            "id": item.get("id"),
             "result": item,
             "status": item.get("status"),
         }
     return None
+
+
+_CODEX_TOOL_ITEMS = frozenset({"command_execution", "file_change", "mcp_tool_call", "web_search"})
+
+#: Codex config that removes the tools served from OpenAI's side, which no
+#: sandbox network rule can block: the built-in web tool and the account's
+#: connected apps, plugins and browser/computer tools (``codex_apps`` exposed
+#: a search service plus the account's Gmail and Calendar connectors). All
+#: are on by default even with ``--ignore-user-config`` (checked on 0.166.0).
+#: Same set as Frontier v5's ``scripts/frontier-v5/codex-gate.toml``
+#: (docs/DECISIONS.md 2026-10-31); the Claude Code counterpart is
+#: ``--disallowedTools WebSearch,WebFetch``. Unknown feature names are
+#: ignored by Codex, so a pinned older CLI accepts the whole list.
+_CODEX_NO_WEB_CONFIG = (
+    'web_search="disabled"',
+    "features.apps=false",
+    "features.plugins=false",
+    "features.remote_plugin=false",
+    "features.browser_use=false",
+    "features.browser_use_external=false",
+    "features.in_app_browser=false",
+    "features.computer_use=false",
+)
 
 
 def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
@@ -2488,6 +2633,9 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
         cmd += ["--config", f'model_reasoning_effort="{effort}"']
     if network and agent_container is None:
         cmd += ["--config", "sandbox_workspace_write.network_access=true"]
+    if not network:
+        for setting in _CODEX_NO_WEB_CONFIG:
+            cmd += ["--config", setting]
     cmd.append("-")
 
     container_name: str | None = None
@@ -2538,6 +2686,8 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as exc:
+        if auth_dir is not None:
+            _remove_staged_auth(auth_dir)  # nothing ran, so nothing was refreshed
         raise ProviderError(
             f"{codex_bin!r} not found on PATH; install Codex and run `codex login` "
             "with a ChatGPT subscription"
@@ -2610,6 +2760,11 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
                         "harness_version": outcome.harness_version,
                     },
                 )
+            elif event_type == "item.started":
+                # Codex's stream has no times; this trace event is the call's start.
+                item = event.get("item") or {}
+                if item.get("type") in _CODEX_TOOL_ITEMS:
+                    collector.record("tool_call", {"tool": item["type"], "id": item.get("id")})
             elif event_type == "item.completed":
                 translated = _codex_item_trace_data(event.get("item") or {})
                 if translated:
@@ -2621,6 +2776,13 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
                 outcome.cached_input_tokens = int(usage.get("cached_input_tokens", 0) or 0)
                 outcome.completion_tokens = int(usage.get("output_tokens", 0) or 0)
                 outcome.reasoning_output_tokens = int(usage.get("reasoning_output_tokens", 0) or 0)
+                # OpenAI's input_tokens already includes the cached part.
+                outcome.raw_usage = {
+                    "input_uncached": max(outcome.prompt_tokens - outcome.cached_input_tokens, 0),
+                    "cache_read": outcome.cached_input_tokens,
+                    "cache_write": 0,
+                    "output": outcome.completion_tokens,
+                }
                 outcome.subtype = "success"
                 outcome.finished = True
             elif event_type in {"turn.failed", "error"}:
@@ -2634,7 +2796,7 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
         if container_name is not None:
             _kill_agent_container(container_name)
         if auth_dir is not None:
-            _sync_codex_auth_back(auth_dir)
+            _finish_staged_auth(auth_dir, saved=_sync_codex_auth_back(auth_dir))
 
     proc.wait()
     stderr_thread.join(timeout=5)
@@ -2789,7 +2951,7 @@ _CLI_AGENT_ADAPTERS: dict[str, CliAgentAdapter] = {
 }
 
 
-def get_cli_agent_adapter(spec_or_name: str) -> CliAgentAdapter:
+def get_cli_agent_adapter(spec_or_name: str) -> CliAgentAdapter:  # noqa: PLR0911 - one lazy import per adapter
     """Resolve a harness name or ``harness:model`` spec to its adapter."""
     name = spec_or_name.partition(":")[0].strip().lower()
     if name == "muse-code":
@@ -2812,6 +2974,21 @@ def get_cli_agent_adapter(spec_or_name: str) -> CliAgentAdapter:
         from harness.agent.deepseek_harness import DeepSeekHarnessAdapter  # noqa: PLC0415
 
         return DeepSeekHarnessAdapter()
+    if name == "kimi-code":
+        # Same lazy import: kimi_code builds on this module's helpers.
+        from harness.agent.kimi_code import KimiCodeAdapter  # noqa: PLC0415
+
+        return KimiCodeAdapter()
+    if name == "agy":
+        # Same lazy import: antigravity_cli builds on this module's helpers.
+        from harness.agent.antigravity_cli import AntigravityAdapter  # noqa: PLC0415
+
+        return AntigravityAdapter()
+    if name == "kiro":
+        # Same lazy import: kiro_cli builds on this module's helpers.
+        from harness.agent.kiro_cli import KiroAdapter  # noqa: PLC0415
+
+        return KiroAdapter()
     if name == "devin":
         # Same lazy import: devin_cli builds on this module's helpers.
         from harness.agent.devin_cli import DevinAdapter  # noqa: PLC0415

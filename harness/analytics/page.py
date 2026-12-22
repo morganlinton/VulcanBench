@@ -105,6 +105,8 @@ def write_run_pages(out: Path, runs: list[tuple[Run, Signals | None]]) -> dict[s
     """Write a page per run. Returns each run's path mapped to its page, relative to ``out``."""
     folder = out / "traces"
     folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("[0-9][0-9][0-9]-*.html"):
+        old.unlink()  # pages from an earlier round, which this one replaces
     pages: dict[str, str] = {}
     for number, (run, signals) in enumerate(runs, 1):
         name = f"traces/{number:03d}-{''.join(c if c.isalnum() or c in '-_' else '-' for c in run.run_id)[:80]}.html"

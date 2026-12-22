@@ -73,7 +73,7 @@ FLAGS = {
     "contaminated": "the run audit found it reached the answer or its source",
     "slow": "took far longer than other runs of this task",
     "many-calls": "made far more tool calls than other runs of this task",
-    "split": "this task passes on some attempts and fails on others",
+    "split": "is of a task that passes on some attempts and fails on others",
     "no-trace": "has no readable steps",
 }
 

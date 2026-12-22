@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -278,6 +279,7 @@ def _print(checks: list[Check], better: list[Check], worse: list[Check]) -> None
 
 
 def _html(
+    target: str,
     bench: Benchmark, checks: list[Check], better: list[Check], worse: list[Check],
     e: Evidence, picks: list[Pick], pages: dict[str, str], notes: list[str], history: int,
 ) -> str:  # fmt: skip
@@ -333,7 +335,7 @@ def _html(
             parts.append(
                 f'<div class="card"><p><a href="{esc(pages[str(run.path)])}"><b>{esc(run.task_id)}</b></a> '
                 f'<span class="dim">{esc(run.column)}, {result}</span></p><p>Because {esc("; ".join(pick.reasons))}.</p>'
-                f"<pre>vulcanbench hamel-test {esc(bench.id)} --mark {esc(run.run_id)}=fair --note &quot;what you saw&quot;</pre></div>"
+                f"<pre>vulcanbench hamel-test {esc(shlex.quote(target))} --mark {esc(run.run_id)}=fair --note &quot;what you saw&quot;</pre></div>"
             )
     parts += [f'<p class="dim">{esc(n)}</p>' for n in notes]
     parts.append(f'<h2>About this test</h2><p class="dim">{esc(NOTICE)}</p>')
@@ -412,7 +414,7 @@ def hamel_test(
         "notes": notes, "source": POST_URL,
     }  # fmt: skip
     (home / "result.json").write_text(json.dumps(body, indent=2), encoding="utf-8")
-    page = _html(bench, checks, better, worse, e, picks, pages, notes, len(past))
+    page = _html(benchmark, bench, checks, better, worse, e, picks, pages, notes, len(past))
     (home / "report.html").write_text(page, encoding="utf-8")
     if json_output:
         print(json.dumps(body, indent=2))

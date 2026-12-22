@@ -50,7 +50,8 @@ def _compared(e: Evidence, picks: dict[int, Pick]) -> None:
             by_task[e.runs[i].task_id].setdefault(column, []).append(i)
             if rates[column] > SATURATED and e.runs[i].solved is False:
                 picks[i].add(
-                    3, f"one of the few failures of {column}, which passes {rates[column]:.0%}"
+                    3,
+                    f"it is one of the few failures of {column}, which passes {rates[column]:.0%}",
                 )
     for cells in by_task.values():
         shares = {c: _rate(e, m) for c, m in cells.items()}

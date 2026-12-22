@@ -63,15 +63,38 @@ next fix lands, run `make lint` (or full `make ci`) before any push.
 
 ## Versioning
 
-VulcanBench follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
-While the project is pre-1.0, a release with a new user-facing feature is a
-**minor** bump, and a release with only bug fixes or docs is a **patch** bump.
+VulcanBench follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`)
+for the `vulcanbench` Python package, which is `harness/` and `backend/`. The
+number describes what a user of that package receives, not the state of the
+repository.
+
+### What moves the number
+
+While the project is pre-1.0:
+
+- **Minor** (`0.9.0` to `0.10.0`): new user-visible capability in the package.
+  A provider, a harness adapter, a CLI command or option, a metric, a suite
+  runner, a change to the shape of a recorded artifact (`summary.json`,
+  `trace.jsonl`), or a behaviour change that could alter a published number.
+- **Patch** (`0.9.0` to `0.9.1`): bug fixes only, with no new capability.
+- **Major**: reserved for 1.0, and for incompatible changes after it.
+
+Changes that do not alter what the package does do not move the number:
+documentation, CI and workflow files, scripts outside the package, results and
+cards under `docs/results/`, and task content under `tasks/` (suites carry
+their own `version` in `suite.json`; see
+[docs/HOW_WE_WORK.md](docs/HOW_WE_WORK.md)). Do not cut a release for them
+alone. The dashboard and the Mac app keep their own numbers in their
+`package.json`.
+
+### How a change is recorded
 
 **Feature PRs add a changelog line; they do not bump the version.** When a PR
 changes something a harness user sees (a provider, harness, CLI command or
 flag, metric, run artifact, or a fix to any of these), add a line under
-`## [Unreleased]` in `CHANGELOG.md`, in its `### Added`, `### Changed` or
-`### Fixed` subsection. Results, task-authoring and docs-only PRs do not need
+`## [Unreleased]` in `CHANGELOG.md`, in its `### Added`, `### Changed`,
+`### Fixed` or `### Removed` subsection. Those entries decide whether the next
+release is a minor or a patch. Results, task-authoring and docs-only PRs do not need
 one. Leave the version alone: parallel PRs that each bump it would conflict,
 and the version moves once per release, in the release PR.
 

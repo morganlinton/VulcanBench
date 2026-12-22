@@ -30,6 +30,9 @@ make setup
 source .venv/bin/activate
 ```
 
+If you only want trace analytics, the Hamel Test or your own suites, you can skip the
+clone: `pip install vulcanbench`. The included suites need the clone.
+
 Check that it works. This uses a built-in mock model, so it is offline and free:
 
 ```bash

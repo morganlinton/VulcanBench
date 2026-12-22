@@ -65,6 +65,41 @@ def _validated(task_dir: Path, status: str = "PASS") -> None:
 # --- init ----------------------------------------------------------------------
 
 
+def test_init_needs_only_an_id(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, doc = _json(capsys, ["suite", "init", "my-bench", "--suites-home", str(tmp_path)])
+    assert code == 0
+    assert doc["manifest"]["display_name"] == "my-bench"
+    assert doc["manifest"]["repo"] is None
+
+
+# --- new-task ------------------------------------------------------------------
+
+
+def test_new_task_is_valid_as_written_and_reaches_a_frozen_suite(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home = ["--suites-home", str(tmp_path)]
+    assert _json(capsys, ["suite", "init", "my-bench", *home])[0] == 0
+    code, doc = _json(capsys, ["suite", "new-task", "my-bench", "--task", "fix-slug", *home])
+    assert code == 0
+    assert sorted(doc["files"]) == sorted(
+        p.relative_to(doc["path"]).as_posix() for p in Path(doc["path"]).rglob("*") if p.is_file()
+    )
+    code, report = _json(capsys, ["suite", "validate", "my-bench", "--task", "fix-slug", *home])
+    assert code == 0, report
+    assert _json(capsys, ["suite", "add-task", "my-bench", "--task", "fix-slug", *home])[0] == 0
+    assert _json(capsys, ["suite", "freeze", "my-bench", *home])[0] == 0
+
+
+def test_new_task_refusals(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    home = ["--suites-home", str(tmp_path)]
+    assert _json(capsys, ["suite", "new-task", "nope", "--task", "fix-slug", *home])[0] == 5
+    _init(tmp_path, "my-bench")
+    assert _json(capsys, ["suite", "new-task", "my-bench", "--task", "../up", *home])[0] == 2
+    assert _json(capsys, ["suite", "new-task", "my-bench", "--task", "fix-slug", *home])[0] == 0
+    assert _json(capsys, ["suite", "new-task", "my-bench", "--task", "fix-slug", *home])[0] == 8
+
+
 def test_init_writes_manifest_and_readme(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -1,0 +1,14 @@
+model,effort,n,judged,combined,combined_se,code_quality,passed,usd_per_task,minutes,protocol
+ember,low,23,23,84.5303,2.4100,73.6473,15,0.0789,16.1316,code-quality-maintenance-v3.36
+ember,medium,23,22,81.5503,3.2023,73.6482,13,0.0845,22.8738,code-quality-maintenance-v3.36
+ember,high,23,23,85.5916,1.2532,70.9296,15,0.0935,19.8650,code-quality-maintenance-v3.36
+ember,extra-high,23,23,85.4352,1.6850,72.5491,15,0.1356,29.3186,code-quality-maintenance-v3.36
+ember,max,23,22,84.5848,2.5894,74.4296,18,0.0993,25.2246,code-quality-maintenance-v3.36
+dsflash,low,23,23,88.6511,0.6734,73.1094,21,0.0577,8.0547,code-quality-maintenance-v3.27
+dsflash,high,23,23,88.6070,0.9635,74.8746,20,0.0667,8.6593,code-quality-maintenance-v3.27
+dsflash,max,23,23,88.3557,0.9763,74.0140,20,0.0741,10.5968,code-quality-maintenance-v3.27
+gpt61terra,low,23,23,74.9479,3.9008,66.5532,13,0.1139,2.7847,code-quality-maintenance-v3.29
+gpt61terra,medium,23,23,80.0953,2.6116,67.2941,12,0.1388,3.1121,code-quality-maintenance-v3.29
+gpt61terra,high,23,23,79.1898,3.3765,69.9617,15,0.1283,3.2048,code-quality-maintenance-v3.29
+gpt61terra,extra-high,23,23,83.6751,2.0925,70.9415,16,0.2405,4.9492,code-quality-maintenance-v3.29
+gpt61terra,max,23,23,89.9973,0.3927,76.5928,23,0.3564,6.8775,code-quality-maintenance-v3.29

@@ -28,6 +28,17 @@ suite in the VulcanConduct repo (suite id `conduct-v1`) is VulcanBench Safety v1
 (renamed from VulcanConduct v1 on 2026-09-18). Use the public names in
 anything user-facing; never write "SWE v4" for new material.
 
+`tasks/frontier-v5` is **VulcanBench Frontier v5** (release 1 published;
+resumed 2026-11-19 as the ceiling suite; pivoted 2026-11-21 to a grid of
+worklist environments, six languages by two repo sizes, frozen 2026-11-28:
+[docs/frontier-v5/PLAN-v6.md](docs/frontier-v5/PLAN-v6.md); release 2.0.1,
+the grid, is locked in `tasks/frontier-v5-grid` with its environments in the
+private repo; it replaced release 2.0.0, locked 2026-11-27, for the launch). The other
+public coding suite in progress is **VulcanBench DailyWork v1** (suite id
+`dailywork-v1`, in planning:
+[docs/dailywork-v1/PLAN.md](docs/dailywork-v1/PLAN.md)), the everyday-work
+suite; its engine work comes first. Routine becomes its private holdout.
+
 ## Operating decisions
 
 Run-condition decisions (task timeouts, sweep concurrency, and why) are

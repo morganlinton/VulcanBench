@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Correct patches scored 0.0 under `--sandbox local`** (issue 79, reported and
+  first fixed by @sudo-ai-git in pull request 83). A workspace under `./runs`
+  with no pytest config of its own inherited this repository's `addopts`, whose
+  coverage gate made every pytest check exit 1. The coverage and strict-marker
+  flags now live in the Makefile and CI. Docker runs were never affected, and
+  neither was any VulcanBench Frontier v4 or CII v1 task (their commands or
+  repos isolate pytest). Regrade saved local runs of v1, v2, v3, v4, router-v1,
+  python-1 and vulcancyber-v1 with `vulcanbench regrade`.
+- `make setup` picks a Python 3.12 or newer interpreter and says what to install
+  when there is none, instead of failing on the macOS system Python.
+- `vulcanbench run --task` outside a clone says where it looked for tasks.
+- The DOMPurify task in VulcanCyber v1 can run: its image
+  (`sandbox/Dockerfile.node-dompurify`) was never merged with the task.
+
 ### Added
 
+- **`vulcanbench suite new-task`** writes a small working task (code, issue,
+  hidden tests, reference fix) to edit into your own. `suite init` now needs only
+  an id; `--display-name` and `--repo` are optional.
 - **Per-task agent images** (`harness/agent/agent_images.py`): with
   `--agent-container`, the agent now runs on the task's own sandbox image plus
   an agent layer under `/opt/vb-agent` (a pinned Node runtime and the CLI at

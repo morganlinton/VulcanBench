@@ -11,6 +11,7 @@ import json
 import os
 import sqlite3
 import stat
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -18,10 +19,13 @@ import pytest
 
 from harness.agent import loop as loop_mod
 from harness.agent.cli_agents import (
+    _CODEX_NO_WEB_CONFIG,
     _ZCODE_LIMIT_PATTERN,
     AgentContainerSpec,
     SubscriptionQuotaError,
     _agent_container_argv,
+    _anthropic_raw_usage,
+    _finish_staged_auth,
     _stage_claude_code_auth,
     _stage_codex_auth,
     _subscription_env,
@@ -29,7 +33,6 @@ from harness.agent.cli_agents import (
     _sync_codex_auth_back,
     _zcode_preflight,
     _zcode_session_limit_error,
-    default_agent_image,
     is_cli_agent_spec,
     run_claude_code_task,
     run_codex_task,
@@ -285,6 +288,34 @@ def test_claude_code_requires_local_sandbox(tmp_path: Path, fake_claude: Path) -
             judges=False,
             sandbox="docker",
         )
+
+
+def test_agent_container_builds_on_the_task_image_before_the_clock(
+    tmp_path: Path, fake_claude: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[str, str | None, str]] = []
+
+    def fake_ensure(harness_id: str, version: str | None, base_image: str) -> None:
+        calls.append((harness_id, version, base_image))
+        raise ProviderError("stop before docker")
+
+    monkeypatch.setattr("harness.agent.loop.ensure_agent_image", fake_ensure)
+    with pytest.raises(ProviderError, match="stop before docker"):
+        run_agent(
+            task_id="hello-world",
+            model="claude-code:claude-opus-4-8",
+            output_dir=tmp_path,
+            tasks_root=Path("tasks/v1"),
+            judges=False,
+            sandbox="docker",
+            agent_container=True,
+        )
+    # The task's own sandbox image is the base, and the host CLI's version
+    # line is what the layer pins.
+    ((harness_id, version, base_image),) = calls
+    assert harness_id == "claude-code"
+    assert base_image == "vulcanbench/sandbox:base"
+    assert version
 
 
 def test_usage_limit_raises_provider_error(
@@ -617,6 +648,13 @@ def test_run_agent_via_codex_subscription(tmp_path: Path, fake_codex: Path) -> N
     assert cli["requested_model"] == "gpt-5.6-sol"
     assert cli["reported_model"] is None
     assert cli["execution_boundary"] == "host-workspace; sandbox=workspace-write"
+    # Raw counts: Codex's input_tokens (120) already includes the 80 cached.
+    assert cli["raw_usage"] == {
+        "input_uncached": 40,
+        "cache_read": 80,
+        "cache_write": 0,
+        "output": 30,
+    }
     assert summary["economics"]["billing_mode"] == "subscription-included"
     stream_path = tmp_path / res["run_id"] / "cli-agent-stream.jsonl"
     events = [json.loads(line) for line in stream_path.read_text().splitlines()]
@@ -655,6 +693,153 @@ def test_codex_resolves_relative_workspace_before_passing_cd(
     start = next(data for event, data in collector.events if event == "cli_agent_start")
     cd_value = start["argv"][start["argv"].index("--cd") + 1]
     assert Path(cd_value).is_absolute()
+
+
+def _codex_argv(collector: _Collector) -> list[str]:
+    return next(data for event, data in collector.events if event == "cli_agent_start")["argv"]
+
+
+def test_codex_disables_provider_side_web_tools_unless_network(
+    tmp_path: Path, fake_codex: Path
+) -> None:
+    def settings(network: bool) -> list[str]:
+        collector = _Collector()
+        run_codex_task(
+            workspace=tmp_path,
+            prompt="p",
+            model="gpt-5.6-sol",
+            priced_spec="codex:gpt-5.6-sol",
+            max_turns=5,
+            collector=collector,
+            network=network,
+        )
+        argv = _codex_argv(collector)
+        return [argv[i + 1] for i, arg in enumerate(argv) if arg == "--config"]
+
+    offline = settings(network=False)
+    assert 'web_search="disabled"' in offline
+    assert all(setting in offline for setting in _CODEX_NO_WEB_CONFIG)
+    assert "features.apps=false" in offline
+    online = settings(network=True)
+    assert not any(setting in online for setting in _CODEX_NO_WEB_CONFIG)
+
+
+def test_codex_container_run_removes_staged_credentials(
+    tmp_path: Path, fake_codex: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    (codex_home / "auth.json").write_text('{"token": "t"}')
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+    # Run the fake CLI directly instead of under `docker run`.
+    monkeypatch.setattr(
+        "harness.agent.cli_agents._agent_container_argv", lambda *args, **kwargs: []
+    )
+    monkeypatch.setattr("harness.agent.cli_agents._kill_agent_container", lambda name: None)
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    collector = _Collector()
+    outcome = run_codex_task(
+        workspace=workspace,
+        prompt="p",
+        model="gpt-5.6-sol",
+        priced_spec="codex:gpt-5.6-sol",
+        max_turns=5,
+        collector=collector,
+        stream_log_path=run_dir / "cli-agent-stream.jsonl",
+        agent_container=AgentContainerSpec(image="vulcanbench/agent-codex:test"),
+    )
+    assert outcome.finished
+    assert (run_dir / "cli-agent-stream.jsonl").is_file()
+    assert not (run_dir / "codex-auth").exists()
+    # The host credentials are untouched.
+    assert (codex_home / "auth.json").read_text() == '{"token": "t"}'
+
+
+def test_codex_container_run_that_never_starts_removes_staged_credentials(
+    tmp_path: Path, fake_codex: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    (codex_home / "auth.json").write_text('{"token": "t"}')
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+    monkeypatch.setattr(
+        "harness.agent.cli_agents._agent_container_argv",
+        lambda *args, **kwargs: [str(tmp_path / "no-such-docker")],
+    )
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    with pytest.raises(ProviderError):
+        run_codex_task(
+            workspace=tmp_path,
+            prompt="p",
+            model="gpt-5.6-sol",
+            priced_spec="codex:gpt-5.6-sol",
+            max_turns=5,
+            collector=_Collector(),
+            stream_log_path=run_dir / "cli-agent-stream.jsonl",
+            agent_container=AgentContainerSpec(image="vulcanbench/agent-codex:test"),
+        )
+    assert not (run_dir / "codex-auth").exists()
+
+
+@pytest.mark.parametrize(("store_exit", "saved"), [(0, True), (1, False)])
+def test_staged_claude_login_is_kept_when_the_keychain_refuses_it(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    store_exit: int,
+    saved: bool,
+) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "no-file-store"))
+    auth_dir = tmp_path / "claude-code-auth"
+    auth_dir.mkdir()
+    (auth_dir / ".credentials.json").write_text('{"token": "refreshed"}')
+
+    def fake_security(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        # Never the real Keychain.
+        if argv[1] == "find-generic-password":
+            return subprocess.CompletedProcess(argv, 0, '"acct"<blob>="someone"', "")
+        return subprocess.CompletedProcess(argv, store_exit, "", "")
+
+    monkeypatch.setattr("harness.agent.cli_agents.subprocess.run", fake_security)
+    result = _sync_claude_code_auth_back(auth_dir, '{"token": "original"}')
+    assert result is saved
+    _finish_staged_auth(auth_dir, saved=result)
+    assert auth_dir.exists() is not saved
+    warning = capsys.readouterr().err
+    assert ("could not be saved" in warning) is not saved
+    assert 'refreshed"' not in warning
+
+
+def test_staged_codex_login_is_kept_when_the_host_store_is_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "gone"))
+    auth_dir = tmp_path / "codex-auth"
+    auth_dir.mkdir()
+    (auth_dir / "auth.json").write_text('{"token": "refreshed"}')
+    result = _sync_codex_auth_back(auth_dir)
+    assert result is False
+    _finish_staged_auth(auth_dir, saved=result)
+    assert (auth_dir / "auth.json").is_file()
+
+
+def test_anthropic_raw_usage_keeps_unweighted_counts() -> None:
+    raw = _anthropic_raw_usage(
+        [
+            {
+                "input_tokens": 10,
+                "cache_read_input_tokens": 1000,
+                "cache_creation_input_tokens": 200,
+                "output_tokens": 50,
+            },
+            {"input_tokens": 5, "output_tokens": 7},
+        ]
+    )
+    assert raw == {"input_uncached": 15, "cache_read": 1000, "cache_write": 200, "output": 57}
 
 
 # ---------------------------------------------------------------------------
@@ -1140,10 +1325,10 @@ def test_agent_container_argv_wraps_command_with_band() -> None:
     assert argv[-1] == "vulcanbench/agent-codex:latest"
 
 
-def test_agent_container_rejected_by_non_codex_harnesses(tmp_path: Path) -> None:
-    spec = AgentContainerSpec()
+def test_agent_container_rejected_by_harnesses_without_a_recipe(tmp_path: Path) -> None:
+    spec = AgentContainerSpec(image="vulcanbench/agent-codex:test")
     for runner in (run_cursor_task, run_grok_build_task, run_zcode_task):
-        with pytest.raises(ProviderError, match="only the codex harness"):
+        with pytest.raises(ProviderError, match="only the codex and claude-code harnesses"):
             runner(
                 workspace=tmp_path,
                 prompt="p",
@@ -1194,16 +1379,6 @@ def test_stage_claude_code_auth_from_credentials_file(
     assert staged.is_absolute()
     assert (staged / ".credentials.json").read_text() == '{"claudeAiOauth": {"a": 1}}'
     assert json.loads((staged / ".claude.json").read_text())["hasCompletedOnboarding"] is True
-
-
-def test_default_agent_image_mapping(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("VULCANBENCH_AGENT_IMAGE", raising=False)
-    assert default_agent_image("codex") == "vulcanbench/agent-codex:latest"
-    assert default_agent_image("claude-code") == "vulcanbench/agent-claude-code:latest"
-    with pytest.raises(ProviderError, match="no image for harness"):
-        default_agent_image("cursor")
-    monkeypatch.setenv("VULCANBENCH_AGENT_IMAGE", "custom:tag")
-    assert default_agent_image("cursor") == "custom:tag"
 
 
 def test_sync_codex_auth_back_copies_changed_tokens(

@@ -10,7 +10,8 @@ only format ``harness.tasks`` and ``harness.validate`` understand.
 
 The flow, one subcommand per step:
 
-    vulcanbench suite init <id> --display-name NAME --repo owner/name
+    vulcanbench suite init <id> [--display-name NAME] [--repo owner/name]
+    vulcanbench suite new-task <id> --task <task>      # writes a working example to edit
     vulcanbench suite validate <id> --task <task>      # writes <task>/build/validate.json
     vulcanbench suite add-task <id> --task <task>      # admits a PASS or WARN task
     vulcanbench suite freeze <id>                      # writes suite.lock.json
@@ -49,6 +50,7 @@ from typing import Any
 from harness.console import add_command
 from harness.suite import SUITE_ALIASES, SUITE_NAME_ALIASES, resolve_suites_home
 from harness.suite_lock import freeze_dir, lock_digest, read_lock, verify_lock
+from harness.task_template import write_starter_task
 
 MANIFEST_SCHEMA = "vulcanbench.suite.v1"
 ERROR_SCHEMA = "vulcanbench.suite.error.v1"
@@ -251,8 +253,8 @@ def _readme(suite_id: str, display_name: str) -> str:
 def suite_init(
     *,
     suite_id: str,
-    display_name: str,
-    repo: str,
+    display_name: str | None = None,
+    repo: str | None = None,
     version: str = "0.1.0",
     suites_home: Path | None = None,
     json_output: bool = False,
@@ -267,7 +269,7 @@ def suite_init(
                 "(lower-case letters, digits and hyphens, 3 to 64 characters)",
                 EXIT_REFUSED,
             )
-        if not REPO_RE.match(repo):
+        if repo is not None and not REPO_RE.match(repo):
             raise SuiteCommandError(
                 "invalid_repo", f"--repo must be owner/name, got {repo!r}", EXIT_REFUSED
             )
@@ -288,18 +290,22 @@ def suite_init(
             raise SuiteCommandError(
                 "exists", f"{suite_dir} already exists", EXIT_EXISTS, path=str(suite_dir)
             )
-        owner, name = repo.split("/", 1)
-        now = _now()
-        manifest = {
-            "id": suite_id,
-            "display_name": display_name,
-            "version": version,
-            "repo": {
+        name = display_name or suite_id
+        source = None
+        if repo is not None:
+            owner, repo_name = repo.split("/", 1)
+            source = {
                 "host": "github",
                 "owner": owner,
-                "name": name,
-                "url": f"https://github.com/{owner}/{name}",
-            },
+                "name": repo_name,
+                "url": f"https://github.com/{owner}/{repo_name}",
+            }
+        now = _now()
+        manifest: dict[str, Any] = {
+            "id": suite_id,
+            "display_name": name,
+            "version": version,
+            "repo": source,
             "created_at": now,
             "updated_at": now,
             "tasks": [],
@@ -309,7 +315,7 @@ def suite_init(
         _manifest_path(suite_dir).write_text(
             json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
         )
-        (suite_dir / "README.md").write_text(_readme(suite_id, display_name), encoding="utf-8")
+        (suite_dir / "README.md").write_text(_readme(suite_id, name), encoding="utf-8")
         _finish(
             json_output,
             {
@@ -319,7 +325,62 @@ def suite_init(
                 "suites_home": str(home),
                 "manifest": manifest,
             },
-            [f"created {suite_dir} ({display_name}, version {version})"],
+            [f"created {suite_dir} ({name}, version {version})"],
+            EXIT_OK,
+        )
+
+    _guarded(json_output, body)
+
+
+def suite_new_task(
+    *,
+    suite_id: str,
+    task: str,
+    suites_home: Path | None = None,
+    json_output: bool = False,
+) -> None:
+    """Write a working example task into the suite, ready to edit into your own.
+
+    The example (a small Python bug, its hidden tests and the reference fix)
+    passes the validator as written. It is not admitted: edit it, run
+    ``suite validate``, then ``suite add-task``.
+    """
+
+    def body() -> None:
+        home = resolve_suites_home(suites_home)
+        suite_dir = home / suite_id
+        _load_manifest(suite_dir)
+        if not ID_RE.match(task):
+            raise SuiteCommandError(
+                "invalid_id",
+                f"task id {task!r} must match {ID_RE.pattern} "
+                "(lower-case letters, digits and hyphens, 3 to 64 characters)",
+                EXIT_REFUSED,
+            )
+        task_dir = suite_dir / task
+        if task_dir.exists():
+            raise SuiteCommandError(
+                "exists", f"{task_dir} already exists", EXIT_EXISTS, path=str(task_dir)
+            )
+        files = write_starter_task(task_dir)
+        _finish(
+            json_output,
+            {
+                "schema": "vulcanbench.suite.new-task.v1",
+                "id": suite_id,
+                "task": task,
+                "path": str(task_dir),
+                "files": files,
+            },
+            [
+                f"created {task_dir}",
+                "  issue.md          what the agent is told",
+                "  repo/             the code it starts from",
+                "  tests/            hidden tests, added only at scoring",
+                "  gold_patch.diff   your reference fix",
+                "  metadata.json     which tests must go from failing to passing",
+                f"next: edit those files, then vulcanbench suite validate {suite_id} --task {task}",
+            ],
             EXIT_OK,
         )
 
@@ -750,9 +811,21 @@ def register_suite_commands(
     """Wire ``vulcanbench suite <command>``; the extension point for more subcommands."""
     p = add_command(subparsers, "init", suite_init)
     p.add_argument("suite_id", metavar="id", help="Suite id: ^[a-z0-9][a-z0-9-]{2,63}$")
-    p.add_argument("--display-name", dest="display_name", required=True, help="Human name")
-    p.add_argument("--repo", dest="repo", required=True, help="Source repository, owner/name")
+    p.add_argument(
+        "--display-name", dest="display_name", default=None, help="Human name (default: the id)"
+    )
+    p.add_argument(
+        "--repo",
+        dest="repo",
+        default=None,
+        help="GitHub repository the tasks come from, owner/name",
+    )
     p.add_argument("--version", dest="version", default="0.1.0", help="Suite version")
+    _common(p)
+
+    p = add_command(subparsers, "new-task", suite_new_task)
+    p.add_argument("suite_id", metavar="id")
+    p.add_argument("--task", dest="task", required=True, help="Name for the new task directory")
     _common(p)
 
     p = add_command(subparsers, "list", suite_list)

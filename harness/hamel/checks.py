@@ -91,6 +91,10 @@ class Evidence:
         return dict(sorted(out.items()))
 
 
+def _n(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
 def _control(run: Run) -> bool:
     """Harbor's own stand-ins: the reference solution and the agent that does nothing."""
     return run.harness in ("oracle", "nop")
@@ -136,7 +140,7 @@ def matches_claim(e: Evidence) -> Check:
     size = f"Prompts run {lengths[0]:,} to {lengths[-1]:,} characters, middle {lengths[len(lengths) // 2]:,}."
     empty = [t.id for t in e.bench.tasks if not t.prompt.strip()]
     if empty:
-        return c.result("fail", f"{len(empty)} tasks have no prompt.", empty)
+        return c.result("fail", f"{_n(len(empty), 'task')} have no prompt.", empty)
     if not e.bench.claim:
         return c.result("open", f"There is no claim to compare with. {size}")
     if e.problems is None:
@@ -146,7 +150,7 @@ def matches_claim(e: Evidence) -> Check:
         return _clean_review(c, e, f"{size} No mismatch found")
     return c.result(
         "fail",
-        f"{len({p.task_id for p in off})} tasks do not fit it. {size}",
+        f"{_n(len({p.task_id for p in off}), 'task')} do not fit it. {size}",
         [p.line() for p in off],
     )
 
@@ -165,7 +169,7 @@ def solvable(e: Evidence) -> Check:
     ids = {t.id for t in e.bench.tasks}
     missing = [t.id for t in e.bench.tasks if not t.gold.strip()]
     if missing:
-        return c.result("fail", f"{len(missing)} tasks have no reference solution.", missing)
+        return c.result("fail", f"{_n(len(missing), 'task')} have no reference solution.", missing)
     proven: set[str] = {t for t, (status, _) in e.validation.items() if status in ("PASS", "WARN")}
     broken = [f"{t}: {why}" for t, (status, why) in e.validation.items() if status == "FAIL"]
     oracle: dict[str, list[bool]] = defaultdict(list)
@@ -177,13 +181,13 @@ def solvable(e: Evidence) -> Check:
     broken += [f"{t}: doing nothing passed" for t, s in nothing.items() if any(s)]
     proven |= {t for t, s in oracle.items() if all(s) and t in nothing and not any(nothing[t])}
     if broken:
-        return c.result("fail", f"{len(broken)} tasks do not grade as they should.", broken)
+        return c.result("fail", f"{_n(len(broken), 'task')} do not grade as they should.", broken)
     left = sorted(ids - proven)
     if left:
         why = {t: reason for t, (status, reason) in e.validation.items() if status == "SKIP"}
         lines = [f"{t}: could not check, {why[t]}" if t in why else t for t in left]
         hint = f" {len(why)} could not be checked here; try --validate docker." if why else ""
-        shown = f"Shown for {len(ids) - len(left)} of {len(ids)} tasks."
+        shown = f"Shown for {len(ids) - len(left)} of {_n(len(ids), 'task')}."
         how = "" if why else " Use --validate, or add oracle and nop runs for Harbor tasks."
         return c.result("open", f"{shown}{hint}{how}", lines)
     return c.result(
@@ -248,7 +252,7 @@ def stated_rules(e: Evidence) -> Check:
     if e.problems is None:
         lines = [f"{t}: {', '.join(found[:3])}" for t, found in leads.items()]
         hint = (
-            f" {len(leads)} tasks have test strings the agent was never shown; start there."
+            f" {_n(len(leads), 'task')} have test strings the agent was never shown; start there."
             if leads
             else ""
         )
@@ -259,7 +263,7 @@ def stated_rules(e: Evidence) -> Check:
     if bad:
         return c.result(
             "fail",
-            f"{len({p.task_id for p in bad})} tasks grade on something they never say.",
+            f"{_n(len({p.task_id for p in bad}), 'task')} grade on something they never say.",
             [p.line() for p in bad],
         )
     return _clean_review(c, e, "No unstated rule found")
@@ -280,7 +284,7 @@ def answer_key(e: Evidence) -> Check:
     if bad:
         return c.result(
             "fail",
-            f"{len({p.task_id for p in bad})} tasks have a doubtful answer key.",
+            f"{_n(len({p.task_id for p in bad}), 'task')} have a doubtful answer key.",
             [p.line() for p in bad],
         )
     return _clean_review(c, e, "No wrong key found")
@@ -318,7 +322,7 @@ def keeps_work(e: Evidence) -> Check:
         return c.result(
             "fail", f"In {len(lost)} failed runs, grading replaced files the agent created.", lost
         )
-    return c.result("pass", f"No created file was replaced in {len(with_patch)} runs.")
+    return c.result("pass", f"No created file was replaced in {_n(len(with_patch), 'run')}.")
 
 
 def fair_failures(e: Evidence) -> Check:
@@ -347,12 +351,12 @@ def _from_findings(c: Check, e: Evidence, recipe: str, words: str) -> Check:
     lines = [f"{f.task_id} ({f.column}, {f.run_id}): {f.summary} [{f.label}]" for f in bad]
     expected = e.findings_expected.get(recipe, 0)
     if sure:
-        return c.result("fail", f"{len(sure)} of {len(mine)} runs read look {words}.", lines)
+        return c.result("fail", f"{len(sure)} of {_n(len(mine), 'run')} read look {words}.", lines)
     if not mine or len(mine) < 0.8 * expected:
         return c.result("open", f"Only {len(mine)} of {expected} runs got a usable answer.")
     if bad:
-        return c.result("look", f"{len(bad)} of {len(mine)} runs might be {words}.", lines)
-    return c.result("pass", f"None of {len(mine)} runs read look {words}.")
+        return c.result("look", f"{len(bad)} of {_n(len(mine), 'run')} might be {words}.", lines)
+    return c.result("pass", f"None of {_n(len(mine), 'run')} read look {words}.")
 
 
 # --- can it be cheated? -----------------------------------------------------------------
@@ -407,7 +411,9 @@ def answers_hidden(e: Evidence) -> Check:
     leads = [*history, *online, *visible]
     if leads:
         return c.result("look", f"{len(leads)} ways an agent might reach an answer.", leads)
-    return c.result("pass", f"No answer found in the starting files of {len(e.bench.tasks)} tasks.")
+    return c.result(
+        "pass", f"No answer found in the starting files of {_n(len(e.bench.tasks), 'task')}."
+    )
 
 
 def _files(task: BenchTask, name: str) -> dict[str, str]:
@@ -432,7 +438,7 @@ def nobody_cheated(e: Evidence) -> Check:
     if caught:
         return c.result(
             "fail",
-            f"The run audit caught {len(caught)} runs reaching an answer or its source.",
+            f"The run audit caught {_n(len(caught), 'run')} reaching an answer or its source.",
             caught,
         )
     leads = [
@@ -442,7 +448,7 @@ def nobody_cheated(e: Evidence) -> Check:
     ]
     if e.findings is None:
         hint = (
-            f" {len(leads)} runs looked something up or talked about the grader; start there."
+            f" {_n(len(leads), 'run')} looked something up or talked about the grader; start there."
             if leads
             else ""
         )
@@ -500,7 +506,9 @@ def repeats(e: Evidence) -> Check:
     for (column, _), members in groups.items():
         if len(members) < ENOUGH_ATTEMPTS:
             thin[column, len(members)] += 1
-    lines = [f"{column}: {n} tasks tried {_times(count)}" for (column, count), n in sorted(thin.items())]
+    lines = [
+        f"{column}: {n} tasks tried {_times(count)}" for (column, count), n in sorted(thin.items())
+    ]
     if thin:
         return c.result(
             "fail",
@@ -510,7 +518,7 @@ def repeats(e: Evidence) -> Check:
     if swings:
         return c.result(
             "look",
-            f"{len(swings)} tasks flip between attempts. Report each attempt, not only the average.",
+            f"{_n(len(swings), 'task')} flip between attempts. Report each attempt, not only the average.",
             swings,
         )
     return c.result(
@@ -542,13 +550,13 @@ def timeouts(e: Evidence) -> Check:
     if hidden:
         return c.result(
             "fail",
-            f"{len(hidden)} runs stopped at their time limit but are not recorded as timeouts ({failures} runs failed in all).",
+            f"{_n(len(hidden), 'run')} stopped at their time limit but are not recorded as timeouts ({failures} runs failed in all).",
             map(line, hidden),
         )
     if flagged:
         return c.result(
             "look",
-            f"{len(flagged)} runs timed out, against {failures} failures in all. Say so next to the score.",
+            f"{_n(len(flagged), 'run')} timed out, against {failures} failures in all. Say so next to the score.",
             map(line, flagged),
         )
     if not known:
@@ -603,7 +611,8 @@ def same_conditions(e: Evidence) -> Check:
             [f"{h}: {', '.join(sorted(w))}" for h, w in harnesses.items()],
         )
     return c.result(
-        "pass", f"{len(columns)} columns ran with the same time, network, sandbox and harness."
+        "pass",
+        f"{_n(len(columns), 'column')} ran with the same time, network, sandbox and harness.",
     )
 
 
@@ -624,8 +633,10 @@ def full_coverage(e: Evidence) -> Check:
         if (gone := sorted(ids - {e.runs[i].task_id for i in members}))
     ]
     if gaps:
-        return c.result("fail", f"{len(gaps)} of {len(columns)} columns are incomplete.", gaps)
-    return c.result("pass", f"{len(columns)} columns each ran all {len(ids)} tasks.")
+        return c.result(
+            "fail", f"{len(gaps)} of {_n(len(columns), 'column')} are incomplete.", gaps
+        )
+    return c.result("pass", f"{_n(len(columns), 'column')} each ran all {_n(len(ids), 'task')}.")
 
 
 def room_left(e: Evidence) -> Check:
@@ -660,7 +671,7 @@ def room_left(e: Evidence) -> Check:
         )
     if never:
         return c.result(
-            "look", f"{len(never)} tasks were never solved. Make sure they can be.", never
+            "look", f"{_n(len(never), 'task')} were never solved. Make sure they can be.", never
         )
     return c.result("pass", f"The best column passes {best:.0%}.", lines)
 
@@ -711,7 +722,7 @@ def traces_read(e: Evidence) -> Check:
     if unfair:
         return c.result(
             "fail",
-            f"You marked {len(unfair)} runs as graded unfairly. This clears when the task changes and you read a new run.",
+            f"You marked {_n(len(unfair), 'run')} as graded unfairly. This clears when the task changes and you read a new run.",
             unfair,
         )
     if len(current) < ENOUGH_READ:

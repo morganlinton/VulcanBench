@@ -82,6 +82,8 @@ def _alone(e: Evidence, picks: dict[int, Pick]) -> None:
             if run.task_id in doubted_tasks:
                 pick.add(2, "the model doubts how this task is graded")
             pick.add(0.5, "it failed")
+        elif not pick.reasons:
+            pick.add(0.1, "it passed, and a pass should be earned too")
 
 
 def reading_list(e: Evidence, wanted: int = WANTED) -> list[Pick]:

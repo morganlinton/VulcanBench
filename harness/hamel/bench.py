@@ -200,6 +200,11 @@ def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
         elif (root / "metadata.json").is_file():
             tasks.append(_vulcan_task(root))
             formats.add("vulcanbench")
+    if not tasks and wanted == []:
+        raise BenchmarkError(
+            f"{target} lists no tasks yet. Check one with 'vulcanbench suite validate', then add it "
+            "with 'vulcanbench suite add-task'."
+        )
     if not tasks:
         raise BenchmarkError(
             f"no tasks in {path}. Each task needs a metadata.json (VulcanBench) or a task.toml "

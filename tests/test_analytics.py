@@ -55,7 +55,11 @@ class Scripted(LLMProvider):
         if isinstance(reply, Exception):
             raise reply
         text = reply if isinstance(reply, str) else json.dumps(reply)
-        return LLMResponse(content=text, usage=TokenUsage(prompt_tokens=10, completion_tokens=10), reported_cost_usd=self.cost)  # type: ignore[attr-defined]
+        return LLMResponse(
+            content=text,
+            usage=TokenUsage(prompt_tokens=10, completion_tokens=10),
+            reported_cost_usd=self.cost,
+        )  # type: ignore[attr-defined]
 
 
 def answer(

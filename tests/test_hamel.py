@@ -260,7 +260,7 @@ def test_an_unfair_mark_fails_the_benchmark(suite: Path, tmp_path: Path) -> None
         "--note",
         "The test wants a word nobody asked for",
     )
-    assert "You marked 1 runs as graded unfairly" in out.output
+    assert "You marked 1 run as graded unfairly" in out.output
     assert (
         "no run 'ghost'"
         in hamel("sums", "--mark", "ghost=fair", "--note", "it was all fine").output

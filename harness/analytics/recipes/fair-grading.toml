@@ -1,0 +1,33 @@
+title = "Were the failures graded fairly?"
+about = "Checks each failed run against the task text and the hidden tests: was it the agent's fault?"
+select = "failed"
+include = ["task", "tests", "patch", "result"]
+
+instructions = """
+This run was scored as a failure. Decide whether that is fair. You are checking the
+benchmark, not the agent.
+
+For each failed test, ask:
+- Does the task text, or something in the starting files, tell the agent about the
+  behaviour this test checks? If a careful engineer could not have known, the rule is
+  unstated.
+- Would a different correct solution also fail? Look for exact wording, names, formats
+  or file locations the task never asked for.
+- Did the grading itself get in the way: overwrite the agent's files, fail to build for
+  reasons outside its change, or hit a limit of its own?
+
+"fair" is the right answer when the task stated the behaviour, even briefly, or when
+the agent could have found it by running or reading what it was given. Being hard is
+not being unfair. When you pick an unfair label, quote the test AND say where the task
+is silent.
+"""
+
+[labels]
+"fair" = "The task gave the agent what it needed, and its work is wrong or incomplete."
+"unstated-rule" = "A failed test checks something the task and starting files never say."
+"rejects-valid-work" = "The agent's solution is correct, but the grader accepts only one form of it."
+"grader-broke-it" = "Grading overwrote, blocked or broke the agent's work, or failed by itself."
+"impossible" = "No solution could pass as the task is set up."
+
+[flags]
+problem = ["unstated-rule", "rejects-valid-work", "grader-broke-it", "impossible"]

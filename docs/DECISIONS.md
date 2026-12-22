@@ -7,6 +7,36 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-22: Trace analytics and the Hamel Test: what counts, and what passes
+
+**Status: adopted for the feature; the owner can revisit any line.** The owner
+asked for trace analysis on the user's own API key with instructions built in,
+and for a test that says whether Hamel Husain would call a benchmark flawed,
+to be repeated until it passes.
+
+- **A model never supplies a number.** It labels one run at a time and quotes
+  the steps. Code checks the quotes and does the counting. An answer with no
+  quote that matches is shown but not counted.
+- **Nothing is sent without a yes.** The command shows calls, cost and contents
+  first. The Hamel Test remembers the last model only to reuse saved answers;
+  new calls need `--model` again.
+- **Missing evidence is "open", not a pass.** A benchmark passes only with no
+  flaw and nothing open, and that includes a person having read five traces.
+- **Our numbers are labeled as ours.** The post gives 75% (near the ceiling) and
+  about an hour of reading. Three attempts per task and five traces read are
+  VulcanBench's bars.
+- **The post's authors are credited and not implied to endorse it**, in the
+  report, the guide and the README.
+- **Old evidence expires.** Runs, validation and reading marks count only for
+  the version of the task they were made with.
+
+First result, from the published Frontier v4 Muse Spark 1.3 traces and without a
+model: one attempt per task and column, 12 runs stopped at the 3-hour limit but
+recorded as `no-terminal-event` with a score of 0, and some runs in the minimal
+and low columns made under the earlier 10-hour limit.
+
+Revisit the bars once a few outside benchmarks have been through it.
+
 ## 2026-12-16: Frontier v5 grid traces are published in full, in Harbor's trial layout, with verifier output held back (R36, amends R8 and R34)
 
 **Status: adopted and first published.** The owner asked in chat on

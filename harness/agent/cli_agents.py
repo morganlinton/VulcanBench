@@ -2155,6 +2155,8 @@ class CliAgentOutcome:
             "model_identity_confidence": self.model_identity_confidence,
             "session_id": self.session_id,
             "subtype": self.subtype,
+            # Without this a run cut off at its limit reads like a wrong answer.
+            "timed_out": self.timed_out,
             "num_turns": self.num_turns,
             "cached_input_tokens": self.cached_input_tokens,
             "reasoning_output_tokens": self.reasoning_output_tokens,

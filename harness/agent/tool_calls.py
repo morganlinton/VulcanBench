@@ -34,6 +34,7 @@ One line per call, in session order::
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
 from collections import Counter
@@ -116,9 +117,15 @@ def tool_kind(name: str) -> str:
 
 
 def _jsonl(path: Path) -> Iterator[dict[str, Any]]:
-    if not path.exists():
+    # Published traces gzip their larger logs; the plain file wins when both exist.
+    packed = path if path.suffix == ".gz" else path.with_name(path.name + ".gz")
+    if path.suffix != ".gz" and path.exists():
+        opened: Any = path.open(encoding="utf-8", errors="replace")
+    elif packed.exists():
+        opened = gzip.open(packed, "rt", encoding="utf-8", errors="replace")  # noqa: SIM115
+    else:
         raise CaptureUnavailable(f"{path.name} is missing")
-    with path.open(encoding="utf-8", errors="replace") as source:
+    with opened as source:
         for raw_line in source:
             line = raw_line.strip()
             if not line:
@@ -161,6 +168,14 @@ def _chars(content: Any) -> int | None:
     return len(json.dumps(content, default=str))
 
 
+def _output(content: Any) -> dict[str, Any]:
+    """The two fields a finished call takes from its output: its length, and the output itself.
+
+    ``output`` stays in memory for :func:`timeline`; the log on disk keeps the length only.
+    """
+    return {"output_chars": _chars(content), "output": content}
+
+
 def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
@@ -183,12 +198,29 @@ def _exit_status(exit_code: Any, failed: bool = False) -> str:
     return "ok"
 
 
+class _Order(list[dict[str, Any]]):
+    """The calls in order, plus what the agent wrote between them.
+
+    ``said`` holds ``(position, text, when)``: the text came before call number
+    ``position`` (0-based).
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.said: list[tuple[int, str, str | None]] = []
+
+
 class _Calls:
     """Calls in first-seen order, addressable by id."""
 
     def __init__(self) -> None:
-        self.order: list[dict[str, Any]] = []
+        self.order = _Order()
         self.by_id: dict[str, dict[str, Any]] = {}
+
+    def say(self, text: Any, when: str | None = None) -> None:
+        """Record text the agent wrote, at the current place in the order."""
+        if isinstance(text, str) and text.strip():
+            self.order.said.append((len(self.order), text, when))
 
     def get(self, call_id: Any, tool: Any = None, **fields: Any) -> dict[str, Any]:
         key = str(call_id) if call_id not in (None, "") else None
@@ -203,6 +235,7 @@ class _Calls:
                 "status": "unknown",
                 "exit_code": None,
                 "output_chars": None,
+                "output": None,
                 "started_at": None,
                 "ended_at": None,
                 "duration_ms": None,
@@ -233,7 +266,9 @@ def _native(run_dir: Path) -> list[dict[str, Any]]:
     pending: list[dict[str, Any]] = []
     for event in _jsonl(run_dir / TRACE):
         data = event.get("data") or {}
-        if event.get("type") == "tool_call":
+        if event.get("type") == "llm_response":
+            calls.say(data.get("content"), _iso(event.get("ts")))
+        elif event.get("type") == "tool_call":
             call = calls.get(data.get("id"), data.get("tool"), input=data.get("args"))
             call["_ts"] = event.get("ts")
             pending.append(call)
@@ -250,7 +285,9 @@ def _native(run_dir: Path) -> list[dict[str, Any]]:
             exit_code = _dict(result).get("exit_code")
             done["exit_code"] = exit_code if isinstance(exit_code, int) else None
             done["status"] = _exit_status(done["exit_code"], failed=bool(data.get("error")))
-            done["output_chars"] = _chars(result)
+            done.update(_output(result))
+            if data.get("error") and not result:
+                done["output"] = data["error"]
     for call in calls.order:
         call.pop("_ts", None)
     return calls.order
@@ -268,7 +305,9 @@ def _claude_code(run_dir: Path) -> list[dict[str, Any]]:
         ]
         when = _iso(event.get("timestamp"))
         for block in blocks:
-            if kind == "assistant" and block.get("type") == "tool_use":
+            if kind == "assistant" and block.get("type") == "text":
+                calls.say(block.get("text"), when)
+            elif kind == "assistant" and block.get("type") == "tool_use":
                 calls.get(
                     block.get("id"),
                     block.get("name"),
@@ -281,7 +320,7 @@ def _claude_code(run_dir: Path) -> list[dict[str, Any]]:
                 call.update(
                     ended_at=when,
                     status="error" if block.get("is_error") else "ok",
-                    output_chars=_chars(block.get("content")),
+                    **_output(block.get("content")),
                 )
     return calls.order
 
@@ -318,6 +357,8 @@ def _codex(run_dir: Path) -> list[dict[str, Any]]:
     completed: list[dict[str, Any]] = []
     for event in _jsonl(run_dir / STREAM):
         item = event.get("item") or {}
+        if event.get("type") == "item.completed" and item.get("type") == "agent_message":
+            calls.say(item.get("text"))
         if (
             event.get("type") not in ("item.started", "item.completed")
             or item.get("type") not in _CODEX_TOOLS
@@ -336,7 +377,7 @@ def _codex(run_dir: Path) -> list[dict[str, Any]]:
             output = (
                 item.get("aggregated_output") if kind == "command_execution" else item.get("result")
             )
-            call["output_chars"] = _chars(output)
+            call.update(_output(output))
             completed.append(call)
     trace = list(_jsonl(run_dir / TRACE))
     for event in trace:
@@ -382,7 +423,7 @@ def _cursor(run_dir: Path) -> list[dict[str, Any]]:
                 call["status"] = "error"
             else:
                 call["status"] = _exit_status(call["exit_code"])
-            call["output_chars"] = _chars(success if success is not None else result)
+            call.update(_output(success if success is not None else result))
     for event in _jsonl(run_dir / TRACE):
         timed = calls.by_id.get(str((event.get("data") or {}).get("tool")))
         if timed is None:
@@ -414,7 +455,7 @@ def _grok_build(run_dir: Path) -> list[dict[str, Any]]:
         if status:
             call["status"] = status
         if "rawOutput" in update or "content" in update:
-            call["output_chars"] = _chars(update.get("rawOutput", update.get("content")))
+            call.update(_output(update.get("rawOutput", update.get("content"))))
     return calls.order
 
 
@@ -437,7 +478,7 @@ def _zcode(run_dir: Path) -> list[dict[str, Any]]:
             ),
             started_at=_epoch(times.get("start")),
             ended_at=_epoch(times.get("end")),
-            output_chars=_chars(output) if output is not None else None,
+            **_output(output),
         )
     return calls.order
 
@@ -467,7 +508,7 @@ def _devin(run_dir: Path) -> list[dict[str, Any]]:
             calls.get(
                 tool_call.get("toolCallId"),
                 ended_at=when,
-                output_chars=_chars(event.get("content")),
+                **_output(event.get("content")),
             )
     states = run_dir / "devin-session" / "tool_calls.jsonl"
     if states.exists():
@@ -499,7 +540,10 @@ def _muse_result(text: str) -> tuple[str, int | None]:
 def _muse_code(run_dir: Path) -> list[dict[str, Any]]:
     """Muse Code's archived session logs: committed tool calls and committed result batches, with recorded_at times."""
     logs = sorted(
-        run_dir.glob("muse-session-logs/**/session.jsonl"),
+        [
+            *run_dir.glob("muse-session-logs/**/session.jsonl"),
+            *run_dir.glob("muse-session-logs/**/session.jsonl.gz"),
+        ],
         key=lambda p: ("/subagent/" in p.as_posix(), p),
     )
     if not logs:
@@ -514,7 +558,9 @@ def _muse_code(run_dir: Path) -> list[dict[str, Any]]:
                 if not isinstance(event, dict):
                     continue
                 when = _epoch(record.get("recorded_at"))
-                if event.get("kind") == "assistant_tool_calls_committed":
+                if event.get("kind") == "assistant_message_committed" and agent is None:
+                    calls.say(event.get("text"), when)
+                elif event.get("kind") == "assistant_tool_calls_committed":
                     for item in event.get("tool_calls") or []:
                         call = calls.get(
                             item.get("call_id"),
@@ -533,7 +579,7 @@ def _muse_code(run_dir: Path) -> list[dict[str, Any]]:
                                 ended_at=when,
                                 status=status,
                                 exit_code=exit_code,
-                                output_chars=len(text),
+                                **_output(text),
                             )
     return calls.order
 
@@ -560,7 +606,7 @@ def _dsh(run_dir: Path) -> list[dict[str, Any]]:
                     message.get("toolCallId"),
                     ended_at=_epoch(event.get("time")),
                     status="error" if message.get("isError") else "ok",
-                    output_chars=_chars(message.get("content")),
+                    **_output(message.get("content")),
                 )
     return calls.order
 
@@ -584,7 +630,7 @@ def _pi(run_dir: Path) -> list[dict[str, Any]]:
                 exit_code=exit_code,
                 status=_exit_status(exit_code, failed=bool(event.get("isError"))),
                 duration_ms=event.get("durationMs"),
-                output_chars=_chars(output),
+                **_output(output),
             )
         elif kind == "message_end" and (event.get("message") or {}).get("role") == "toolResult":
             message = event["message"]
@@ -614,6 +660,7 @@ def _mirror(run_dir: Path) -> list[dict[str, Any]]:
     for row in rows:
         when = _epoch(row.get("time"))
         if row.get("role") == "assistant":
+            calls.say(row.get("text"), when)
             for item in row.get("tool_calls") or []:
                 calls.get(
                     item.get("id"),
@@ -633,7 +680,7 @@ def _mirror(run_dir: Path) -> list[dict[str, Any]]:
                 ended_at=when,
                 exit_code=exit_code,
                 status=_exit_status(exit_code, failed=row.get("success") is False),
-                output_chars=_chars(row.get("result")),
+                **_output(row.get("result")),
             )
             if isinstance(seconds, (int, float)) and seconds > 0:
                 call["duration_ms"] = round(seconds * 1000)
@@ -667,7 +714,7 @@ def _kimi_code(run_dir: Path) -> list[dict[str, Any]]:
                     ended_at=_epoch(row.get("time")),
                     status="error" if result.get("isError") else "ok",
                     duration_ms=result.get("durationMs"),
-                    output_chars=_chars(result.get("output")),
+                    **_output(result.get("output")),
                 )
     return calls.order
 
@@ -703,7 +750,7 @@ def _agy(run_dir: Path) -> list[dict[str, Any]]:
             ended_at=stamp,
             exit_code=exit_code,
             status=_exit_status(exit_code, failed=step.get("state") != "DONE"),
-            output_chars=_chars(output),
+            **_output(output),
             duration_ms=round(seconds * 1000) if isinstance(seconds, (int, float)) else None,
         )
     return calls.order
@@ -738,7 +785,7 @@ def _kiro(run_dir: Path) -> list[dict[str, Any]]:
                 ended_at=_iso(row.get("timestamp")),
                 exit_code=exit_code,
                 status=_exit_status(exit_code, failed=payload.get("success") is False),
-                output_chars=_chars(content),
+                **_output(content),
             )
     return calls.order
 
@@ -808,6 +855,43 @@ def extract(run_dir: Path, harness: str) -> list[dict[str, Any]]:
     if harness not in EXTRACTORS:
         raise CaptureUnavailable(f"no tool-call extractor for harness {harness!r}")
     return _finish(EXTRACTORS[harness](run_dir))
+
+
+def timeline(run_dir: Path, harness: str) -> list[dict[str, Any]]:
+    """What the agent wrote and did, in order, with tool output: the readable form of a run.
+
+    Each item is ``{"kind": "text", "text", "at"}`` or a normalized call with its
+    ``output`` added. Harnesses whose extractor finds no agent text fall back to
+    the ``assistant_text`` events in ``trace.jsonl``, placed by time where the
+    calls are timed and at the end where they are not. Nothing here is written
+    to disk or redacted: callers that store or send it do both.
+    """
+    if harness not in EXTRACTORS:
+        raise CaptureUnavailable(f"no tool-call extractor for harness {harness!r}")
+    raw = EXTRACTORS[harness](run_dir)
+    calls = [
+        {**done, "output": source["output"]} for done, source in zip(_finish(raw), raw, strict=True)
+    ]
+    said = list(raw.said) if isinstance(raw, _Order) else []
+    if not said and harness != "native":
+        for event in _jsonl(run_dir / TRACE):
+            text = (event.get("data") or {}).get("text")
+            if event.get("type") == "assistant_text" and isinstance(text, str) and text.strip():
+                when = _iso(event.get("ts"))
+                before = sum(
+                    bool(when and c["started_at"] and c["started_at"] <= when) for c in calls
+                )
+                timed = any(c["started_at"] for c in calls)
+                said.append((before if timed else len(calls), text, when))
+    items: list[dict[str, Any]] = []
+    queue = sorted(said, key=lambda entry: entry[0])
+    for position, call in enumerate(calls):
+        while queue and queue[0][0] <= position:
+            _, text, when = queue.pop(0)
+            items.append({"kind": "text", "text": text, "at": when})
+        items.append({**call, "tool_kind": call["kind"], "kind": "call"})
+    items.extend({"kind": "text", "text": text, "at": when} for _, text, when in queue)
+    return items
 
 
 def summary_block(calls: list[dict[str, Any]], harness: str) -> dict[str, Any]:

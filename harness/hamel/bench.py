@@ -1,0 +1,223 @@
+"""Read a benchmark into one shape, whatever format it is in.
+
+Two formats: VulcanBench suites (``metadata.json`` per task) and Harbor or
+Terminal-Bench tasks (``task.toml`` per task).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import tarfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from harness.analytics.analyze import task_text
+from harness.analytics.load import harbor_task
+from harness.suite import load_suite, resolve_suites_home
+
+_CLAIM_FILES = ("README.md", "CHARTER.md", "DESIGN.md")
+_TEXT_LIMIT = 400_000
+
+
+class BenchmarkError(ValueError):
+    """The benchmark cannot be read, with the reason."""
+
+
+@dataclass
+class BenchTask:
+    id: str
+    root: Path
+    prompt: str
+    #: Hidden test files: path inside ``tests/`` to text (binary files are left out).
+    tests: dict[str, str]
+    #: Digest of every hidden test file, binary ones too.
+    test_digests: dict[str, str]
+    gold: str
+    #: The files the agent starts with: path to digest.
+    start: dict[str, str]
+    metadata: dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @property
+    def digest(self) -> str:
+        """Changes when the prompt, the tests or the reference solution do."""
+        body = json.dumps([self.prompt, self.gold, sorted(self.test_digests.items())])
+        return hashlib.sha256(body.encode()).hexdigest()[:16]
+
+
+@dataclass
+class Benchmark:
+    id: str
+    name: str
+    root: Path
+    format: str  # vulcanbench | harbor
+    claim: str
+    claim_source: str
+    tasks: list[BenchTask]
+    #: Tasks the manifest names that are not on this machine.
+    absent: list[str] = field(default_factory=list)
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _tree(root: Path) -> dict[str, str]:
+    if not root.is_dir():
+        return {}
+    return {
+        p.relative_to(root).as_posix(): _digest(p.read_bytes())
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
+    }
+
+
+def _texts(root: Path) -> dict[str, str]:
+    out = {}
+    for path in sorted(root.rglob("*")) if root.is_dir() else []:
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > _TEXT_LIMIT:
+            continue
+        try:
+            out[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+    return out
+
+
+def start_mentions(task: BenchTask, words: list[str]) -> set[str]:
+    """Which of ``words`` appear in the files the agent starts with."""
+    wanted = {w: w.encode() for w in words}
+    found: set[str] = set()
+
+    def look(data: bytes) -> None:
+        found.update(w for w, raw in wanted.items() if w not in found and raw in data)
+
+    for folder in ("repo", "environment"):
+        for path in (task.root / folder).rglob("*") if (task.root / folder).is_dir() else ():
+            if path.is_file() and not path.is_symlink():
+                look(path.read_bytes())
+    snapshot = task.root / "repo_snapshot.tar.gz"
+    if snapshot.is_file():
+        with tarfile.open(snapshot, "r:gz") as tar:
+            for member in tar:
+                opened = tar.extractfile(member) if member.isfile() else None
+                if opened is not None:
+                    look(opened.read())
+    return found
+
+
+def _snapshot(path: Path) -> dict[str, str]:
+    out = {}
+    with tarfile.open(path, "r:gz") as tar:
+        for member in tar:
+            opened = tar.extractfile(member) if member.isfile() else None
+            if opened is not None:
+                out[member.name.removeprefix("./")] = _digest(opened.read())
+    return out
+
+
+def _vulcan_task(root: Path) -> BenchTask:
+    metadata = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
+    snapshot = root / "repo_snapshot.tar.gz"
+    start = _tree(root / "repo") or (_snapshot(snapshot) if snapshot.is_file() else {})
+    tests, digests = _texts(root / "tests"), _tree(root / "tests")
+    verifier = root / "verifier.py"
+    if verifier.is_file():
+        tests["../verifier.py"] = verifier.read_text(encoding="utf-8")
+        digests["../verifier.py"] = _digest(verifier.read_bytes())
+    gold = root / "gold_patch.diff"
+    return BenchTask(
+        id=root.name,
+        root=root,
+        prompt=task_text(root),
+        tests=tests,
+        test_digests=digests,
+        gold=gold.read_text(encoding="utf-8", errors="replace") if gold.is_file() else "",
+        start=start,
+        metadata=metadata,
+    )
+
+
+def _harbor_task(root: Path) -> BenchTask:
+    solution = _texts(root / "solution")
+    return BenchTask(
+        id=root.name,
+        root=root,
+        prompt=task_text(root),
+        tests=_texts(root / "tests"),
+        test_digests=_tree(root / "tests"),
+        gold="\n".join(f"--- {name} ---\n{text}" for name, text in solution.items()),
+        start=_tree(root / "environment"),
+        metadata=harbor_task(root),
+    )
+
+
+def _claim(root: Path, manifest: dict[str, Any]) -> tuple[str, str]:
+    """What the benchmark says about itself, and where it says it."""
+    description = manifest.get("description")
+    if isinstance(description, str) and len(description.split()) >= 5:
+        return description, "suite.json"
+    named = [manifest.get(k) for k in ("_charter", "charter", "plan")]
+    # A manifest may add a remark after the path; paths are relative to the repository root.
+    paths = [root / name for name in _CLAIM_FILES]
+    paths += [Path(m.group(0)) for n in named if isinstance(n, str) and (m := re.match(r"\S+", n))]
+    for path in paths:
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            if len(text.split()) >= 20:
+                return text[:8000], str(path)
+    return "", ""
+
+
+def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
+    """A benchmark by suite name, or by the path of a folder of tasks (or one task)."""
+    path = Path(target).expanduser()
+    wanted: list[str] | None = None
+    if not path.is_dir():
+        try:
+            suite = load_suite(target, suites_home=resolve_suites_home(suites_home))
+        except (ValueError, FileNotFoundError) as exc:
+            raise BenchmarkError(f"{target!r} is not a folder or a known suite ({exc})") from exc
+        path, wanted = suite.tasks_root, suite.task_ids
+    manifest: dict[str, Any] = {}
+    if (path / "suite.json").is_file():
+        manifest = json.loads((path / "suite.json").read_text(encoding="utf-8"))
+        listed = manifest.get("tasks")
+        if wanted is None and isinstance(listed, list):
+            wanted = [str(t) for t in listed]
+    alone = any((path / name).is_file() for name in ("metadata.json", "task.toml"))
+    roots = [path] if alone else sorted(p for p in path.iterdir() if p.is_dir())
+    if wanted is not None and not alone:
+        roots = [p for p in roots if p.name in set(wanted)]
+    tasks: list[BenchTask] = []
+    formats = set()
+    for root in roots:
+        if (root / "task.toml").is_file():
+            tasks.append(_harbor_task(root))
+            formats.add("harbor")
+        elif (root / "metadata.json").is_file():
+            tasks.append(_vulcan_task(root))
+            formats.add("vulcanbench")
+    if not tasks:
+        raise BenchmarkError(
+            f"no tasks in {path}. Each task needs a metadata.json (VulcanBench) or a task.toml "
+            "(Harbor, Terminal-Bench)."
+        )
+    have = {t.id for t in tasks}
+    private = manifest.get("private_tasks")
+    expected = [*(wanted or []), *(private if isinstance(private, dict) else [])]
+    claim, source = _claim(path, manifest)
+    name = str(manifest.get("display_name") or manifest.get("name") or path.name).split(" (")[0]
+    ident = target if not Path(target).expanduser().is_dir() else path.resolve().name
+    return Benchmark(
+        id=re.sub(r"[^A-Za-z0-9._-]+", "-", ident),
+        name=name,
+        root=path,
+        format="+".join(sorted(formats)),
+        claim=claim,
+        claim_source=source,
+        tasks=tasks,
+        absent=sorted({t for t in expected if t not in have}) if not alone else [],
+    )

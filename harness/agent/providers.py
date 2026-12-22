@@ -642,6 +642,23 @@ class AnthropicProvider(LLMProvider):
         )
 
 
+def _mock_analysis(messages: list[dict[str, Any]]) -> LLMResponse:
+    """A fixed trace-analysis answer: the first allowed label, quoting the first step shown."""
+    text = "\n".join(str(m.get("content", "")) for m in messages if m.get("role") == "user")
+    label = re.search(r'^- "([^"]+)": ', text, re.MULTILINE)
+    step = re.search(r"^\[([SAB]\d+)\] [^\n]*:\n([^\n]{5,80})", text, re.MULTILINE)
+    answer = {
+        "evidence": [{"step": step.group(1), "quote": step.group(2)}] if step else [],
+        "summary": "mock analysis",
+        "label": label.group(1) if label else "unclear",
+        "confidence": "low",
+        "problems": [],
+    }
+    return LLMResponse(
+        content=json.dumps(answer), usage=TokenUsage(prompt_tokens=200, completion_tokens=40)
+    )
+
+
 class MockProvider(LLMProvider):
     """Deterministic, offline provider for tests and demos.
 
@@ -673,7 +690,7 @@ class MockProvider(LLMProvider):
             resp.reported_cost_usd = 0.001
         return resp
 
-    def _scripted(self, messages: list[dict[str, Any]]) -> LLMResponse:
+    def _scripted(self, messages: list[dict[str, Any]]) -> LLMResponse:  # noqa: PLR0911, one per role
         # Judge requests (human_like ensemble) carry a sentinel: answer with a
         # fixed JSON score so the metric is deterministic offline.
         if any("VULCANBENCH_JUDGE" in str(m.get("content", "")) for m in messages):
@@ -698,6 +715,8 @@ class MockProvider(LLMProvider):
                 ),
                 usage=TokenUsage(prompt_tokens=140, completion_tokens=18),
             )
+        if any("VULCANBENCH_TRACE_ANALYSIS" in str(m.get("content", "")) for m in messages):
+            return _mock_analysis(messages)
         # Decide the next action purely from what has happened so far.
         called = [m for m in messages if m.get("role") == "tool"]
         steps = len(called)
@@ -1380,6 +1399,11 @@ def _to_anthropic_messages(
                     }
                 )
             out.append({"role": "assistant", "content": blocks})
+        elif m.get("cache_here"):
+            # Trace analytics asks several questions of one long recording: a breakpoint
+            # after the recording lets the next question read it at the cached price.
+            block = {"type": "text", "text": str(m.get("content", ""))}
+            out.append({"role": role, "content": [{**block, "cache_control": _CACHE_CONTROL}]})
         else:
             out.append({"role": role or "user", "content": str(m.get("content", ""))})
     return "\n".join(system_parts), out

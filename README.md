@@ -127,6 +127,36 @@ vulcanbench replay <id>
   threshold or any run errored. Other exit codes: `0` ok, `1` usage or error, `2`
   provider, `3` sandbox.
 
+## Find out why runs failed
+
+```bash
+vulcanbench traces scan runs/                                     # free: loops, timeouts, outliers
+vulcanbench traces analyze runs/ --model anthropic:<model>        # ready-made questions, your API key
+vulcanbench traces analyze runs/ --model <model> --ask "Did it run the tests?"
+```
+
+`analyze` comes with instructions for the questions people ask most: why runs failed,
+whether the grading was fair, whether the agent gamed the test, and where a pass and a
+failure of the same task parted. You see the cost before anything is sent. Every answer
+must quote the trace, and quotes that are not there are not counted. It reads Harbor
+(Terminal-Bench) runs too. Guide: [docs/TRACE_ANALYTICS.md](docs/TRACE_ANALYTICS.md).
+
+## Take the Hamel Test
+
+Would Hamel call your benchmark flawed?
+
+```bash
+vulcanbench hamel-test my-bench --runs runs/
+```
+
+It checks a benchmark for the problems described in
+[Lies, Damned Lies, and AI Benchmarks](https://hamel.dev/blog/posts/benchmarks/) by Hamel
+Husain and Antaripa Saha: rules the prompt never states, wrong answer keys, reachable
+answers, hidden timeouts, single attempts, and more. It says how to fix each one. Fix it,
+run it again, and repeat until it passes. It works on VulcanBench suites and on folders of
+Harbor or Terminal-Bench tasks. This is our reading of the post; the authors did not write
+or endorse it. Guide: [docs/HAMEL_TEST.md](docs/HAMEL_TEST.md).
+
 ## Included suites
 
 Scores are comparable only within one suite.
@@ -331,7 +361,8 @@ the operations log is [docs/judging/maintenance-v3-operations.md](docs/judging/m
 | `desktop/` | Mac app around the local dashboard |
 | `tests/` | Tests for the engine |
 
-Further reading: [ARCHITECTURE](docs/ARCHITECTURE.md), [METRICS](docs/METRICS.md),
+Further reading: [TRACE_ANALYTICS](docs/TRACE_ANALYTICS.md),
+[HAMEL_TEST](docs/HAMEL_TEST.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [METRICS](docs/METRICS.md),
 [REPRODUCIBILITY](docs/REPRODUCIBILITY.md), [HARNESS_BENCHMARKING](docs/HARNESS_BENCHMARKING.md),
 [CONTRIBUTING](CONTRIBUTING.md), [ROADMAP](docs/ROADMAP.md).
 

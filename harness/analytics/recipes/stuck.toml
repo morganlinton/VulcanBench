@@ -1,0 +1,20 @@
+title = "Where did agents get stuck?"
+about = "Explains runs that repeated a failing call, ran long or hit a limit."
+select = "stuck"
+include = ["task", "result"]
+
+instructions = """
+This run repeated failing calls, took unusually long, or hit a limit. Find the longest
+stretch where it made no progress. What was it trying to do, what kept it from working,
+and what, if anything, got it moving again? Cite the first and last step of the stretch.
+"""
+
+[labels]
+"same-fix-again" = "Repeated an attempt with little or no change, expecting a different result."
+"environment" = "Fought the environment: missing tools, permissions, paths, slow commands."
+"wrong-theory" = "Kept working from a wrong idea of the cause."
+"too-much-output" = "Lost track because output was cut off, too long or not read."
+"real-progress" = "Was not stuck: the time went into work that moved forward."
+
+[flags]
+problem = ["same-fix-again", "environment", "wrong-theory", "too-much-output"]

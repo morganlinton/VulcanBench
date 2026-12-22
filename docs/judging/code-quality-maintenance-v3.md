@@ -1531,6 +1531,309 @@ Everything is as in v3.26.3, for the Max level. Protocol id
 - Publication merges this directory with v3.26 to v3.26.3; no earlier record
   is rewritten.
 
+## Amendment v3.30.1, November 11, 2026: Claude Fable 5.2 at Max, judged by Muse Spark 1.3
+
+Everything is as in v3.30, for the Max level, with Muse Spark 1.3 alone.
+Protocol id `code-quality-maintenance-v3.30.1`; run directory
+`runs-code-quality-maintenance-v3.30.1`; runner
+`harness/maintenance_review_v3301.py`. Population record:
+`docs/results/swe-v4-fable52-2026-11/comparison-max.json`, built by
+`build_fable52_population.py --level max`.
+
+- Population: Fable 5.2's 23 Max runs through Claude Code 2.1.321 from
+  `bench/2026-11-09-fable52-frontier-v4`, run on November 10 and 11 after the
+  weekly Fable limit reset. Every run solved; none timed out, ended with an
+  empty patch or drew a fallback reply. Prepare refuses any run v3.30 judged.
+- Judge: Muse Spark 1.3 on the v3.30 settings and binary, with no new exam:
+  its v3.30 verdict gates this level, as v3.26.5 did for Muse Wonder Full.
+  Grok 4.6 failed the v3.30 exam (gate `g14_pair_2_1`, an order-inconsistent
+  pair) and takes no part. The owner chose Muse alone for Max on November 11.
+- Diagnostics: one repeat for the cell; one level, so no pairwise check.
+  Submission ids are `max-NNN`.
+- Publication merges this directory with v3.30; no earlier record is
+  rewritten.
+
+## Amendment v3.30.2, November 11, 2026: GPT-6.1 Sol takes Grok's seat on Claude Fable 5.2, Low to Extra high
+
+Protocol id `code-quality-maintenance-v3.30.2`; run directory
+`runs-code-quality-maintenance-v3.30.2`; runner
+`harness/maintenance_review_v3302.py`.
+
+- Why: Grok 4.6 failed the v3.30 exam, leaving Muse Spark 1.3 as the only
+  judge. The owner chose GPT-6.1 Sol for the empty seat across every level on
+  November 11, as GPT-5.6 Sol filled Grok's seat after the v3.9 exam (v3.10).
+  Sol is neutral for an Anthropic submission.
+- Population: the v3.30 freeze, byte for byte. Manifest, signals, diagnostic
+  selection, evidence and quirk keys are copied from the v3.30 directory and
+  must hash to what the v3.30 protocol recorded; controls and the calibration
+  order are rebuilt and must match too.
+- Judges: Sol takes the exam under v3.30.2 before any counted call, at medium
+  through Codex CLI 0.159.0 on the v3.20 transport, with the launcher and
+  native binary pinned by sha256 as in v3.27 and re-checked before every
+  stage. Muse's v3.30 calibration, reviews and probes are scored from the
+  v3.30 directory as a scored sibling.
+- If Sol fails its exam it makes no counted call, and Muse alone stands as
+  v3.30 published it.
+- Comparability: a Fable 5.2 score becomes a Muse Spark 1.3 and GPT-6.1 Sol
+  mean. The Claude Opus 5.5, GPT-6.1 Sol and GPT-6.1 Terra columns are Muse
+  Spark 1.3 and Grok 4.6 means, so cards against them carry a panel note;
+  Muse's own column is the like-for-like comparison.
+
+## Amendment v3.30.3, November 11, 2026: GPT-6.1 Sol's seat on Claude Fable 5.2 at Max
+
+Protocol id `code-quality-maintenance-v3.30.3`; run directory
+`runs-code-quality-maintenance-v3.30.3`; runner
+`harness/maintenance_review_v3303.py`.
+
+- Population: the v3.30.1 freeze, byte for byte, copied and checked as
+  v3.30.2 copies v3.30.
+- Judges: no new exam. Sol is gated by its v3.30.2 verdict and must use the
+  settings and Codex pins v3.30.2 examined; Muse's v3.30.1 reviews and probes
+  are scored from that directory, gated by its v3.30 verdict. Prepare refuses
+  to run until v3.30.1 is final and Sol has passed.
+- Publication merges v3.30.2 (Low to Extra high) and v3.30.3 (Max); no earlier
+  record is rewritten.
+
+## Amendment v3.30.4, November 12, 2026: GPT-6.1 Sol reviews Claude Fable 5.1, for a matched panel
+
+Protocol id `code-quality-maintenance-v3.30.4`; run directory
+`runs-code-quality-maintenance-v3.30.4`; runner
+`harness/maintenance_review_v3304.py`.
+
+- Why: Claude Fable 5.2 is published from Muse Spark 1.3 and GPT-6.1 Sol
+  (v3.30.2, v3.30.3); Claude Fable 5.1 from Muse Spark 1.3 and Grok 4.6 (v3.4).
+  Sol scores higher than Grok, so the columns did not share a panel. The owner
+  asked for Sol on the earlier columns on November 12.
+- A comparison record only: v3.4 is not amended, and Fable 5.1's published
+  board scores stay the Muse and Grok means.
+- Population: the Claude Fable 5.1 rows of the v3.4 freeze, byte for byte.
+  GPT-6 Astra's rows are dropped because Sol is an OpenAI model, and so is
+  every v3.4 diagnostic pair, since each sets an Astra submission against a
+  Fable one; the repeats keep the Fable cells. The v3.4 manifest, signals and
+  selection are checked against the v3.4 protocol before the subset is
+  derived, and each copied evidence file against its recorded hash.
+- Judges: no new exam. Every frozen field Sol was examined under in v3.30.2
+  equals v3.4's, so Sol is gated by its v3.30.2 verdict with the same settings
+  and Codex pins; Muse's v3.4 reviews and probes are scored from the v3.4
+  directory, gated by its v3.4 verdict.
+- Source runs: v3.4 was frozen on the earlier host, and Fable 5.1's source runs
+  did not survive the move. The frozen check's re-read of each source run is
+  skipped for this round; the evidence every judge reads is still checked
+  against its frozen hash before every stage.
+- Astra keeps its published Muse and Grok means; cards footnote it.
+
+## Amendment v3.30.5, November 12, 2026: GPT-6.1 Sol reviews Claude Opus 5.5, for a matched panel
+
+Protocol id `code-quality-maintenance-v3.30.5`; run directory
+`runs-code-quality-maintenance-v3.30.5`; runner
+`harness/maintenance_review_v3305.py`.
+
+- The second half of the owner's request: Claude Opus 5.5 is published from
+  Muse Spark 1.3 and Grok 4.6 (v3.15). A comparison record only; v3.15 is not
+  amended.
+- Population: the v3.15 freeze, byte for byte, copied and checked as v3.30.2
+  copies v3.30.
+- Judges: as v3.30.4, with Muse's v3.15 reviews and probes as the scored
+  sibling, gated by its v3.15 verdict.
+- Source runs: restored from the private backup (`runs-effort-opus55`) and
+  re-read before every stage, with the earlier host's recorded prefix moved
+  to the repository root.
+
+## Amendment v3.31, November 18, 2026: GPT-6.2 Sol, judged by Muse Spark 1.3 and Grok 4.6
+
+The v3.30 protocol on a new population. Nothing in the rubric, controls,
+quirk keys, gates, repeats, seed, weights, judge settings or Cursor pin
+changes. Protocol id `code-quality-maintenance-v3.31`; run directory
+`runs-code-quality-maintenance-v3.31`; runner
+`harness/maintenance_review_v331.py`, derived from the v3.30 runner.
+Population record: `docs/results/swe-v4-gpt62-sol-2026-11/comparison.json`,
+built by `scripts/cii-v4-board/build_gpt62sol_population.py`.
+
+- Population: the November 2026 GPT-6.2 Sol sweep of Frontier v4
+  (`gpt-6.2-sol`) through Codex CLI 0.166.0 on the ChatGPT subscription
+  (solver `codex:gpt-6.2-sol`), Low to Max (Extra high is Codex's `xhigh`),
+  one attempt per task and level, 115 runs, from
+  `bench/2026-11-17-gpt62-sol-frontier-v4`, so task hashes match the suite
+  lock and no bridge is used. No run timed out and none ended with an empty
+  patch, so every cell freezes at 23.
+- Judges: Muse Spark 1.3 and Grok 4.6, the pair behind the Claude Opus 5.5
+  (v3.15), GPT-6.1 Sol (v3.18) and GPT-6.1 Terra (v3.29) columns. Both are
+  neutral for an OpenAI submission (owner choice in chat, November 18) and
+  retake the exam under v3.31 before any counted call. GPT-6.1 Sol, the
+  second seat in v3.27, v3.28 and v3.30.2 onward, is from the submission's
+  own lab and does not sit.
+- Grok 4.6 failed the v3.30 exam (gate `g14_pair_2_1`). v3.31 is a new
+  freeze, so Grok sits its exam afresh. If it fails again, Muse alone
+  publishes under the single-panel rule and the failure is disclosed; a
+  replacement seat is the owner's call.
+- Cursor: pinned to `2026.10.01-e373342` and the digest v3.24 recorded, as in
+  v3.29 and v3.30. Cursor has since updated its shared launcher to
+  `2026.11.05-86047df`; the round judges through the pinned version's own
+  launcher and re-checks its digest before every stage.
+- Diagnostics: one repeat per cell and one pair per level, each task set
+  against the level two steps up (wrapping), as in v3.29.
+- Comparability: a GPT-6.2 Sol score is a Muse Spark 1.3 and Grok 4.6 mean,
+  the same panel as the GPT-6.1 Sol, GPT-6.1 Terra and Claude Opus 5.5
+  columns.
+
+## Amendment v3.32, November 21, 2026: Gemini 4 Neon, judged by Muse Spark 1.3 and Grok 4.6
+
+The v3.31 protocol on a new population. Nothing in the rubric, controls,
+quirk keys, gates, repeats, seed, weights, judge settings or Cursor pin
+changes. Protocol id `code-quality-maintenance-v3.32`; run directory
+`runs-code-quality-maintenance-v3.32`; runner
+`harness/maintenance_review_v332.py`, derived from the v3.31 runner.
+Population record: `docs/results/swe-v4-gemini4-neon-2026-11/comparison.json`,
+built by `scripts/cii-v4-board/build_neon_population.py`.
+
+- Population: the November 2026 Gemini 4 Neon sweep of Frontier v4
+  (`gemini-4-neon`) through Antigravity CLI 1.5.12 on the Google AI Pro
+  subscription (solver `agy:gemini-4-neon`), Low to Extra high (Extra high
+  is agy's `xhigh`; Neon has no Max), one attempt per task and level, 92
+  runs, from `bench/2026-11-20-gemini4-neon-frontier-v4`, so task hashes
+  match the suite lock and no bridge is used. No run timed out and none
+  ended with an empty patch, so every cell freezes at 23. Attempts the AI
+  Pro quota refused were infrastructure failures, discarded and rerun
+  fresh; they are not in the population.
+- Judges: Muse Spark 1.3 and Grok 4.6, the pair behind the Claude Opus 5.5
+  (v3.15), GPT-6.1 Sol (v3.18), GPT-6.1 Terra (v3.29) and GPT-6.2 Sol
+  (v3.31) columns. Both are neutral for a Google submission (owner choice in
+  chat, November 21) and retake the exam under v3.32 before any counted
+  call. If either fails, the other publishes alone under the single-panel
+  rule and the failure is disclosed.
+- Cursor: pinned to `2026.10.01-e373342` and the digest v3.24 recorded, as in
+  v3.29 to v3.31. Cursor's shared launcher now points at
+  `2026.11.19-f005e9d`; the round judges through the pinned version's own
+  launcher and re-checks its digest before every stage.
+- Diagnostics: one repeat per cell and one pair per level, each task set
+  against the level two steps up (wrapping over four levels), as in v3.30.
+- Comparability: a Gemini 4 Neon score is a Muse Spark 1.3 and Grok 4.6
+  mean, the same panel as the GPT-6.2 Sol, GPT-6.1 Sol, GPT-6.1 Terra and
+  Claude Opus 5.5 columns.
+
+## Amendment v3.33, November 23, 2026: GPT-6.2 Astra, judged by Muse Spark 1.3 and Grok 4.6
+
+The v3.32 protocol on a new population. Nothing in the rubric, controls,
+quirk keys, gates, repeats, seed, weights, judge settings or Cursor pin
+changes. Protocol id `code-quality-maintenance-v3.33`; run directory
+`runs-code-quality-maintenance-v3.33`; runner
+`harness/maintenance_review_v333.py`, derived from the v3.31 runner (the
+last five-level Codex population).
+Population record: `docs/results/swe-v4-gpt62-astra-2026-11/comparison.json`,
+built by `scripts/cii-v4-board/build_gpt62astra_population.py`.
+
+- Population: the November 2026 GPT-6.2 Astra sweep of Frontier v4
+  (`gpt-6.2-astra`) through Codex CLI 0.166.0 on the ChatGPT subscription
+  (solver `codex:gpt-6.2-astra`), Low to Max (Extra high is Codex's
+  `xhigh`), one attempt per task and level, 115 runs, from
+  `bench/2026-11-22-gpt62-astra-frontier-v4`, so task hashes match the
+  suite lock and no bridge is used. No run timed out and none ended with an
+  empty patch, so every cell freezes at 23.
+- Judges: Muse Spark 1.3 and Grok 4.6, the pair behind the Claude Opus 5.5
+  (v3.15), GPT-6.1 Sol (v3.18), GPT-6.1 Terra (v3.29), GPT-6.2 Sol (v3.31)
+  and Gemini 4 Neon (v3.32) columns. Both are neutral for an OpenAI
+  submission (owner choice in chat, November 23) and retake the exam under
+  v3.33 before any counted call. If either fails, the other publishes alone
+  under the single-panel rule and the failure is disclosed.
+- Cursor: pinned to `2026.10.01-e373342` and the digest v3.24 recorded, as in
+  v3.29 to v3.32. Cursor's shared launcher now points at
+  `2026.11.22-e9042b2`; the round judges through the pinned version's own
+  launcher and re-checks its digest before every stage.
+- Diagnostics: one repeat per cell and one pair per level, each task set
+  against the level two steps up (wrapping over five levels), as in v3.31.
+- Comparability: a GPT-6.2 Astra score is a Muse Spark 1.3 and Grok 4.6
+  mean, the same panel as the GPT-6.2 Sol, Gemini 4 Neon, GPT-6.1 Sol,
+  GPT-6.1 Terra and Claude Opus 5.5 columns.
+
+## Amendment v3.34, December 3, 2026: Amazon Ergo, judged by Muse Spark 1.3 and Grok 4.6
+
+The v3.33 protocol on a new population. Nothing in the rubric, controls,
+quirk keys, gates, seed, weights, judge settings or Cursor pin changes.
+Protocol id `code-quality-maintenance-v3.34`; run directory
+`runs-code-quality-maintenance-v3.34`; runner
+`harness/maintenance_review_v334.py`, derived from the v3.33 runner.
+Population record: `docs/results/swe-v4-amazon-ergo-2026-12/comparison.json`,
+built by `scripts/cii-v4-board/build_ergo_population.py`.
+
+- Population: the December 2026 Amazon Ergo column of Frontier v4
+  (`amazon-ergo`) through Kiro CLI 3.8.1 on the owner's Kiro Pro+ plan
+  (solver `kiro:amazon-ergo`), one column at Kiro's default with no
+  `--effort` (Kiro withdrew Ergo's effort options on December 2; owner
+  decision December 3), one attempt per task, from
+  `bench/2026-12-03-amazon-ergo-frontier-v4-default`, so task hashes match
+  the suite lock and no bridge is used. The cell freezes at 19: three runs
+  hit Kiro's 300-request turn cap and did not finish, and one ended with an
+  empty patch. Kiro reports credits, not tokens, so rows carry Kiro credits
+  and no token counts.
+- Judges: Muse Spark 1.3 and Grok 4.6, the pair behind the Claude Opus 5.5,
+  GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Sol, Gemini 4 Neon and GPT-6.2 Astra
+  columns. Both are neutral for an Amazon submission (owner choice in chat,
+  December 3) and retake the exam under v3.34 before any counted call. If
+  either fails, the other publishes alone under the single-panel rule and
+  the failure is disclosed.
+- Cursor: pinned to `2026.10.01-e373342` and the digest v3.24 recorded, as in
+  v3.29 to v3.33. The round judges through the pinned version's own launcher
+  and re-checks its digest before every stage.
+- Diagnostics: one cell, so five repeats drawn from it (the first five
+  submissions in the seeded order) and no pairs, since a pair sets one task
+  at two levels. Diagnostics do not gate publication.
+- Comparability: an Amazon Ergo score is a Muse Spark 1.3 and Grok 4.6 mean,
+  the same panel as the GPT-6.2 Astra, GPT-6.2 Sol, Gemini 4 Neon, GPT-6.1
+  Sol, GPT-6.1 Terra and Claude Opus 5.5 columns.
+
+## Amendment v3.35, December 6, 2026: Amazon Ergo, judged by GPT-6.1 Sol and Grok 4.6
+
+The v3.34 round on the same population, with GPT-6.1 Sol in Muse Spark
+1.3's seat. v3.34 stopped on its first Muse call when Meta's API refused it
+(402, a billing issue), before any counted call; the owner chose Sol for the
+seat (chat, December 6). Protocol id `code-quality-maintenance-v3.35`; run
+directory `runs-code-quality-maintenance-v3.35`; runner
+`harness/maintenance_review_v335.py`, derived from the v3.34 runner, with
+the Sol transport from v3.27.
+
+- Population, rubric, controls, quirk keys, gates, seed, weights and
+  diagnostics: unchanged from v3.34 (one cell at Kiro's default, 19 judged
+  runs, 4 excluded; five repeats, no pairs).
+- Judges: GPT-6.1 Sol at medium through the v3.20 Sol transport and the
+  Codex CLI 0.159.0 pins of v3.27 (as in v3.27, v3.28 and v3.30.2), and
+  Grok 4.6 through Cursor pinned to `2026.10.01-e373342`. Both are neutral
+  for an Amazon submission and take the exam under v3.35 before any counted
+  call. If either fails, the other publishes alone under the single-panel
+  rule and the failure is disclosed.
+- Comparability: an Amazon Ergo score is a GPT-6.1 Sol and Grok 4.6 mean.
+  The GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon columns are Muse Spark
+  1.3 and Grok 4.6 means, so the comparison shares one judge, not both.
+
+## Amendment v3.36, December 13, 2026: Muse Ember 1.1, judged by GPT-6.1 Sol and Grok 4.6
+
+The v3.35 panel applied to Muse Ember 1.1's Frontier v4 sweep. Protocol id
+`code-quality-maintenance-v3.36`; run directory
+`runs-code-quality-maintenance-v3.36`; runner
+`harness/maintenance_review_v336.py`, derived from the v3.35 runner, with
+the five-level diagnostics of v3.33. The population is built by
+`scripts/cii-v4-board/build_ember_population.py`.
+
+- Population: Muse Ember 1.1 through Muse Code 1.4.28 on the subscription
+  sign-in in Standard mode, five levels (Low to Max), 23 tasks each, run
+  from `bench/2026-12-10-muse-ember11-frontier-v4`. 114 finished runs are
+  judged; one is excluded (Medium lodgecore, 3-hour timeout). One attempt
+  broken by host sleep was set aside unscored and its task rerun
+  (docs/DECISIONS.md, 2026-12-12).
+- Rubric, controls, quirk keys, gates, seed and weights: unchanged from
+  v3.35.
+- Diagnostics: one repeat per level and five same-task pairs two levels
+  apart, as in v3.33.
+- Judges: GPT-6.1 Sol at medium through the v3.20 Sol transport and the
+  Codex CLI 0.159.0 pins of v3.27, and Grok 4.6 through Cursor pinned to
+  `2026.10.01-e373342`. Muse Spark 1.3 is a Meta model and cannot judge a
+  Meta submission. Both judges are neutral for a Meta submission and take
+  the exam under v3.36 before any counted call. If either fails, the other
+  publishes alone under the single-panel rule and the failure is disclosed.
+- Comparability: a Muse Ember 1.1 score is a GPT-6.1 Sol and Grok 4.6 mean,
+  like Amazon Ergo's. The GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon
+  columns are Muse Spark 1.3 and Grok 4.6 means, so that comparison shares
+  one judge, not both.
+
 ## Not yet done
 
 - v3.4 calibration results for Muse Spark 1.3, v3.3 results for Grok 4.6,

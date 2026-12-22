@@ -1,9 +1,10 @@
-# QUICKSTART.md
+# Quickstart
 
-One-command local setup and first run (v1).
+From a fresh clone to a first real run. The [README](../README.md) has the short
+version, including how to build your own benchmark.
 
 ## Prerequisites
-- Python >=3.12
+- Python 3.12 or newer (macOS ships 3.9: `brew install python@3.12`)
 - Node.js >=20 (for dashboard)
 - Docker Desktop (for real sandbox runs; optional for dry-run stubs)
 - Git + Git LFS (`git lfs install`)
@@ -18,18 +19,16 @@ source .venv/bin/activate
 vulcanbench --help
 ```
 
-Dashboard:
+Dashboard (optional):
 ```bash
-cd dashboard
-npm install
-npm run dev
-# open http://localhost:3000
+(cd dashboard && npm install)
+make gui                      # http://localhost:3000
 ```
 
 ## Smoke test (offline, free)
 
-`mock:synthetic` is deterministic and free, use it to confirm the harness runs
-end-to-end before spending any tokens. `--sandbox local` skips Docker, which is
+`mock:synthetic` is deterministic and free, so use it to confirm VulcanBench runs
+end to end before spending any tokens. `--sandbox local` skips Docker, which is
 fine here because the mock model's commands are canned (real models default to
 the Docker sandbox):
 
@@ -63,12 +62,9 @@ with a spend cap:
 
 ```bash
 vulcanbench run --task py-topo-sort-cycle \
-  --model openai:gpt-4o-mini \
-  --no-judges
-vulcanbench run --task py-topo-sort-cycle \
-  --model zai:glm-5.2 \
-  --no-judges
-vulcanbench replay --run-id <latest>   # self-contained HTML trace of the run
+  --model anthropic:claude-haiku-5-5 \
+  --no-judges --max-run-cost 1
+vulcanbench replay <run-id>            # path to the run's HTML replay
 ```
 
 **4. Scale to the whole suite** with repeats (for pass@k ± stderr), bounded
@@ -76,7 +72,7 @@ parallelism, and a hard spend cap, then build a shareable report:
 
 ```bash
 vulcanbench run --suite v1 \
-  --model anthropic:claude-sonnet-4-6 \
+  --model anthropic:claude-sonnet-5-5 \
   --sandbox docker --repeat 3 --max-concurrency 4 --max-cost 5.00
 vulcanbench report --suite v1 -o report.md
 ```
@@ -84,7 +80,7 @@ vulcanbench report --suite v1 -o report.md
 > **Cost & safety notes**
 > - Estimate spend before a benchmark (uses local `./runs` history when present,
 >   bundled priors on fresh installs):
->   `vulcanbench estimate --suite v1-compare --model openai:gpt-5.5`
+>   `vulcanbench estimate --suite v1-compare --model openai:gpt-6.2-sol`
 > - Preflight task health before a full suite spend:
 >   `make validate-tasks-docker` (gold + verifiers inside Docker; builds base + Rust images)
 > - `--judges` is **on by default** (a 3-model `human_like` ensemble reusing the
@@ -112,27 +108,28 @@ vulcanbench harness doctor
 
 vulcanbench run --task py-topo-sort-cycle \
   --harness claude-code --billing subscription \
-  --model claude-opus-4-8 --sandbox local --no-judges
+  --model claude-opus-5-5 --sandbox local --no-judges
 
 vulcanbench run --task py-topo-sort-cycle \
   --harness codex --billing subscription \
-  --model gpt-5.6-sol --no-judges
+  --model gpt-6.2-sol --no-judges
 ```
 
 What to know before using it:
 
 - **You're benchmarking model + vendor harness**, not the uniform VulcanBench
-  loop. `claude-code:claude-opus-4-8` results are *not comparable* to
-  `anthropic:claude-opus-4-8` columns, the summary records
+  loop. `claude-code:claude-opus-5-5` results are *not comparable* to
+  `anthropic:claude-opus-5-5` columns, the summary records
   `cli_agent.harness` so they can't be silently mixed. Use it for cheap dev
   iterations, task authoring, and smoke tests; keep API runs for published
   cross-provider numbers.
 - **Cost bases stay separate.** `economics` records marginal cash, overage,
   allocated plan cost, quota, and API-equivalent value independently. Unknown
   values remain unknown rather than becoming a misleading `$0`.
-- **`--sandbox local` is required.** Claude Code executes its own tools on
-  your host (that's the harness being benchmarked); the docker sandbox would
-  verify in a different environment than the agent ran in.
+- **Claude Code needs `--sandbox local` or `--agent-container`.** By default it
+  runs its own tools on your host, and `--sandbox local` is how you accept that.
+  `--agent-container` runs it inside a container instead. The other products
+  work with the default Docker sandbox.
 - **Subscription limits are run errors, not zeros.** If a Max 5-hour window or
   weekly cap is hit mid-suite, the run records an error instead of a 0 score;
   resume the gaps later with `--only-missing`.
@@ -187,7 +184,7 @@ interrupted or partial column is *resumed* rather than re-run. Stale cached runs
 
 ```bash
 # run a column; if it's interrupted or you add tasks, re-run to fill only the gaps
-vulcanbench run --suite v2 -m anthropic:claude-opus-4-8 --effort high \
+vulcanbench run --suite v2 -m anthropic:claude-opus-5-5 --effort high \
   --only-missing --max-run-cost 2.50 --sandbox docker
 ```
 

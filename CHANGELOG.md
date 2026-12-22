@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Trace analytics**: `vulcanbench traces` reads recorded VulcanBench and Harbor
+  runs. `scan` flags loops, timeouts and outliers without a model; `show` writes one
+  run as a readable page; `analyze` asks a model on your own API key, with six
+  ready-made questions, your own `--ask` question or your own recipe file. It shows
+  the cost and asks before sending, checks every quote against the trace, and saves
+  answers so a repeat is free. `agreement` compares the model's labels with yours;
+  `index` and `sql` query runs with read-only SQL. See `docs/TRACE_ANALYTICS.md`.
+- **The Hamel Test**: `vulcanbench hamel-test` checks a benchmark against the
+  criticisms in Hamel Husain and Antaripa Saha's "Lies, Damned Lies, and AI
+  Benchmarks", says how to fix each one, picks the traces to read, and tracks
+  progress between rounds. Works on VulcanBench suites and Harbor or Terminal-Bench
+  task folders. Not written or endorsed by the authors. See `docs/HAMEL_TEST.md`.
+
+### Fixed
+
+- Runs through an agent product now record `cli_agent.timed_out` in their summary.
+  A run cut off at its time limit used to look like a wrong answer.
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

@@ -1,0 +1,18 @@
+title = "Same task, different result: where did they part?"
+about = "Puts a pass and a failure of the same task side by side and finds where they diverged."
+select = "pairs"
+include = ["task", "patch", "result"]
+
+instructions = """
+You are given two attempts at the same task. Attempt A passed. Attempt B failed. Find the
+step where they parted: the decision, observation or skipped check that best explains the
+different result. Ignore differences that did not matter. Quote both attempts, using the
+step numbers with their letter (A12, B7).
+"""
+
+[labels]
+"looked-further" = "A inspected or tested something that B did not."
+"better-plan" = "A chose an approach that B considered and dropped, or never considered."
+"caught-mistake" = "Both made the mistake; only A noticed and fixed it."
+"persistence" = "A kept going where B stopped."
+"chance" = "Nothing in the traces explains it beyond small random differences."

@@ -30,6 +30,7 @@ from harness.agent.cli_agents import (
 )
 from harness.agent.loop import run_agent
 from harness.agent.providers import ProviderError, reports_live_cost
+from harness.analytics.commands import register_trace_commands
 from harness.calibration import calibrate_tasks, calibration_to_markdown
 from harness.compare import build_matrix
 from harness.console import (
@@ -43,6 +44,7 @@ from harness.console import (
 )
 from harness.cost_estimate import estimate_plan
 from harness.effort import DEFAULT_SWEEP_EFFORTS, parse_efforts
+from harness.hamel.commands import register_hamel_command
 from harness.leaderboard import aggregate_by_model, scan_leaderboard
 from harness.pricing import is_priced
 from harness.provenance import (
@@ -1897,6 +1899,12 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915, one add_argumen
 
     sub = add_group(commands, "suite", "Build, freeze and check suites outside the checkout")
     register_suite_commands(sub)  # GUI marker: suite command group
+
+    register_trace_commands(
+        add_group(commands, "traces", "Look at recorded runs, and ask a model about them")
+    )
+
+    register_hamel_command(commands)
 
     register_voice_commands(
         add_group(commands, "voice", "Voice Eval Suite: text-vs-audio delta measurement")

@@ -77,6 +77,9 @@ PRICES: dict[str, dict[str, float]] = {
     "anthropic:claude-fable-5-2": {"input": 8.00, "cached_input": 0.20, "output": 40.00},
     # Opus 5.5 cache hits are 0.05x base input ($0.20/M), not the standard
     # 0.1x, so cached_input is stated explicitly rather than defaulted.
+    # Opus 5.6 and Sonnet 5.6 verified 2026-12-22 on platform.claude.com; same cache rule.
+    "anthropic:claude-opus-5-6": {"input": 4.00, "cached_input": 0.20, "output": 20.00},
+    "anthropic:claude-sonnet-5-6": {"input": 2.00, "cached_input": 0.10, "output": 10.00},
     "anthropic:claude-opus-5-5": {"input": 4.00, "cached_input": 0.20, "output": 20.00},
     "anthropic:claude-opus-5": {"input": 5.00, "output": 25.00},
     "anthropic:claude-opus-4-8": {"input": 5.00, "output": 25.00},

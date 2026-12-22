@@ -2155,6 +2155,8 @@ class CliAgentOutcome:
             "model_identity_confidence": self.model_identity_confidence,
             "session_id": self.session_id,
             "subtype": self.subtype,
+            # Without this a run cut off at its limit reads like a wrong answer.
+            "timed_out": self.timed_out,
             "num_turns": self.num_turns,
             "cached_input_tokens": self.cached_input_tokens,
             "reasoning_output_tokens": self.reasoning_output_tokens,
@@ -3172,10 +3174,13 @@ class ClaudeCodeProvider(LLMProvider):
         except subprocess.TimeoutExpired as e:
             raise ProviderError("claude code judge/grader call timed out") from e
         if proc.returncode != 0:
-            raise ProviderError(
-                f"claude code judge call failed (exit {proc.returncode}): "
-                f"{(proc.stderr or proc.stdout)[-300:]}"
-            )
+            try:  # a refusal is usually one plain sentence inside the JSON
+                detail = str(json.loads(proc.stdout)["result"])[:300]
+            except (ValueError, KeyError, TypeError):
+                detail = (proc.stderr or proc.stdout)[-300:]
+            if _LIMIT_PATTERN.search(detail):
+                raise SubscriptionQuotaError(f"claude code subscription limit hit: {detail}")
+            raise ProviderError(f"claude code judge call failed (exit {proc.returncode}): {detail}")
         try:
             body: dict[str, Any] = json.loads(proc.stdout)
         except json.JSONDecodeError as e:

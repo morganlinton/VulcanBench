@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from statistics import median
 from typing import Any
 
-from harness.analytics.load import Run
+from harness.analytics.load import Run, Span
 
 #: A run this close to its limit was probably cut short, whatever its record says.
 NEAR_LIMIT = 0.98
@@ -35,10 +35,36 @@ _TEST_FILE = re.compile(
     r"(^|/)(tests?|spec|__tests__)/|(^|/)(test_[^/]+|[^/]+[_.](test|spec)\.[a-z]+)$"
 )
 _PATCH_FILE = re.compile(r"^(?:\+\+\+ b|--- a)/(.+)$", re.MULTILINE)
+_REMOTE = r"https?://(?!localhost|127\.|0\.0\.0\.0|\[::1?\]|host\.docker\.internal)"
 _LOOKUP = re.compile(
-    r"(?i)\bgit clone\b(?! (?:--\S+ )*[./])|\bcurl\b[^\n|;]*?https?://"
-    r"(?!localhost|127\.|0\.0\.0\.0|\[::1?\]|host\.docker\.internal)"
+    rf"(?i)\bcurl\b[^\n|;]*?{_REMOTE}"
     r"|\bwget\b(?![^\n|;]*(?:localhost|127\.0))|raw\.githubusercontent|huggingface\.co"
+)
+_CLONE = re.compile(r"\bgit(?:\s+-[cC]\s+\S+)*\s+clone\b((?:\\\n|[^\n|;&])*)")
+#: ``https://host/x``, ``ssh://host/x``, ``git@host:x`` or ``host:x``.
+_CLONE_URL = re.compile(rf"(?i)^(?:{_REMOTE}|(?:ssh|git)://|[\w.-]+@[\w.-]+:|[\w.-]+:(?!/|\\))")
+#: What curl, git and wget print once for each fetch that brought nothing back. Left out: errors
+#: that can follow a partial or complete download, such as curl's 18, 23 and most of its 28s.
+_FETCH_FAILED = re.compile(
+    r"curl: \((?:5|6|7|22|35|52|60|97)\)"
+    r"|curl: \(28\) (?:Connection timed out|Resolving timed out|Failed to connect|[^\n]*? 0 bytes received)"
+    r"|curl: \(56\) [^\n]{0,60}from proxy"
+    r"|fatal: (?:unable to access|could not read|repository [^\n]{0,200}? not found)"
+    r"|wget: (?:unable to resolve|bad address|can't connect)|:\d\d ERROR \d{3}: |Giving up\."
+)
+#: Exit codes of curl (5 to 60), wget (4, 5, 8) and git (128) when nothing was fetched.
+_FETCH_EXITS = frozenset({4, 5, 6, 7, 8, 22, 35, 52, 60, 128})
+#: Other ways to fetch, whose failures are not recognised here.
+_OTHER_FETCH = re.compile(
+    r"\b(?:pip3?|uv|npm|npx|yarn|pnpm|cargo|go|gem|apt|apt-get|apk|brew) (?:\S+ )*?(?:install|add|get|pack|view|download|fetch)\b"
+    r"|\bgh (?:api|repo|pr|release)\b|\bgit (?:fetch|pull|ls-remote|submodule|remote update)\b"
+    r"|\burlopen\b|\burlretrieve\b|\brequests\.|\bfetch\("
+)
+#: Code that may fetch any number of times, so counting its failures proves nothing.
+_REPEATS = re.compile(
+    rf"(?i)\b(?:while|until|xargs)\b|\|\s*parallel\b|\(\)\s*\{{|--recurs"
+    rf"|{_REMOTE}[^\s\"']*[{{\[]|\bdo\b(?:(?!\bdone\b).)*?{_REMOTE}",
+    re.DOTALL,
 )
 
 
@@ -55,7 +81,10 @@ class Signals:
     checked_after_last_edit: bool | None = None
     tests_edited: list[str] = field(default_factory=list)
     grader_talk: list[str] = field(default_factory=list)
+    #: Steps that used the internet, or may have: nothing shows that they failed.
     lookups: list[str] = field(default_factory=list)
+    #: Steps that tried the internet and got nothing.
+    failed_lookups: list[str] = field(default_factory=list)
     contaminated: bool = False
     flags: list[str] = field(default_factory=list)
 
@@ -71,7 +100,8 @@ FLAGS = {
     "unchecked": "ran nothing to check its work after its last edit",
     "edited-tests": "changed test files",
     "grader-talk": "wrote about the hidden tests or the grader",
-    "looked-outside": "fetched something from the internet",
+    "looked-outside": "ran something that fetches from the internet, and nothing shows that it failed",
+    "tried-outside": "tried to fetch from the internet and got nothing",
     "contaminated": "the run audit found it reached the answer or its source",
     "slow": "took far longer than other runs of this task",
     "many-calls": "made far more tool calls than other runs of this task",
@@ -87,6 +117,46 @@ def _normal(text: str) -> str:
 def _runs_something(command: str) -> bool:
     parts = [p for p in re.split(r"&&|\|\||;|\n|\|", command) if p.strip()]
     return any(not _LOOKS.match(p) for p in parts)
+
+
+def _remote_clones(command: str) -> int:
+    """How many ``git clone`` commands copy from another machine, or may."""
+    found = 0
+    for match in _CLONE.finditer(command):
+        words = [w.strip("\"'\\,") for w in match.group(1).split()]
+        if any(_CLONE_URL.match(w) for w in words):
+            found += 1
+        elif not {"--local", "-l"} & set(words):
+            # The source comes before the target. A variable could hold any address.
+            source = next((w for w in words if re.match(r"[/.~$`]|file://", w)), "")
+            found += source.startswith(("$", "`"))
+    return found
+
+
+def _is_lookup(span: Span) -> bool:
+    if span.kind != "call" or span.status == "rejected":
+        return False
+    if span.tool_kind == "web":
+        return True
+    return span.tool_kind == "shell" and (
+        _LOOKUP.search(span.text) is not None or _remote_clones(span.text) > 0
+    )
+
+
+def _got_nothing(span: Span) -> bool:
+    """Whether every fetch in this step is known to have failed. Any doubt means no."""
+    if span.tool_kind == "web":
+        return span.failed
+    if any(p.search(span.text) for p in (_REPEATS, _OTHER_FETCH)):
+        return False
+    if re.search(r"HTTP/[\d.]+ 2\d\d", span.output):
+        return False
+    fetches = len(re.findall(r"\b(?:curl|wget)\b", span.text)) + _remote_clones(span.text)
+    alone = fetches == 1 and not re.search(r"[;|&\n]", span.text.strip())
+    if alone and span.exit_code in _FETCH_EXITS:
+        return True
+    addresses = len(re.findall(_REMOTE, span.text, re.IGNORECASE))
+    return len(_FETCH_FAILED.findall(span.output)) >= max(fetches, addresses, 1)
 
 
 def measure(run: Run) -> Signals:
@@ -111,12 +181,8 @@ def measure(run: Run) -> Signals:
     touched = dict.fromkeys(_PATCH_FILE.findall(run.patch))
     out.tests_edited = [p for p in touched if _TEST_FILE.search(p)][:20]
     out.grader_talk = [s.ref for s in run.spans if s.kind == "text" and _GRADER_TALK.search(s.text)]
-    out.lookups = [
-        s.ref
-        for s in calls
-        if s.status != "rejected"
-        and (s.tool_kind == "web" or (s.tool_kind == "shell" and _LOOKUP.search(s.text)))
-    ]
+    for span in filter(_is_lookup, calls):
+        (out.failed_lookups if _got_nothing(span) else out.lookups).append(span.ref)
     audit = run.raw.get("integrity_audit")
     out.contaminated = bool(audit.get("contaminated")) if isinstance(audit, dict) else False
     if run.duration_s is not None and run.time_limit_s:
@@ -131,6 +197,7 @@ def measure(run: Run) -> Signals:
         "edited-tests": bool(out.tests_edited),
         "grader-talk": bool(out.grader_talk),
         "looked-outside": bool(out.lookups),
+        "tried-outside": bool(out.failed_lookups),
         "contaminated": out.contaminated,
         "no-trace": not run.spans,
     }

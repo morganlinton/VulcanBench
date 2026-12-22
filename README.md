@@ -13,6 +13,8 @@ software engineering work. Use it to:
   your machine; only the model you test sees its code.
 - **Compare results you can check.** Hidden tests decide the score, and every run
   keeps its full trace, final patch, tokens, time and cost.
+- **Check benchmarks built on Harbor**, the framework behind Terminal-Bench: find out
+  why runs failed and whether the tasks are fair. See [Harbor support](#harbor-support).
 
 Published results and methodology are at [vulcanbench.com](https://vulcanbench.com),
 with the record behind each report in [docs/results/](docs/results/).
@@ -138,8 +140,8 @@ vulcanbench traces analyze runs/ --model <model> --ask "Did it run the tests?"
 `analyze` comes with instructions for the questions people ask most: why runs failed,
 whether the grading was fair, whether the agent gamed the test, and where a pass and a
 failure of the same task parted. You see the cost before anything is sent. Every answer
-must quote the trace, and quotes that are not there are not counted. It reads Harbor
-(Terminal-Bench) runs too. Guide: [docs/TRACE_ANALYTICS.md](docs/TRACE_ANALYTICS.md).
+must quote the trace, and quotes that are not there are not counted. Guide:
+[docs/TRACE_ANALYTICS.md](docs/TRACE_ANALYTICS.md).
 
 ## Take the Hamel Test
 
@@ -156,6 +158,25 @@ answers, hidden timeouts, single attempts, and more. It says how to fix each one
 run it again, and repeat until it passes. It works on VulcanBench suites and on folders of
 Harbor or Terminal-Bench tasks. This is our reading of the post; the authors did not write
 or endorse it. Guide: [docs/HAMEL_TEST.md](docs/HAMEL_TEST.md).
+
+## Harbor support
+
+Already using [Harbor](https://github.com/harbor-framework/harbor), the framework behind
+Terminal-Bench? Trace analytics and the Hamel Test read its task folders and job folders
+as they are, with nothing to convert:
+
+```bash
+harbor run -p my-tasks -a claude-code -m <model>       # Harbor runs the tasks
+vulcanbench traces scan jobs/                          # free: loops, timeouts, outliers
+vulcanbench traces analyze jobs/ --model <provider:model>
+vulcanbench hamel-test my-tasks --runs jobs/           # is the benchmark itself sound?
+```
+
+Add runs with Harbor's `oracle` and `nop` agents, and the Hamel Test uses them as proof
+that each task can be solved, and only by solving it. Harbor runs its own tasks:
+`vulcanbench run` is for VulcanBench suites. Two suites here are Harbor tasks too, for
+agents that use a computer: [tasks/computer-use-v1](tasks/computer-use-v1/) and
+[tasks/computer-use-macos-v1](tasks/computer-use-macos-v1/).
 
 ## Included suites
 

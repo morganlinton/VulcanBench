@@ -1,6 +1,6 @@
 [project]
 name = "vulcanbench"
-version = "0.11.0"
+version = "0.12.0"
 description = "Open-source tool for benchmarking LLM coding agents on real software engineering tasks"
 readme = "README.md"
 license = {text = "Apache-2.0"}

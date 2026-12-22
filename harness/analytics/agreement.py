@@ -85,8 +85,12 @@ def compare(review: Path) -> dict[str, Any]:
             item = json.loads(line)
             model[item["id"]] = item["label"]
     pairs: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    with review.open(encoding="utf-8", newline="") as opened:
-        for number, row in enumerate(csv.DictReader(opened), 2):
+    with review.open(encoding="utf-8-sig", newline="") as opened:
+        try:
+            rows = list(csv.DictReader(opened))
+        except UnicodeDecodeError as exc:
+            raise ReviewError(f"{review.name} is not UTF-8: save it as 'CSV UTF-8'") from exc
+        for number, row in enumerate(rows, 2):
             label = (row.get("your_label") or "").strip()
             if not label:
                 continue

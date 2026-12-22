@@ -12,8 +12,10 @@ Exit code 0 means it passes, 1 that it does not yet.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import shlex
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,7 @@ from typing import Any
 from harness.agent.providers import get_provider
 from harness.analytics.analyze import (
     DEFAULT_MAX_CHARS,
+    Budget,
     Cache,
     Plan,
     cost_of_uncached,
@@ -45,7 +48,7 @@ from harness.hamel import POST_URL
 from harness.hamel.bench import Benchmark, BenchmarkError, load_benchmark
 from harness.hamel.checks import ENOUGH_READ, Check, Evidence, run_checks, verdict
 from harness.hamel.reading import Pick, reading_list
-from harness.hamel.review import build, estimate, review
+from harness.hamel.review import MAX_CHARS, build, estimate, review
 from harness.tasks import load_task, task_hash
 from harness.validate import ValidateOptions, validate_task
 
@@ -58,6 +61,8 @@ MEANING = {
     "pass": "no sign of the flaw",
     "skip": "does not apply",
 }
+#: Runs with these flags are read before any others.
+READ_FIRST = frozenset({"looked-outside", "grader-talk", "contaminated"})
 READ_RECIPES = ("fair-grading", "cheating")
 NOTICE = (
     'VulcanBench\'s reading of "Lies, Damned Lies, and AI Benchmarks" by Hamel Husain and '
@@ -98,7 +103,7 @@ def _hashes(bench: Benchmark) -> dict[str, str]:
 
 
 def _match_runs(
-    bench: Benchmark, roots: list[Path], hashes: dict[str, str]
+    bench: Benchmark, roots: list[Path], hashes: dict[str, str], home: Path
 ) -> tuple[list[Run], list[str]]:
     """The runs of this benchmark's tasks as they are now, and notes on any left out."""
     ids = {t.id for t in bench.tasks}
@@ -119,7 +124,21 @@ def _match_runs(
         for r in sorted(kept, key=lambda r: r.started_at)
         if r.source == "harbor" and r.task_hash
     }
-    current = [r for r in kept if r.task_hash == newest.get(r.task_id, r.task_hash)]
+    # Nor can it be compared with the files here, so remember which version each run was first
+    # seen with, and let it go when the task changes.
+    digests = {t.id: t.digest for t in bench.tasks}
+    first_seen: dict[str, str] = _load_json(home / "versions.json", {})
+    unversioned = [r for r in kept if r.source == "harbor" or not r.task_hash]
+    for run in unversioned:
+        first_seen.setdefault(str(run.path.resolve()), digests[run.task_id])
+    if unversioned:
+        (home / "versions.json").write_text(json.dumps(first_seen, indent=2), encoding="utf-8")
+    current = [
+        r
+        for r in kept
+        if r.task_hash == newest.get(r.task_id, r.task_hash)
+        and first_seen.get(str(r.path.resolve()), digests[r.task_id]) == digests[r.task_id]
+    ]
     old += len(kept) - len(current)
     kept = current
     notes = []
@@ -128,6 +147,15 @@ def _match_runs(
     if old:
         notes.append(f"{old} runs were left out because their task has changed since.")
     return kept, notes
+
+
+def _later(built: dict[str, Any], ours: dict[str, str]) -> bool:
+    """Whether ``suite validate`` looked at this task after we did."""
+    try:
+        theirs = datetime.fromisoformat(str(built["checked_at"]))
+        return theirs > datetime.fromisoformat(ours["at"])
+    except (KeyError, ValueError, TypeError):
+        return False
 
 
 def _validate(
@@ -148,13 +176,20 @@ def _validate(
             why = "; ".join(result.reasons)
             if how == "local" and result.status == "FAIL":
                 why += ". Checked on this machine, so a missing package can cause this; confirm with --validate docker"
-            stored[task.id] = {"task_hash": current, "status": result.status, "why": why}
+            stored[task.id] = {
+                "task_hash": current,
+                "status": result.status,
+                "why": why,
+                "at": _now(),
+            }
         else:
             built = _load_json(task.root / "build" / "validate.json", {})
-            if built.get("task_hash") == current and task.id not in stored:
+            ours = stored.get(task.id, {})
+            newer = ours.get("task_hash") != current or _later(built, ours)
+            if built.get("task_hash") == current and newer:
                 stored[task.id] = {
                     "task_hash": current,
-                    "status": built["status"],
+                    "status": str(built.get("status")),
                     "why": "; ".join(built.get("reasons", [])),
                 }
         saved = stored.get(task.id)
@@ -206,12 +241,13 @@ def _ask_model(
     saved_only: bool,
 ) -> list[str]:
     """Fill in the task review and the run readings. Returns notes for the report."""
-    limit = CLI_MAX_CHARS if spec.startswith("claude-code:") else DEFAULT_MAX_CHARS
-    tasks = [build(e.bench, t, limit) for t in e.bench.tasks]
+    small = spec.startswith("claude-code:")
+    limit = CLI_MAX_CHARS if small else DEFAULT_MAX_CHARS
+    tasks = [build(e.bench, t, CLI_MAX_CHARS if small else MAX_CHARS) for t in e.bench.tasks]
     scored = [e.runs[i] for i in e.scored]
     positions = {n: e.signals[i] for n, i in enumerate(e.scored)}
     recipes = [load(name) for name in READ_RECIPES] if scored else []
-    plan = make_plan(recipes, scored, positions, spec, sample, cache, limit)
+    plan = make_plan(recipes, scored, positions, spec, sample, cache, limit, READ_FIRST)
     fresh = [t for t in tasks if cache.get(spec, t.key) is None]
     new = len(fresh) + len(plan.requests) - plan.cached
     provider = None
@@ -223,28 +259,28 @@ def _ask_model(
             sends.append(f"{len(plan.requests)} readings of recorded runs")
         approve(spec, new, len(tasks) + len(plan.requests) - new, cost, max_cost, yes, sends)
         provider = get_provider(spec)
-    result = review(tasks, spec, provider, cache, max_cost, jobs, progress_line)
-    e.problems, e.reviewed_tasks = result.problems, result.reviewed
+    budget = Budget(spec, max_cost if provider else 0.0)
+    result = review(tasks, provider, cache, budget, jobs, progress_line)
+    e.problems, e.reviewed_tasks, e.partial = result.problems, result.reviewed, result.partial
     notes = [f"No usable review of {f}" for f in result.failures[:5]]
     if recipes:
         e.findings_expected = {
             r.name: sum(q.recipe.name == r.name for q in plan.requests) for r in recipes
         }
+        e.findings_total = plan.qualified
         if provider is None:
             plan = Plan(
                 [q for q in plan.requests if cache.get(spec, q.key) is not None],
                 plan.qualified,
                 spec,
             )
-        budget = max(0.0, max_cost - result.spent_usd)
         outcome = execute(plan, provider or get_provider(spec), cache, budget, jobs, progress_line)
         e.findings = outcome.findings
-        result.spent_usd += outcome.spent_usd
         notes += [f"No usable reading of {f['run_id']}: {f['why']}" for f in outcome.failures[:5]]
         if outcome.stopped:
             notes.append(f"The model's reading is incomplete: {outcome.stopped}.")
-    if result.spent_usd:
-        echo(f"Spent about ${result.spent_usd:.2f}.")
+    if budget.spent:
+        echo(f"Spent about ${budget.spent:.2f}.")
     return notes
 
 
@@ -342,26 +378,21 @@ def _html(
     return document(f"Hamel Test: {bench.name}", "\n".join(parts))
 
 
-def hamel_test(
+def _round(
     benchmark: str,
-    runs: list[Path] | None = None,
-    model: str | None = None,
-    validate: str | None = None,
-    sample: int = DEFAULT_SAMPLE,
-    max_cost: float = DEFAULT_MAX_COST,
-    jobs: int = 4,
-    yes: bool = False,
-    mark: str | None = None,
-    note: str | None = None,
-    json_output: bool = False,
-    suites_home: Path | None = None,
-) -> None:
-    """Would Hamel call your benchmark flawed? Lists what to fix; run it again until it passes.
-
-    Checks a benchmark against the criticisms in Hamel Husain and Antaripa Saha's post
-    "Lies, Damned Lies, and AI Benchmarks". Works on VulcanBench suites and on folders
-    of Harbor or Terminal-Bench tasks. Free unless you pass --model.
-    """
+    runs: list[Path] | None,
+    model: str | None,
+    validate: str | None,
+    sample: int,
+    max_cost: float,
+    jobs: int,
+    yes: bool,
+    mark: str | None,
+    note: str | None,
+    quiet: bool,
+    suites_home: Path | None,
+) -> dict[str, Any]:
+    """One round of the test. Saves everything and returns the result."""
     try:
         bench = load_benchmark(benchmark, suites_home)
     except BenchmarkError as exc:
@@ -378,9 +409,7 @@ def hamel_test(
     )
     spec = resolve_model(model) if model else state.get("model")
     hashes = _hashes(bench)
-    kept, notes = _match_runs(bench, roots, hashes)
-    if bench.absent:
-        notes.append(f"Not on this machine, so not checked: {', '.join(bench.absent)}.")
+    kept, notes = _match_runs(bench, roots, hashes, home)
     if mark is not None:
         _mark(home, bench, kept, mark, note)
     e = Evidence(bench=bench, runs=kept, signals=measure_all(kept), reads=_reads(home))
@@ -416,15 +445,43 @@ def hamel_test(
     (home / "result.json").write_text(json.dumps(body, indent=2), encoding="utf-8")
     page = _html(benchmark, bench, checks, better, worse, e, picks, pages, notes, len(past))
     (home / "report.html").write_text(page, encoding="utf-8")
-    if json_output:
-        print(json.dumps(body, indent=2))
-    else:
+    if not quiet:
         echo(f"Would Hamel call {bench.name} flawed?\n{sentence}")
         _print(checks, better, worse)
         for line in notes:
             echo(f"\nNote: {line}")
         echo(f"\nEvidence and {len(picks)} runs to read: {home / 'report.html'}")
-    if word != "passes":
+    return body
+
+
+def hamel_test(
+    benchmark: str,
+    runs: list[Path] | None = None,
+    model: str | None = None,
+    validate: str | None = None,
+    sample: int = DEFAULT_SAMPLE,
+    max_cost: float = DEFAULT_MAX_COST,
+    jobs: int = 4,
+    yes: bool = False,
+    mark: str | None = None,
+    note: str | None = None,
+    json_output: bool = False,
+    suites_home: Path | None = None,
+) -> None:
+    """Would Hamel call your benchmark flawed? Lists what to fix; run it again until it passes.
+
+    Checks a benchmark against the criticisms in Hamel Husain and Antaripa Saha's post
+    "Lies, Damned Lies, and AI Benchmarks". Works on VulcanBench suites and on folders
+    of Harbor or Terminal-Bench tasks. Free unless you pass --model.
+    """
+    with contextlib.redirect_stdout(sys.stderr) if json_output else contextlib.nullcontext():
+        body = _round(
+            benchmark, runs, model, validate, sample, max_cost, jobs, yes, mark, note, json_output,
+            suites_home,
+        )  # fmt: skip
+    if json_output:
+        print(json.dumps(body, indent=2))
+    if body["verdict"] != "passes":
         raise SystemExit(1)
 
 

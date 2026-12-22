@@ -49,6 +49,7 @@ Each round remembers your runs, your model's answers and your marks, so later yo
 | Is the answer out of reach? | starting files, git history, network |
 | Did agents do the work, and not game the test? | run audit, then model |
 | **Is the data clean?** | |
+| Could every task be checked? | looks for tasks that are missing or unreadable |
 | Is every task there once? | compares tasks |
 | **Does the score tell the truth?** | |
 | Was every task tried more than once? | runs |
@@ -76,12 +77,12 @@ The post's main advice is to spend about an hour reading a handful of traces. No
 
 It does choose where to start, using the post's rules: failures of a nearly perfect model, tasks one model both passed and failed, tasks where models disagree, runs that hit a limit or took far longer than others, and runs that looked something up. Open `hamel-reports/<benchmark>/report.html`, follow the links under "Read these", and record each one with `--mark`. A run you mark unfair fails the benchmark until you change the task.
 
-When a task's prompt, tests or reference solution change, its old runs, proof and marks stop counting. A fix has to be shown to work.
+When a task's prompt, starting files, tests or reference solution change, its old runs, proof and marks stop counting. A fix has to be shown to work. Harbor runs do not record which version of the task they used in a way that can be checked here, so each run belongs to the version it was first tested with: run this test before you change a task.
 
 ## Limits
 
-- Two numbers come from the post: more than 75% passing is near the ceiling, and about an hour of reading. The others are ours: three attempts per task and five traces read.
-- A model's findings must quote the task or the run, and the quotes are checked. The model can still be wrong or miss something. Read its evidence before you change a task.
+- Two numbers come from the post: more than 75% passing is near the ceiling, and about an hour of reading. The others are ours: three attempts per task and five traces read. So is the check that every task could be read.
+- A model's findings must quote the task or the run, and the quotes are checked. "Unclear" never counts as clean. The model can still be wrong or miss something, and the report names any tests it could not see in full. Read its evidence before you change a task.
 - `--model` sends your prompts, hidden tests and reference solutions to that provider. You see the cost and are asked first. Use a local model if they must stay private.
 - `--validate local` runs the tasks' code on your machine without a sandbox. Use `docker` for tasks you did not write.
 - Passing means these problems were not found. It does not prove that a benchmark is good.

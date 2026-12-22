@@ -10,12 +10,13 @@ import hashlib
 import json
 import re
 import tarfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from harness.analytics.analyze import task_text
-from harness.analytics.load import harbor_task
+from harness.analytics.load import harbor_task, inside
 from harness.suite import load_suite, resolve_suites_home
 
 _CLAIM_FILES = ("README.md", "CHARTER.md", "DESIGN.md")
@@ -42,8 +43,14 @@ class BenchTask:
 
     @property
     def digest(self) -> str:
-        """Changes when the prompt, the tests or the reference solution do."""
-        body = json.dumps([self.prompt, self.gold, sorted(self.test_digests.items())])
+        """Changes when the prompt, starting files, tests or reference solution do."""
+        parts = [
+            self.prompt,
+            self.gold,
+            sorted(self.test_digests.items()),
+            sorted(self.start.items()),
+        ]
+        body = json.dumps(parts)
         return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
@@ -58,6 +65,8 @@ class Benchmark:
     tasks: list[BenchTask]
     #: Tasks the manifest names that are not on this machine.
     absent: list[str] = field(default_factory=list)
+    #: Task folders that could not be read, and why.
+    unreadable: dict[str, str] = field(default_factory=dict)
 
 
 def _digest(data: bytes) -> str:
@@ -70,14 +79,14 @@ def _tree(root: Path) -> dict[str, str]:
     return {
         p.relative_to(root).as_posix(): _digest(p.read_bytes())
         for p in sorted(root.rglob("*"))
-        if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts
+        if p.is_file() and inside(root.parent, p) and "__pycache__" not in p.parts
     }
 
 
 def _texts(root: Path) -> dict[str, str]:
     out = {}
     for path in sorted(root.rglob("*")) if root.is_dir() else []:
-        if not path.is_file() or path.is_symlink() or path.stat().st_size > _TEXT_LIMIT:
+        if not path.is_file() or path.stat().st_size > _TEXT_LIMIT or not inside(root.parent, path):
             continue
         try:
             out[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
@@ -96,7 +105,7 @@ def start_mentions(task: BenchTask, words: list[str]) -> set[str]:
 
     for folder in ("repo", "environment"):
         for path in (task.root / folder).rglob("*") if (task.root / folder).is_dir() else ():
-            if path.is_file() and not path.is_symlink():
+            if path.is_file() and inside(task.root, path):
                 look(path.read_bytes())
     snapshot = task.root / "repo_snapshot.tar.gz"
     if snapshot.is_file():
@@ -120,12 +129,14 @@ def _snapshot(path: Path) -> dict[str, str]:
 
 def _vulcan_task(root: Path) -> BenchTask:
     metadata = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict):
+        raise ValueError("metadata.json is not an object")
     snapshot = root / "repo_snapshot.tar.gz"
     start = _tree(root / "repo") or (_snapshot(snapshot) if snapshot.is_file() else {})
     tests, digests = _texts(root / "tests"), _tree(root / "tests")
     verifier = root / "verifier.py"
-    if verifier.is_file():
-        tests["../verifier.py"] = verifier.read_text(encoding="utf-8")
+    if verifier.is_file() and inside(root, verifier):
+        tests["../verifier.py"] = verifier.read_text(encoding="utf-8", errors="replace")
         digests["../verifier.py"] = _digest(verifier.read_bytes())
     gold = root / "gold_patch.diff"
     return BenchTask(
@@ -134,7 +145,9 @@ def _vulcan_task(root: Path) -> BenchTask:
         prompt=task_text(root),
         tests=tests,
         test_digests=digests,
-        gold=gold.read_text(encoding="utf-8", errors="replace") if gold.is_file() else "",
+        gold=gold.read_text(encoding="utf-8", errors="replace")
+        if gold.is_file() and inside(root, gold)
+        else "",
         start=start,
         metadata=metadata,
     )
@@ -160,15 +173,23 @@ def _claim(root: Path, manifest: dict[str, Any]) -> tuple[str, str]:
     if isinstance(description, str) and len(description.split()) >= 5:
         return description, "suite.json"
     named = [manifest.get(k) for k in ("_charter", "charter", "plan")]
-    # A manifest may add a remark after the path; paths are relative to the repository root.
+    # A manifest may add a remark after the path, which is relative to some folder above it.
     paths = [root / name for name in _CLAIM_FILES]
-    paths += [Path(m.group(0)) for n in named if isinstance(n, str) and (m := re.match(r"\S+", n))]
+    for match in (re.match(r"\S+", n) for n in named if isinstance(n, str)):
+        if match and ".." not in Path(match.group(0)).parts:
+            paths += [folder / match.group(0) for folder in (root, *root.resolve().parents)]
     for path in paths:
-        if path.is_file():
+        if path.is_file() and inside(path.parent, path):
             text = path.read_text(encoding="utf-8", errors="replace").strip()
             if len(text.split()) >= 20:
                 return text[:8000], str(path)
     return "", ""
+
+
+def _looks_like_a_task(root: Path) -> bool:
+    return not root.name.startswith((".", "_")) and any(
+        (root / name).exists() for name in ("instruction.md", "issue.md", "tests", "solution")
+    )
 
 
 def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
@@ -183,7 +204,10 @@ def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
         path, wanted = suite.tasks_root, suite.task_ids
     manifest: dict[str, Any] = {}
     if (path / "suite.json").is_file():
-        manifest = json.loads((path / "suite.json").read_text(encoding="utf-8"))
+        try:
+            manifest = json.loads((path / "suite.json").read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise BenchmarkError(f"{path / 'suite.json'} is not valid JSON: {exc}") from exc
         listed = manifest.get("tasks")
         if wanted is None and isinstance(listed, list):
             wanted = [str(t) for t in listed]
@@ -193,24 +217,30 @@ def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
         roots = [p for p in roots if p.name in set(wanted)]
     tasks: list[BenchTask] = []
     formats = set()
+    unreadable: dict[str, str] = {}
     for root in roots:
-        if (root / "task.toml").is_file():
-            tasks.append(_harbor_task(root))
-            formats.add("harbor")
-        elif (root / "metadata.json").is_file():
-            tasks.append(_vulcan_task(root))
-            formats.add("vulcanbench")
+        harbor = (root / "task.toml").is_file()
+        if not harbor and not (root / "metadata.json").is_file():
+            if _looks_like_a_task(root):
+                unreadable[root.name] = "it has no metadata.json or task.toml"
+            continue
+        try:
+            tasks.append(_harbor_task(root) if harbor else _vulcan_task(root))
+            formats.add("harbor" if harbor else "vulcanbench")
+        except (OSError, EOFError, ValueError, tarfile.TarError, zlib.error) as exc:
+            unreadable[root.name] = f"{type(exc).__name__}: {exc}"[:200]
     if not tasks and wanted == []:
         raise BenchmarkError(
             f"{target} lists no tasks yet. Check one with 'vulcanbench suite validate', then add it "
             "with 'vulcanbench suite add-task'."
         )
     if not tasks:
+        why = "".join(f" {name}: {reason}." for name, reason in list(unreadable.items())[:3])
         raise BenchmarkError(
-            f"no tasks in {path}. Each task needs a metadata.json (VulcanBench) or a task.toml "
+            f"no tasks in {path}.{why} Each task needs a metadata.json (VulcanBench) or a task.toml "
             "(Harbor, Terminal-Bench)."
         )
-    have = {t.id for t in tasks}
+    have = {t.id for t in tasks} | set(unreadable)
     private = manifest.get("private_tasks")
     expected = [*(wanted or []), *(private if isinstance(private, dict) else [])]
     claim, source = _claim(path, manifest)
@@ -225,4 +255,5 @@ def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
         claim_source=source,
         tasks=tasks,
         absent=sorted({t for t in expected if t not in have}) if not alone else [],
+        unreadable=unreadable,
     )

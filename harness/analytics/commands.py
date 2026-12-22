@@ -19,11 +19,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from harness.agent.providers import ProviderError, get_provider, parse_model_spec
+from harness.agent.providers import LLMProvider, ProviderError, get_provider, parse_model_spec
 from harness.analytics import agreement as agreement_module
 from harness.analytics import store
 from harness.analytics.analyze import (
     DEFAULT_MAX_CHARS,
+    Budget,
     Cache,
     Outcome,
     Plan,
@@ -31,7 +32,10 @@ from harness.analytics.analyze import (
     execute,
     find_themes,
     make_plan,
+    price_of,
     tally,
+    theme_question,
+    themes_saved,
 )
 from harness.analytics.load import Run, load_runs
 from harness.analytics.page import private_folder, run_page
@@ -218,13 +222,27 @@ def _pick_recipes(chosen: list[str] | None, ask: list[str] | None) -> list[Recip
     return [*wanted, *asked]
 
 
+def _needed(plan: Plan, provider: LLMProvider, cache: Cache) -> tuple[int, float | None]:
+    """New calls and their estimated cost, counting the last one, which groups the findings."""
+    new = len(plan.requests) - plan.cached
+    cost = cost_of_uncached(plan, cache)
+    if new:
+        group = price_of(plan.model, [{"content": "x" * 250 * min(400, len(plan.requests))}])
+    else:
+        # Everything is saved, so this sends nothing.
+        saved = execute(plan, provider, cache, Budget(plan.model, 0.0)).findings
+        if themes_saved(saved, plan.model, cache):
+            return 0, 0.0
+        group = price_of(plan.model, theme_question(saved) or [])
+    return new + 1, None if cost is None or group is None else cost + group
+
+
 def _preview(plan: Plan, cache: Cache, folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     first = "\n\n".join(m["content"] for m in plan.requests[0].messages)
     (folder / "first-prompt.txt").write_text(first, encoding="utf-8")
-    cost = cost_of_uncached(plan, cache)
+    new, cost = _needed(plan, get_provider(plan.model), cache)
     price = "cost unknown" if cost is None else f"about ${cost:.2f}"
-    new = len(plan.requests) - plan.cached
     echo(f"{new} new calls to {plan.model}, {price}. Nothing was sent.")
     echo(f"The first prompt is in {folder / 'first-prompt.txt'}")
 
@@ -292,26 +310,18 @@ def analyze(
     if dry_run:
         _preview(plan, cache, folder)
         return
-    new = len(plan.requests) - plan.cached
-    approve(
-        spec,
-        new,
-        plan.cached,
-        cost_of_uncached(plan, cache),
-        max_cost,
-        yes,
-        contents,
-        _notes(plan, runs),
-    )
     provider = get_provider(spec)
-    result = execute(plan, provider, cache, max_cost, jobs, progress_line)
+    new, cost = _needed(plan, provider, cache)
+    approve(spec, new, plan.cached, cost, max_cost, yes, contents, _notes(plan, runs))
+    budget = Budget(spec, max_cost)
+    result = execute(plan, provider, cache, budget, jobs, progress_line)
     themes: list[dict[str, Any]] = []
     if not result.stopped:
         try:
-            themes, spent = find_themes(result.findings, provider, spec, cache)
-            result.spent_usd += spent
+            themes = find_themes(result.findings, provider, cache, budget)
         except ProviderError as exc:
             echo(f"Findings were not grouped into themes: {exc}")
+    result.spent_usd, result.calls = budget.spent, budget.calls
     written = write_report(folder, runs, signals, chosen, plan, result, themes)
     _print_outcome(chosen, result)
     echo(f"Spent about ${result.spent_usd:.2f}. Open {written['report']}")

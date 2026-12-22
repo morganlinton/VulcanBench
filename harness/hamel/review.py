@@ -15,12 +15,18 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from harness.agent.providers import LLMProvider, ProviderError
-from harness.analytics.analyze import ANSWER_TOKENS, CHARS_PER_TOKEN, SENTINEL, Cache, _squash
+from harness.analytics.analyze import (
+    SENTINEL,
+    Budget,
+    Cache,
+    _squash,
+    price_of,
+    retry_messages,
+)
 from harness.analytics.load import as_text
 from harness.evaluator.judges import _first_json_object
 from harness.hamel.bench import Benchmark, BenchTask
 from harness.hamel.checks import TaskProblem
-from harness.pricing import cost_usd, is_priced
 
 KINDS = {
     "off-claim": "The task does not test what the benchmark says it measures.",
@@ -67,6 +73,8 @@ class TaskRequest:
     task: BenchTask
     sections: dict[str, str]
     messages: list[dict[str, Any]]
+    #: What was too long to show whole, or is not text.
+    unseen: list[str] = field(default_factory=list)
 
     @property
     def key(self) -> str:
@@ -77,8 +85,13 @@ class TaskRequest:
 class TaskReview:
     problems: list[TaskProblem] = field(default_factory=list)
     reviewed: int = 0
+    #: Tasks the model could not see all of, and what it missed.
+    partial: dict[str, list[str]] = field(default_factory=dict)
     failures: list[str] = field(default_factory=list)
-    spent_usd: float = 0.0
+
+
+#: Room for a task's tests and solution. Larger than for a trace: one unseen test can hide a flaw.
+MAX_CHARS = 400_000
 
 
 def _cut(text: str, limit: int) -> str:
@@ -88,16 +101,26 @@ def _cut(text: str, limit: int) -> str:
     return f"{text[:limit]}\n[... {len(text) - limit:,} characters left out]"
 
 
-def build(bench: Benchmark, task: BenchTask, max_chars: int = 120_000) -> TaskRequest:
+def build(bench: Benchmark, task: BenchTask, max_chars: int = MAX_CHARS) -> TaskRequest:
     share = max_chars // 10
     tests, left = [], 5 * share
+    unseen = [name for name in task.test_digests if name not in task.tests]
     for name, text in sorted(task.tests.items(), key=lambda kv: len(kv[1])):
-        part = f"--- {name} ---\n{_cut(text, max(0, left))}"
-        left -= len(part)
-        tests.append(part if left > 0 else f"--- {name} --- [left out to fit]")
-    binary = sorted(set(task.test_digests) - set(task.tests))
-    if binary:
-        tests.append(f"Files that are not text: {', '.join(binary[:40])}")
+        shown = _cut(text, max(0, left))
+        left -= len(shown)
+        tests.append(f"--- {name} ---\n{shown}")
+        if len(text) > len(shown):
+            unseen.append(name)
+    if len(task.test_digests) > len(task.tests):
+        missing = sorted(set(task.test_digests) - set(task.tests))
+        tests.append(
+            f"Files not shown, because they are not text or too long: {', '.join(missing[:40])}"
+        )
+    unseen += [
+        what
+        for what, text in (("the prompt", task.prompt), ("the reference solution", task.gold))
+        if len(text) > 2 * share
+    ]
     sections = {
         "CLAIM": _cut(bench.claim, share // 2) or "(none written)",
         "TASK": _cut(task.prompt, 2 * share),
@@ -111,7 +134,7 @@ def build(bench: Benchmark, task: BenchTask, max_chars: int = 120_000) -> TaskRe
         {"role": "user", "content": body},
         {"role": "user", "content": ASK},
     ]
-    return TaskRequest(task, sections, messages)
+    return TaskRequest(task, sections, messages, sorted(unseen))
 
 
 def read(request: TaskRequest, content: str) -> tuple[list[TaskProblem], str]:
@@ -139,18 +162,44 @@ def read(request: TaskRequest, content: str) -> tuple[list[TaskProblem], str]:
 
 
 def estimate(requests: list[TaskRequest], model: str) -> float | None:
-    if not is_priced(model):
+    prices = [price_of(model, r.messages) for r in requests]
+    return None if None in prices else sum(p or 0.0 for p in prices)
+
+
+def _saved_form(problems: list[TaskProblem]) -> str:
+    """Checked problems, in the shape a model answers in, so a saved answer reads the same way."""
+    items = [
+        {"kind": p.kind, "section": p.where.upper(), "quote": p.quote, "why": p.why}
+        for p in problems
+    ]
+    return json.dumps({"problems": items})
+
+
+def _ask(
+    request: TaskRequest, provider: LLMProvider, budget: Budget
+) -> tuple[list[TaskProblem], str] | None:
+    """One task's problems, with one more try for an answer that cannot be used as it is."""
+    content = budget.call(provider, request.messages)
+    if content is None:
         return None
-    chars = sum(len(m["content"]) for r in requests for m in r.messages)
-    return cost_usd(model, int(chars / CHARS_PER_TOKEN), ANSWER_TOKENS * len(requests))
+    problems, reason = read(request, content)
+    if not reason:
+        return problems, ""
+    again = budget.call(provider, retry_messages(request.messages, content, reason))
+    if again is not None:
+        more, second_reason = read(request, again)
+        # A problem that was already proven by its quote is never dropped by a second answer.
+        known = {(p.kind, p.quote) for p in problems}
+        problems += [p for p in more if (p.kind, p.quote) not in known]
+        reason = second_reason
+    return problems, "" if problems else reason
 
 
 def review(
     requests: list[TaskRequest],
-    model: str,
     provider: LLMProvider | None,
     cache: Cache,
-    max_cost: float | None = None,
+    budget: Budget,
     jobs: int = 4,
     progress: Callable[[int, int], None] | None = None,
 ) -> TaskReview:
@@ -158,59 +207,46 @@ def review(
     out = TaskReview()
     lock = threading.Lock()
 
-    def ask(messages: list[dict[str, Any]]) -> str:
-        assert provider is not None
-        response = provider.complete(messages, [])
-        usage = response.usage
-        price = response.reported_cost_usd
-        if price is None:
-            price = cost_usd(model, usage.prompt_tokens, usage.completion_tokens)
-        with lock:
-            out.spent_usd += price or 0.0
-        return response.content or ""
-
-    def room() -> bool:
-        with lock:
-            return provider is not None and (max_cost is None or out.spent_usd < max_cost)
-
     def one(request: TaskRequest) -> None:
-        content = cache.get(model, request.key)
-        try:
-            if content is None:
-                if not room():
-                    return
-                content = ask(request.messages)
-                problems, reason = read(request, content)
-                if reason and room():
-                    retry = f"That answer cannot be used: {reason}. Answer again, copying quotes exactly."
-                    content = ask(
-                        [
-                            *request.messages,
-                            {"role": "assistant", "content": content or "(empty)"},
-                            {"role": "user", "content": retry},
-                        ]
-                    )
-            problems, reason = read(request, content)
-        except ProviderError as exc:
-            with lock:
-                out.failures.append(f"{request.task.id}: {as_text(str(exc))[:200]}")
+        saved = cache.get(budget.model, request.key)
+        if saved is None and provider is None:
             return
+        try:
+            got = (
+                _ask(request, provider, budget)
+                if saved is None and provider
+                else read(request, saved or "")
+            )
+        except ProviderError as exc:
+            got = [], as_text(str(exc))[:200]
+        if got is None:
+            return
+        problems, reason = got
         if reason and not problems:
             # Dropped quotes are not a clean bill of health: the task stays unreviewed.
             with lock:
                 out.failures.append(f"{request.task.id}: {reason}")
             return
-        cache.put(model, request.key, content)
+        if saved is None:
+            cache.put(budget.model, request.key, _saved_form(problems))
         with lock:
             out.reviewed += 1
             out.problems += problems
+            if request.unseen:
+                out.partial[request.task.id] = request.unseen
 
-    def counted(item: tuple[int, TaskRequest]) -> None:
-        one(item[1])
+    done = 0
+
+    def counted(request: TaskRequest) -> None:
+        nonlocal done
+        one(request)
+        with lock:
+            done += 1
+            now = done
         if progress is not None:
-            progress(item[0], len(requests))
+            progress(now, len(requests))
 
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-        list(pool.map(counted, enumerate(requests, 1)))
+        list(pool.map(counted, requests))
     out.problems.sort(key=lambda p: (p.task_id, p.kind))
     return out

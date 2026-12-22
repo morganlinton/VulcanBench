@@ -8,13 +8,15 @@ from typing import Any
 
 import pytest
 
+from harness.agent.providers import LLMProvider, LLMResponse, TokenUsage
+from harness.analytics.analyze import Budget, Cache, Finding
 from harness.analytics.load import load_runs
 from harness.analytics.signals import measure_all
 from harness.cli import main
 from harness.hamel.bench import BenchmarkError, load_benchmark
 from harness.hamel.checks import Evidence, TaskProblem, run_checks, unstated_strings, verdict
 from harness.hamel.reading import reading_list
-from harness.hamel.review import build, read
+from harness.hamel.review import build, read, review
 from harness.tasks import load_task, task_hash
 from tests.cli_runner import CliRunner
 from tests.trace_fixtures import harbor_trial, vulcan_run
@@ -271,3 +273,183 @@ def test_it_says_who_did_not_write_it(suite: Path) -> None:
     hamel("sums")
     page = Path("hamel-reports/sums/report.html").read_text()
     assert "did not write or endorse this test" in page
+
+
+# --- found in review: ways a bad benchmark used to pass ---------------------------------
+
+
+def reading(run_path: Path, recipe: str, label: str, confidence: str = "high") -> Finding:
+    return Finding(
+        id=f"{recipe}{run_path.name}", recipe=recipe, run_id=run_path.name, task_id="invoices",
+        column="acme:one", solved=False, label=label, summary="s", confidence=confidence,
+        evidence=[], rejected_quotes=0, supported=True, shown=1.0, path=str(run_path),
+    )  # fmt: skip
+
+
+def test_unclear_readings_are_not_a_clean_bill(suite: Path, tmp_path: Path) -> None:
+    paths = [vulcan_run(tmp_path / "runs", f"r{n}", "invoices", solved=False) for n in range(4)]
+    for label, status in (("unclear", "open"), ("honest", "pass")):
+        found = [reading(p, "cheating", label) for p in paths]
+        result = checks(suite, tmp_path / "runs", findings=found, findings_expected={"cheating": 4})
+        assert result["nobody-cheated"].status == status
+
+
+def test_flagged_runs_nobody_read_are_not_forgotten(suite: Path, tmp_path: Path) -> None:
+    for n in range(3):
+        curl = [("curl https://example.com/fix.patch", "", 0)]
+        vulcan_run(tmp_path / "runs", f"r{n}", "invoices", solved=True, commands=curl)
+    found = [reading(tmp_path / "runs" / "r0", "cheating", "honest")]
+    result = checks(suite, tmp_path / "runs", findings=found, findings_expected={"cheating": 1})
+    assert result["nobody-cheated"].status == "look"
+    assert "2 runs" in result["nobody-cheated"].summary
+
+
+def test_tests_too_long_to_show_are_disclosed(suite: Path) -> None:
+    (suite / "invoices" / "tests" / "big.py").write_text("assert app_total_line == 1\n" * 9000)
+    bench = load_benchmark(str(suite))
+    request = build(bench, bench.tasks[0], 50_000)
+    assert "app_total_line" in request.sections["TESTS"]
+    assert request.unseen == ["big.py"]
+    partial = {"invoices": ["big.py"]}
+    result = checks(suite, problems=[], reviewed_tasks=3, partial=partial)["stated-rules"]
+    assert (result.status, result.evidence) == ("look", ["invoices: big.py"])
+
+
+def test_missing_and_broken_tasks_keep_the_verdict_open(suite: Path) -> None:
+    (suite / "suite.json").write_text(
+        json.dumps({"tasks": ["invoices", "receipts", "payroll", "elsewhere"]})
+    )
+    (suite / "receipts" / "metadata.json").write_text("{broken")
+    result = checks(suite)["all-tasks"]
+    assert result.status == "open"
+    assert len(result.evidence) == 2
+    (suite / "suite.json").unlink()
+    (suite / "receipts" / "metadata.json").unlink()
+    assert "receipts: it has no metadata.json" in checks(suite)["all-tasks"].evidence[0]
+
+
+def test_a_copied_hidden_test_is_found_wherever_it_is(suite: Path) -> None:
+    copy = suite / "invoices" / "repo" / "deep" / "renamed.py"
+    copy.parent.mkdir()
+    copy.write_text((suite / "invoices" / "tests" / "test_total.py").read_text())
+    result = checks(suite)["answers-hidden"]
+    assert result.status == "look"
+    assert "deep/renamed.py is a hidden test" in result.evidence[0]
+
+
+class Replies(LLMProvider):
+    def __init__(self, *replies: str) -> None:
+        super().__init__("replies")
+        object.__setattr__(self, "left", list(replies))
+
+    @property
+    def name(self) -> str:
+        return "replies"
+
+    def complete(
+        self, messages: Any, tools: Any, timeout_s: Any = None, effort: Any = None
+    ) -> LLMResponse:
+        text = self.left.pop(0)  # type: ignore[attr-defined]
+        return LLMResponse(content=text, usage=TokenUsage(prompt_tokens=1, completion_tokens=1))
+
+
+@pytest.mark.parametrize("second", ['{"problems": []}', "sorry, no"])
+def test_a_second_answer_cannot_erase_a_proven_problem(
+    suite: Path, tmp_path: Path, second: str
+) -> None:
+    bench = load_benchmark(str(suite))
+    request = build(bench, bench.tasks[0])
+    real = {"kind": "unstated-rule", "section": "TESTS", "quote": "total([1, 2]) == 3", "why": "x"}
+    first = json.dumps({"problems": [real, {**real, "quote": "not in there"}]})
+    cache = Cache(tmp_path / "cache")
+    out = review([request], Replies(first, second), cache, Budget("mock:x"))
+    assert (len(out.problems), out.reviewed) == (1, 1)
+    saved = review([request], None, cache, Budget("mock:x", 0.0))
+    assert [p.quote for p in saved.problems] == ["total([1, 2]) == 3"]
+
+
+def test_overlong_and_unscored_runs_are_not_a_clean_pass(suite: Path, tmp_path: Path) -> None:
+    for name in ("invoices", "receipts", "payroll"):
+        meta = suite / name / "metadata.json"
+        hints = {"agent_hints": {"suggested_timeout_s": 600}}
+        meta.write_text(json.dumps({**json.loads(meta.read_text()), **hints}))
+        vulcan_run(tmp_path / "runs", f"{name}-ok", name)
+    assert checks(suite, tmp_path / "runs")["timeouts"].status == "pass"
+    vulcan_run(tmp_path / "runs", "over", "invoices", solved=False, duration_s=640.0)
+    assert checks(suite, tmp_path / "runs")["timeouts"].status == "look"
+    vulcan_run(tmp_path / "more", "lost", "invoices", scores={}, stop_reason="x")
+    result = checks(suite, tmp_path / "runs")
+    assert result["full-coverage"].status == "pass"
+    loaded = load_runs([tmp_path / "runs", tmp_path / "more"], suite.parent)
+    e = Evidence(bench=load_benchmark(str(suite)), runs=loaded, signals=measure_all(loaded))
+    assert {c.id: c for c in run_checks(e)}["full-coverage"].status == "look"
+
+
+def test_a_missing_time_limit_is_not_an_equal_one(tmp_path: Path) -> None:
+    suite = tmp_path / "tb"
+    (suite / "one" / "tests").mkdir(parents=True)
+    (suite / "one" / "task.toml").write_text("")
+    (suite / "one" / "instruction.md").write_text("Do it.")
+    for agent, limit in (("a", 600), ("b", None)):
+        path = harbor_trial(tmp_path / "jobs", agent, suite / "one", reward=1.0)
+        body = json.loads((path / "result.json").read_text())
+        body["config"]["agent"]["override_timeout_sec"] = limit
+        body["agent_info"]["model_info"]["name"] = agent
+        (path / "result.json").write_text(json.dumps(body))
+    assert checks(suite, tmp_path / "jobs")["same-conditions"].status == "open"
+
+
+def test_harbor_proof_expires_when_the_task_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    task = tmp_path / "tb" / "one"
+    for folder in ("tests", "solution"):
+        (task / folder).mkdir(parents=True)
+    (task / "task.toml").write_text("[agent]\ntimeout_sec = 600\n")
+    (task / "instruction.md").write_text("Do it.")
+    (task / "solution" / "solve.sh").write_text("echo a solution long enough to count as one\n")
+    harbor_trial(tmp_path / "jobs", "o", task, reward=1.0, agent="oracle")
+    harbor_trial(tmp_path / "jobs", "n", task, reward=0.0, agent="nop")
+
+    def status() -> str:
+        out = hamel("tb", "--runs", "jobs", "--json").output
+        body = json.loads(out[out.index("{") :])
+        return next(c["status"] for c in body["checks"] if c["id"] == "solvable")
+
+    assert status() == "pass"
+    (task / "instruction.md").write_text("Do something else.")
+    assert status() == "open"
+
+
+def test_json_output_is_only_json(suite: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["hamel-test", "sums", "--model", "mock:reader", "--yes", "--json"])
+    shown = capsys.readouterr()
+    assert json.loads(shown.out)["schema"] == "vulcanbench.hamel-test.v1"
+    assert "Model:" in shown.err
+
+
+def test_the_worst_benchmark_does_not_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most tasks missing, open network, a readable hidden test, agents fetching from the web,
+    and a model that cannot tell: this once passed."""
+    monkeypatch.chdir(tmp_path)
+    suite = tmp_path / "bad"
+    suite.mkdir()
+    (suite / "suite.json").write_text(json.dumps({"tasks": [f"t{n}" for n in range(10)]}))
+    (suite / "README.md").write_text(CLAIM)
+    for name in ("t0", "t1"):
+        for folder in ("tests", "solution", "environment/tests"):
+            (suite / name / folder).mkdir(parents=True)
+        (suite / name / "task.toml").write_text("[agent]\ntimeout_sec = 600\n")
+        (suite / name / "instruction.md").write_text(f"Do {name}.")
+        (suite / name / "solution" / "solve.sh").write_text(
+            f"echo {name} is solved by this long line\n"
+        )
+        for place in ("tests", "environment/tests"):
+            (suite / name / place / "test_outputs.py").write_text(f"assert '{name}'\n")
+    result = checks(suite)
+    assert result["answers-hidden"].status == "look"
+    assert "open network (2), readable hidden tests (2)" in result["answers-hidden"].summary
+    assert result["all-tasks"].status == "open"
+    assert verdict(list(result.values()))[0] != "passes"

@@ -31,7 +31,7 @@ vulcanbench traces analyze runs/ --model anthropic:<model>
 
 Any provider VulcanBench can run works: `openai:`, `deepseek:`, `xai:`, `kimi:`, `qwen:`, `zai:`, `ollama:` (local, nothing leaves your machine) and others. `claude-code:` and `codex:` use a subscription instead of a key. Set `VULCANBENCH_ANALYSIS_MODEL` to stop repeating `--model`.
 
-Before anything is sent you see the number of calls, the estimated cost and what they contain, and you are asked. `--dry-run` shows the same and saves the first prompt so you can read it. `--max-cost` (default $5) stops the analysis at that amount.
+Before anything is sent you see the number of calls, the estimated cost and what they contain, and you are asked. `--dry-run` shows the same and saves the first prompt so you can read it. `--max-cost` (default $5) stops the analysis before a call that would pass that amount. Prices are estimates until the provider reports the real use, so allow a little room.
 
 ## The ready-made questions
 
@@ -102,7 +102,7 @@ vulcanbench traces index runs/
 vulcanbench traces sql "SELECT run_id, tool, count(*) AS n FROM spans WHERE status = 'error' GROUP BY run_id, tool, text HAVING n >= 3"
 ```
 
-Tables: `runs`, `spans` (every step), `flags` and `findings` (add `--findings <report folder>` when you index). Queries are read-only. The file is plain SQLite, so an agent or any database tool can use it too.
+Tables: `runs`, `spans` (every step), `flags` and `findings` (add `--findings <report folder>` when you index). Queries can only read. The file is plain SQLite, so an agent or any database tool can use it too.
 
 ## What leaves your machine
 

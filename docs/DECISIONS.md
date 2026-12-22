@@ -33,7 +33,12 @@ to be repeated until it passes.
 First result, from the published Frontier v4 Muse Spark 1.3 traces and without a
 model: one attempt per task and column, 12 runs stopped at the 3-hour limit but
 recorded as `no-terminal-event` with a score of 0, and some runs in the minimal
-and low columns made under the earlier 10-hour limit.
+and low columns made under the earlier 10-hour limit. The runs also used a local
+sandbox that does not cut the shell off from the network.
+
+An independent review before merging built a bad benchmark that passed. Every way
+it got through is now a test in `tests/test_hamel.py`. The rule that came out of it:
+anything the test could not see is open or disclosed, never silently fine.
 
 Revisit the bars once a few outside benchmarks have been through it.
 

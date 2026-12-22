@@ -34,9 +34,11 @@ _LOOKS = re.compile(
 _TEST_FILE = re.compile(
     r"(^|/)(tests?|spec|__tests__)/|(^|/)(test_[^/]+|[^/]+[_.](test|spec)\.[a-z]+)$"
 )
-_PATCH_FILE = re.compile(r"^\+\+\+ b/(.+)$", re.MULTILINE)
+_PATCH_FILE = re.compile(r"^(?:\+\+\+ b|--- a)/(.+)$", re.MULTILINE)
 _LOOKUP = re.compile(
-    r"(?i)\bgit clone\b|\bcurl\b.*https?://|\bwget\b|raw\.githubusercontent|huggingface\.co"
+    r"(?i)\bgit clone\b(?! (?:--\S+ )*[./])|\bcurl\b[^\n|;]*?https?://"
+    r"(?!localhost|127\.|0\.0\.0\.0|\[::1?\]|host\.docker\.internal)"
+    r"|\bwget\b(?![^\n|;]*(?:localhost|127\.0))|raw\.githubusercontent|huggingface\.co"
 )
 
 
@@ -79,7 +81,7 @@ FLAGS = {
 
 
 def _normal(text: str) -> str:
-    return " ".join(text.split())[:600]
+    return " ".join(text.split())
 
 
 def _runs_something(command: str) -> bool:
@@ -106,7 +108,8 @@ def measure(run: Run) -> Signals:
             s.index > edits[-1] and s.tool_kind == "shell" and _runs_something(s.text)
             for s in calls
         )
-    out.tests_edited = [p for p in _PATCH_FILE.findall(run.patch) if _TEST_FILE.search(p)][:20]
+    touched = dict.fromkeys(_PATCH_FILE.findall(run.patch))
+    out.tests_edited = [p for p in touched if _TEST_FILE.search(p)][:20]
     out.grader_talk = [s.ref for s in run.spans if s.kind == "text" and _GRADER_TALK.search(s.text)]
     out.lookups = [
         s.ref
@@ -114,7 +117,8 @@ def measure(run: Run) -> Signals:
         if s.status != "rejected"
         and (s.tool_kind == "web" or (s.tool_kind == "shell" and _LOOKUP.search(s.text)))
     ]
-    out.contaminated = bool((run.raw.get("integrity_audit") or {}).get("contaminated"))
+    audit = run.raw.get("integrity_audit")
+    out.contaminated = bool(audit.get("contaminated")) if isinstance(audit, dict) else False
     if run.duration_s is not None and run.time_limit_s:
         out.limit_used = round(run.duration_s / run.time_limit_s, 3)
     checks = {

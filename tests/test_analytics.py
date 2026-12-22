@@ -13,6 +13,7 @@ from harness.agent.providers import LLMProvider, LLMResponse, ProviderError, Tok
 from harness.analytics import store
 from harness.analytics.agreement import ReviewError, compare
 from harness.analytics.analyze import (
+    Budget,
     Cache,
     build_request,
     execute,
@@ -22,8 +23,10 @@ from harness.analytics.analyze import (
     render_steps,
     select,
     tally,
+    task_text,
+    tests_text,
 )
-from harness.analytics.load import Run, Span, load_runs
+from harness.analytics.load import Run, Span, harbor_network, load_runs
 from harness.analytics.recipes import RecipeError, load, names, question
 from harness.analytics.signals import measure_all
 from harness.cli import main
@@ -184,14 +187,16 @@ def test_only_quotes_found_in_the_cited_step_count(one: Run) -> None:
 
 def test_unsupported_findings_are_kept_but_not_counted(one: Run, tmp_path: Path) -> None:
     cache = Cache(tmp_path / "cache")
-    result = execute(plan_for([one], cache), Scripted(answer(quote="made up words")), cache)
+    result = execute(
+        plan_for([one], cache), Scripted(answer(quote="made up words")), cache, Budget(MODEL)
+    )
     assert [f.supported for f in result.findings] == [False]
     assert tally(result.findings) == []
 
 
 def test_a_bad_answer_gets_one_more_try_that_says_why(one: Run) -> None:
     model = Scripted(answer(label="nonsense"), answer())
-    result = execute(plan_for([one], Cache(None)), model, Cache(None))
+    result = execute(plan_for([one], Cache(None)), model, Cache(None), Budget(MODEL))
     assert result.calls == 2
     assert result.findings[0].label == "coding-error"
     assert "'nonsense' is not one of the allowed labels" in model.seen[1][-1]["content"]  # type: ignore[attr-defined]
@@ -199,24 +204,33 @@ def test_a_bad_answer_gets_one_more_try_that_says_why(one: Run) -> None:
 
 def test_saved_answers_cost_nothing_and_a_new_model_asks_again(one: Run, tmp_path: Path) -> None:
     cache = Cache(tmp_path / "cache")
-    execute(plan_for([one], cache), Scripted(answer()), cache)
+    execute(plan_for([one], cache), Scripted(answer()), cache, Budget(MODEL))
     again = plan_for([one], cache)
     model = Scripted(answer())
-    result = execute(again, model, cache)
+    result = execute(again, model, cache, Budget(MODEL))
     assert (again.cached, result.from_cache, result.calls) == (1, 1, 0)
     assert result.findings[0].label == "coding-error"
     assert cache.get("mock:other", again.requests[0].key) is None
 
 
-def test_it_stops_at_the_money_limit(tmp_path: Path) -> None:
-    for n in range(6):
-        vulcan_run(tmp_path, f"r{n}", solved=False)
+@pytest.mark.parametrize("jobs", [1, 6])
+def test_it_never_spends_past_the_limit(tmp_path: Path, jobs: int) -> None:
+    for n in range(12):
+        vulcan_run(tmp_path, f"r{n:02d}", solved=False)
     runs = load_runs([tmp_path], tmp_path)
+    budget = Budget(MODEL, 1.0)
+    budget.spent, budget.calls = 0.4, 1  # one call has shown what a call costs
     result = execute(
-        plan_for(runs, Cache(None)), Scripted(answer(), cost=0.4), Cache(None), max_cost=1.0, jobs=1
+        plan_for(runs, Cache(None)), Scripted(answer(), cost=0.4), Cache(None), budget, jobs
     )
-    assert result.calls == 3
+    assert (result.calls, round(budget.spent, 2)) == (1, 0.8)
     assert "limit" in result.stopped
+
+
+def test_a_budget_of_nothing_sends_nothing_even_to_a_free_model() -> None:
+    model = Scripted(answer())
+    assert Budget(MODEL, 0.0).call(model, [{"role": "user", "content": "hi"}]) is None
+    assert model.seen == []  # type: ignore[attr-defined]
 
 
 def test_a_bad_key_stops_early_instead_of_failing_every_run(tmp_path: Path) -> None:
@@ -224,7 +238,7 @@ def test_a_bad_key_stops_early_instead_of_failing_every_run(tmp_path: Path) -> N
         vulcan_run(tmp_path, f"r{n:02d}", solved=False)
     runs = load_runs([tmp_path], tmp_path)
     model = Scripted(ProviderError("401 bad key"))
-    result = execute(plan_for(runs, Cache(None)), model, Cache(None), jobs=1)
+    result = execute(plan_for(runs, Cache(None)), model, Cache(None), Budget(MODEL), jobs=1)
     assert len(model.seen) == 10  # type: ignore[attr-defined]
     assert result.stopped and "401" in result.failures[0]["why"]
 
@@ -261,7 +275,9 @@ def test_themes_are_counted_here_and_invented_ids_dropped(tmp_path: Path) -> Non
     for n in range(5):
         vulcan_run(tmp_path, f"r{n}", solved=False)
     runs = load_runs([tmp_path], tmp_path)
-    findings = execute(plan_for(runs, Cache(None)), Scripted(answer()), Cache(None)).findings
+    findings = execute(
+        plan_for(runs, Cache(None)), Scripted(answer()), Cache(None), Budget(MODEL)
+    ).findings
     ids = [f.id for f in findings]
     reply = {
         "themes": [
@@ -275,7 +291,7 @@ def test_themes_are_counted_here_and_invented_ids_dropped(tmp_path: Path) -> Non
             {"name": "Leftover", "ids": [ids[0], ids[3]]},
         ]
     }
-    themes, _ = find_themes(findings, Scripted(reply), MODEL, Cache(None))
+    themes = find_themes(findings, Scripted(reply), Cache(None), Budget(MODEL))
     assert [(t["name"], t["count"]) for t in themes] == [("Real", 3)]
 
 
@@ -389,3 +405,116 @@ def test_agreement_compares_your_labels_with_the_models(workdir: Path) -> None:
     assert (by["misread-task"].found, round(by["misread-task"].right or 0, 2)) == (1.0, 0.67)
     assert by["coding-error"].found == 0.0
     assert "agreed on 2 of 3" in run("agreement", str(review)).output
+
+
+# --- found in review --------------------------------------------------------------------
+
+
+def test_repeating_an_analysis_asks_nothing_and_pays_nothing(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    vulcan_run(workdir / "runs", "r9", solved=False)  # enough findings to group
+    model = Scripted(answer(step="S1", quote="fix the totals"))
+    monkeypatch.setattr("harness.analytics.commands.get_provider", lambda _: model)
+    args = (
+        "analyze",
+        "runs",
+        "--model",
+        MODEL,
+        "--recipe",
+        "failure-causes",
+    )
+    assert "Nothing was sent" in run(*args).output
+    assert run(*args, "--yes").exit_code == 0
+    asked = len(model.seen)  # type: ignore[attr-defined]
+    again = run(*args)
+    assert again.exit_code == 0, again.output
+    assert "0 new" in again.output
+    assert len(model.seen) == asked  # type: ignore[attr-defined]
+
+
+def test_a_task_cannot_link_to_a_private_file(tmp_path: Path) -> None:
+    secret = tmp_path / "private.txt"
+    secret.write_text("my private notes")
+    task = tmp_path / "task"
+    (task / "tests").mkdir(parents=True)
+    (task / "tests" / "data.txt").symlink_to(secret)
+    (task / "tests" / "real.py").write_text("assert True")
+    (task / "issue.md").symlink_to(secret)
+    assert "private" not in tests_text(task) + task_text(task)
+    assert "assert True" in tests_text(task)
+
+
+@pytest.mark.parametrize("sandbox", [{}, {"mode": "local", "network": False}])
+def test_an_unsandboxed_run_is_not_called_offline(tmp_path: Path, sandbox: dict[str, Any]) -> None:
+    vulcan_run(tmp_path, "r1", manifest={"sandbox": sandbox})
+    vulcan_run(tmp_path, "r2", manifest={"sandbox": {"mode": "docker", "network": False}})
+    assert [r.network for r in load_runs([tmp_path], tmp_path)] == ["", "off"]
+
+
+def test_harbor_is_online_unless_the_task_says_no() -> None:
+    assert harbor_network({}) == "public"
+    assert harbor_network({"environment": {"allow_internet": True}}) == "public"
+    assert harbor_network({"environment": {"allow_internet": False}}) == "no-network"
+    assert (
+        harbor_network({"environment": {"network_mode": "allowlist"}, "agent": {}}) == "allowlist"
+    )
+
+
+def test_one_broken_run_does_not_stop_a_scan(workdir: Path) -> None:
+    broken = vulcan_run(workdir / "runs", "bad")
+    (broken / "trace.jsonl").unlink()
+    (broken / "trace.jsonl.gz").write_bytes(b"\x1f\x8b\x08\x00cut")
+    (vulcan_run(workdir / "runs", "odd") / "trace.jsonl").write_text(
+        '{"type": "tool_call", "data": "x"}'
+    )
+    out = run("scan", "runs")
+    assert out.exit_code == 0, out.output
+    assert "no-trace" in out.output
+
+
+def test_flags_that_were_wrong(tmp_path: Path) -> None:
+    long = "python -c '" + "x = 1; " * 120
+    vulcan_run(
+        tmp_path,
+        "r1",
+        commands=[(f"{long}{n}'", "boom", 1) for n in range(3)]
+        + [("curl http://localhost:80/x", "", 0)],
+    )
+    path = vulcan_run(tmp_path, "r2", commands=[("curl -sL https://example.com/fix.patch", "", 0)])
+    (path / "final.patch").write_text(
+        "diff --git a/tests/test_a.py b/tests/test_a.py\n--- a/tests/test_a.py\n+++ /dev/null\n-x\n"
+    )
+    first, second = measure_all(load_runs([tmp_path], tmp_path)).values()
+    assert not {"loop", "looked-outside"} & set(first.flags)
+    assert {"edited-tests", "looked-outside"} <= set(second.flags)
+
+
+def test_flagged_runs_are_read_first(tmp_path: Path) -> None:
+    for n in range(9):
+        vulcan_run(tmp_path, f"r{n}", model=f"acme:{n % 2}")
+    vulcan_run(tmp_path, "z", model="acme:1", commands=[("curl https://example.com", "", 0)])
+    runs = load_runs([tmp_path], tmp_path)
+    chosen, _ = select(
+        load("cheating"), runs, measure_all(runs), 1, priority=frozenset({"looked-outside"})
+    )
+    assert runs[chosen[0][0]].run_id == "z"
+
+
+def test_sql_cannot_write_another_file(tmp_path: Path) -> None:
+    store.build(tmp_path / "t.db", [], {})
+    for sql in (f"VACUUM INTO '{tmp_path / 'x.db'}'", f"ATTACH '{tmp_path / 'y.db'}' AS y"):
+        with pytest.raises(store.StoreError):
+            store.query(tmp_path / "t.db", sql)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["t.db"]
+
+
+def test_a_review_saved_by_excel(workdir: Path) -> None:
+    run("analyze", "runs", "--model", MODEL, "--recipe", "failure-causes", "--yes", "--out", "rep")
+    review = workdir / "rep" / "review.csv"
+    text = review.read_text().replace(",,", ",misread-task,")
+    review.write_bytes(b"\xef\xbb\xbf" + text.encode())
+    assert compare(review)["failure-causes"]["agree"] == 3
+    review.write_bytes(text.encode() + b"\xe9")
+    with pytest.raises(ReviewError, match="UTF-8"):
+        compare(review)

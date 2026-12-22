@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from harness.agent.providers import LLMProvider, ProviderError
-from harness.analytics.load import Run, Span, as_text
+from harness.analytics.load import Run, Span, as_text, inside
 from harness.analytics.recipes import UNCLEAR, Recipe
 from harness.analytics.signals import FLAGS, Signals
 from harness.evaluator.judges import _first_json_object
@@ -162,9 +162,14 @@ def render_steps(spans: list[Span], budget: int, prefix: str = "S") -> tuple[str
 
 def _read(path: Path, limit: int) -> str:
     try:
-        return _clip(as_text(path.read_text(encoding="utf-8")), limit, 0)
-    except (OSError, UnicodeDecodeError):
+        return _clip(as_text(path.read_text(encoding="utf-8", errors="replace")), limit, 0)
+    except OSError:
         return ""
+
+
+def _is_text(path: Path) -> bool:
+    with path.open("rb") as opened:
+        return b"\0" not in opened.read(8000)
 
 
 def task_text(task_dir: Path | None) -> str:
@@ -172,7 +177,7 @@ def task_text(task_dir: Path | None) -> str:
     if task_dir is None:
         return ""
     for name in ("issue.md", "instruction.md"):
-        if (task_dir / name).is_file():
+        if (task_dir / name).is_file() and inside(task_dir, task_dir / name):
             return _read(task_dir / name, 24_000)
     return ""
 
@@ -181,16 +186,18 @@ def tests_text(task_dir: Path | None, budget: int = 40_000) -> str:
     """The hidden tests' readable files, smallest first, within ``budget``."""
     if task_dir is None:
         return ""
-    files = [
-        p for p in (task_dir / "tests").rglob("*") if p.is_file() and p.stat().st_size < 200_000
-    ]
-    files += [p for p in (task_dir / "verifier.py",) if p.is_file()]
+    files = [*(task_dir / "tests").rglob("*"), task_dir / "verifier.py"]
+    files = [p for p in files if p.is_file() and inside(task_dir, p) and _is_text(p)]
     out: list[str] = []
     for path in sorted(files, key=lambda p: (p.stat().st_size, str(p))):
         text = _read(path, 12_000)
-        if text and budget - len(text) > 0:
-            budget -= len(text)
-            out.append(f"--- {path.relative_to(task_dir)} ---\n{text}")
+        name = path.relative_to(task_dir)
+        if budget < 500:
+            out.append(f"--- {name} --- [left out to fit]")
+            continue
+        text = _clip(text, budget, 0)
+        budget -= len(text)
+        out.append(f"--- {name} ---\n{text}")
     return "\n\n".join(out)
 
 
@@ -291,10 +298,22 @@ def build_request(
 # --- choosing runs ----------------------------------------------------------------------
 
 
+def _wanted(
+    item: tuple[int, int | None], signals: dict[int, Signals], priority: frozenset[str]
+) -> bool:
+    return bool(priority & set(signals[item[0]].flags))
+
+
 def select(
-    recipe: Recipe, runs: list[Run], signals: dict[int, Signals], sample: int | None, seed: int = 0
+    recipe: Recipe,
+    runs: list[Run],
+    signals: dict[int, Signals],
+    sample: int | None,
+    seed: int = 0,
+    priority: frozenset[str] = frozenset(),
 ) -> tuple[list[tuple[int, int | None]], int]:
-    """The runs a recipe applies to (as positions), sampled evenly, and how many qualified."""
+    """The runs a recipe applies to (as positions), sampled evenly, and how many qualified.
+    Runs with a flag in ``priority`` are taken before any others."""
     readable = [i for i, r in enumerate(runs) if r.spans]
     chosen: list[tuple[int, int | None]] = []
     if recipe.select == "pairs":
@@ -333,9 +352,16 @@ def select(
             groups[runs[item[0]].column].append(item)
         for group in groups.values():
             rng.shuffle(group)
+            # Picks come off the end.
+            group.sort(key=lambda item: _wanted(item, signals, priority))
         picked: list[tuple[int, int | None]] = []
         while len(picked) < sample:
             for name in sorted(groups):
+                flagged = [
+                    n for n in groups if groups[n] and _wanted(groups[n][-1], signals, priority)
+                ]
+                if flagged and name not in flagged:
+                    continue
                 if groups[name] and len(picked) < sample:
                     picked.append(groups[name].pop())
         chosen = sorted(picked)
@@ -490,11 +516,12 @@ def make_plan(
     sample: int | None,
     cache: Cache,
     max_chars: int = DEFAULT_MAX_CHARS,
+    priority: frozenset[str] = frozenset(),
 ) -> Plan:
     requests: list[Request] = []
     qualified: dict[str, int] = {}
     for recipe in recipes:
-        chosen, qualified[recipe.name] = select(recipe, runs, signals, sample)
+        chosen, qualified[recipe.name] = select(recipe, runs, signals, sample, priority=priority)
         for first, second in chosen:
             other = None if second is None else runs[second]
             requests.append(build_request(recipe, runs[first], signals[first], other, max_chars))
@@ -508,71 +535,113 @@ def cost_of_uncached(plan: Plan, cache: Cache) -> float | None:
     return Plan(fresh, {}, plan.model).cost
 
 
-class _Runner:
-    """One pass over a plan: shared spend, limits and results behind a lock."""
+class Budget:
+    """The one place money is spent. A call's price is set aside before it is sent, so calls
+    running side by side cannot pass the limit together."""
 
-    def __init__(
-        self, plan: Plan, provider: LLMProvider, cache: Cache, max_cost: float | None
-    ) -> None:
+    def __init__(self, model: str, max_cost: float | None = None) -> None:
+        self.model = model
+        self.max_cost = max_cost
+        self.spent = 0.0
+        self.calls = 0
+        self._held = 0.0
+        self._lock = threading.Lock()
+
+    def call(self, provider: LLMProvider, messages: list[dict[str, Any]]) -> str | None:
+        """The model's reply, or ``None`` when there is no money left for the question."""
+        price = price_of(self.model, messages) or 0.0
+        with self._lock:
+            # What calls really cost here, when it is more than the list price suggests.
+            hold = max(price, self.spent / self.calls if self.calls else 0.0)
+            if self.max_cost is not None and self.max_cost <= 0:
+                return None  # a budget of nothing means saved answers only, even for a free model
+            if self.max_cost is not None and self.spent + self._held + hold > self.max_cost:
+                return None
+            self._held += hold
+        cost = 0.0
+        try:
+            response = provider.complete(messages, [])
+            usage = response.usage
+            reported = response.reported_cost_usd
+            if reported is None:
+                reported = cost_usd(self.model, usage.prompt_tokens, usage.completion_tokens)
+            cost = reported or 0.0
+        finally:
+            with self._lock:
+                self._held -= hold
+                self.spent += cost
+                self.calls += 1
+        return response.content or ""
+
+
+def price_of(model: str, messages: list[dict[str, Any]]) -> float | None:
+    """List-price estimate of one question, or None for a model without a price."""
+    if not is_priced(model):
+        return None
+    chars = sum(len(str(m["content"])) for m in messages)
+    return cost_usd(model, int(chars / CHARS_PER_TOKEN), ANSWER_TOKENS)
+
+
+def retry_messages(
+    messages: list[dict[str, Any]], content: str, reason: str
+) -> list[dict[str, Any]]:
+    """The question again, with the unusable answer and exactly what was wrong with it."""
+    return [
+        *messages,
+        {"role": "assistant", "content": content or "(empty)"},
+        {
+            "role": "user",
+            "content": f"That answer cannot be used: {reason}. Answer again in the same JSON "
+            "format, copying quotes exactly.",
+        },
+    ]
+
+
+class _Runner:
+    """One pass over a plan: shared limits and results behind a lock."""
+
+    def __init__(self, plan: Plan, provider: LLMProvider, cache: Cache, budget: Budget) -> None:
         self.plan = plan
         self.provider = provider
         self.cache = cache
-        self.max_cost = max_cost
+        self.budget = budget
         self.outcome = Outcome()
         self.lock = threading.Lock()
 
-    def ask(self, messages: list[dict[str, Any]]) -> str:
+    def ask(self, messages: list[dict[str, Any]]) -> str | None:
         if self.provider.name == "anthropic":
             messages = [{**m, "cache_here": True} if i == 1 else m for i, m in enumerate(messages)]
-        response = self.provider.complete(messages, [])
-        price = response.reported_cost_usd
-        if price is None:
-            usage = response.usage
-            price = cost_usd(self.plan.model, usage.prompt_tokens, usage.completion_tokens)
-        with self.lock:
-            self.outcome.calls += 1
-            self.outcome.spent_usd += price or 0.0
-        return response.content or ""
+        content = self.budget.call(self.provider, messages)
+        if content is None:
+            with self.lock:
+                self.outcome.stopped = f"stopped at the ${self.budget.max_cost or 0:.2f} limit"
+        return content
 
-    def stopped(self) -> bool:
-        with self.lock:
-            if self.max_cost is not None and self.outcome.spent_usd >= self.max_cost:
-                self.outcome.stopped = f"stopped at the ${self.max_cost:.2f} limit"
-            return bool(self.outcome.stopped)
-
-    def answer(self, request: Request) -> tuple[Finding | None, str]:
+    def answer(self, request: Request) -> tuple[Finding | None, str] | None:
         content = self.ask(request.messages)
+        if content is None:
+            return None
         finding, reason = read_answer(request, content)
-        if reason and not self.stopped():
-            # One more try, told exactly what was wrong.
-            content = self.ask(
-                [
-                    *request.messages,
-                    {"role": "assistant", "content": content or "(empty)"},
-                    {
-                        "role": "user",
-                        "content": f"That answer cannot be used: {reason}. Answer again in the "
-                        "same JSON format, copying quotes exactly from the steps you cite.",
-                    },
-                ]
-            )
-            second, second_reason = read_answer(request, content)
-            if second is not None and (second.supported or finding is None):
-                finding, reason = second, second_reason
+        if reason:
+            again = self.ask(retry_messages(request.messages, content, reason))
+            second, second_reason = read_answer(request, again)
+            if again is not None and second is not None and (second.supported or finding is None):
+                finding, reason, content = second, second_reason, again
         if finding is not None and finding.supported:
             self.cache.put(self.plan.model, request.key, content)
         return finding, reason
 
     def one(self, request: Request) -> None:
         cached = self.cache.get(self.plan.model, request.key)
-        if cached is None and self.stopped():
+        if cached is None and self.outcome.stopped:
             return
         try:
-            finding, reason = (
-                self.answer(request) if cached is None else read_answer(request, cached)
-            )
+            got = self.answer(request) if cached is None else read_answer(request, cached)
         except ProviderError as exc:
-            finding, reason = None, as_text(str(exc))[:300]
+            got = None, as_text(str(exc))[:300]
+        if got is None:
+            return
+        finding, reason = got
         with self.lock:
             self.outcome.from_cache += cached is not None
             if finding is not None:
@@ -590,12 +659,13 @@ def execute(
     plan: Plan,
     provider: LLMProvider,
     cache: Cache,
-    max_cost: float | None = None,
+    budget: Budget,
     jobs: int = 4,
     progress: Callable[[int, int], None] | None = None,
 ) -> Outcome:
     """Send the plan. Calls about one run go one after another, so prompt caches can hit."""
-    runner = _Runner(plan, provider, cache, max_cost)
+    before = budget.spent, budget.calls
+    runner = _Runner(plan, provider, cache, budget)
     by_run: dict[Path, list[Request]] = defaultdict(list)
     for request in plan.requests:
         by_run[request.run.path].append(request)
@@ -615,7 +685,8 @@ def execute(
         list(pool.map(one_run, by_run.values()))
     outcome = runner.outcome
     outcome.findings.sort(key=lambda f: (f.recipe, f.task_id, f.column, f.run_id))
-    outcome.spent_usd = round(outcome.spent_usd, 6)
+    outcome.spent_usd = budget.spent - before[0]
+    outcome.calls = budget.calls - before[1]
     return outcome
 
 
@@ -658,29 +729,45 @@ Answer with one JSON object and nothing else:
 """
 
 
-def find_themes(
-    findings: list[Finding], provider: LLMProvider, model: str, cache: Cache
-) -> tuple[list[dict[str, Any]], float]:
-    """Groups of findings that share a cause. The model proposes them; ids are checked and
-    counted here, and a theme left with fewer than two real ids is dropped."""
+def theme_question(findings: list[Finding]) -> list[dict[str, Any]] | None:
+    """The one call that groups findings, or None when there are too few to group."""
     usable = [f for f in findings if f.supported and f.label != UNCLEAR]
     if len(usable) < 4:
-        return [], 0.0
+        return None
     lines = "\n".join(f"{f.id} | {f.task_id} | {f.label} | {f.summary}" for f in usable[:400])
-    messages = [
+    return [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": f"=== FINDINGS ===\n{lines}\n\n=== QUESTION ===\n{THEME_ASK}"},
     ]
-    key = hashlib.sha256(json.dumps(messages, sort_keys=True).encode()).hexdigest()
-    content, spent = cache.get(model, key), 0.0
+
+
+def _theme_key(messages: list[dict[str, Any]]) -> str:
+    return hashlib.sha256(json.dumps(messages, sort_keys=True).encode()).hexdigest()
+
+
+def themes_saved(findings: list[Finding], model: str, cache: Cache) -> bool:
+    """Whether grouping these findings needs no call."""
+    messages = theme_question(findings)
+    return messages is None or cache.get(model, _theme_key(messages)) is not None
+
+
+def find_themes(
+    findings: list[Finding], provider: LLMProvider, cache: Cache, budget: Budget
+) -> list[dict[str, Any]]:
+    """Groups of findings that share a cause. The model proposes them; ids are checked and
+    counted here, and a theme left with fewer than two real ids is dropped."""
+    messages = theme_question(findings)
+    if messages is None:
+        return []
+    key = _theme_key(messages)
+    content = cache.get(budget.model, key)
     if content is None:
-        response = provider.complete(messages, [])
-        content = response.content or ""
-        spent = (
-            response.reported_cost_usd
-            or cost_usd(model, response.usage.prompt_tokens, response.usage.completion_tokens)
-            or 0.0
-        )
+        content = budget.call(provider, messages)
+        if content is None:
+            return []
+        if _first_json_object(content) is not None:
+            cache.put(budget.model, key, content)
+    usable = [f for f in findings if f.supported and f.label != UNCLEAR]
     known = {f.id: f for f in usable}
     used: set[str] = set()
     themes = []
@@ -701,6 +788,4 @@ def find_themes(
                 "tasks": len({known[i].task_id for i in ids}),
             }
         )
-    if themes:
-        cache.put(model, key, content)
-    return sorted(themes[:8], key=lambda t: -int(t["count"])), spent
+    return sorted(themes[:8], key=lambda t: -int(t["count"]))

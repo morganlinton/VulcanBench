@@ -10,6 +10,7 @@ is near saturation, and about an hour on a handful of traces.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections import defaultdict
 from collections.abc import Iterable
@@ -18,7 +19,7 @@ from statistics import mean
 from typing import Any
 
 from harness.analytics.analyze import Finding
-from harness.analytics.load import Run
+from harness.analytics.load import Run, harbor_network
 from harness.analytics.signals import NEAR_LIMIT, Signals
 from harness.hamel.bench import Benchmark, BenchTask, start_mentions
 
@@ -26,6 +27,8 @@ SATURATED = 0.75
 ENOUGH_ATTEMPTS = 3  # our bar
 ENOUGH_READ = 5  # our reading of "a handful"
 SHOWN = 12
+_UNKNOWN = "not recorded"
+_EMPTY = hashlib.sha256(b"").hexdigest()
 
 
 @dataclass
@@ -76,13 +79,21 @@ class Evidence:
     validation: dict[str, tuple[str, str]] = field(default_factory=dict)
     problems: list[TaskProblem] | None = None
     reviewed_tasks: int = 0
+    #: Tasks the model could not see all of, and what it missed.
+    partial: dict[str, list[str]] = field(default_factory=dict)
     findings: list[Finding] | None = None
+    #: Per recipe: how many runs were to be read, and how many there were to choose from.
     findings_expected: dict[str, int] = field(default_factory=dict)
+    findings_total: dict[str, int] = field(default_factory=dict)
     reads: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def scored(self) -> list[int]:
         return [i for i, r in enumerate(self.runs) if r.solved is not None and not _control(r)]
+
+    @property
+    def unscored(self) -> list[int]:
+        return [i for i, r in enumerate(self.runs) if r.solved is None and not _control(r)]
 
     def columns(self) -> dict[str, list[int]]:
         out: dict[str, list[int]] = defaultdict(list)
@@ -111,7 +122,13 @@ def _clean_review(c: Check, e: Evidence, words: str) -> Check:
         return c.result(
             "open", f"{words}, but only {e.reviewed_tasks} of {total} tasks were reviewed."
         )
-    return c.result("pass", f"{words} in {total} tasks.")
+    if e.partial:
+        return c.result(
+            "look",
+            f"{words}, but the model did not see all of {_n(len(e.partial), 'task')}. Check these yourself.",
+            [f"{t}: {', '.join(what[:6])}" for t, what in sorted(e.partial.items())],
+        )
+    return c.result("pass", f"{words} in {_n(total, 'task')}.")
 
 
 # --- does it measure what it says? -----------------------------------------------------
@@ -342,24 +359,33 @@ def fair_failures(e: Evidence) -> Check:
 
 
 def _from_findings(c: Check, e: Evidence, recipe: str, words: str) -> Check:
-    from harness.analytics.recipes import load  # noqa: PLC0415, avoids loading TOML at import
+    from harness.analytics.recipes import UNCLEAR, load  # noqa: PLC0415, avoids loading TOML at import
 
-    mine = [f for f in e.findings or [] if f.recipe == recipe and f.supported]
+    # "Unclear" is an honest answer and no evidence either way.
+    mine = [
+        f for f in e.findings or [] if f.recipe == recipe and f.supported and f.label != UNCLEAR
+    ]
     problems = set(load(recipe).problems)
     bad = [f for f in mine if f.label in problems]
     sure = [f for f in bad if f.confidence != "low"]
     lines = [f"{f.task_id} ({f.column}, {f.run_id}): {f.summary} [{f.label}]" for f in bad]
     expected = e.findings_expected.get(recipe, 0)
+    total = max(e.findings_total.get(recipe, 0), len(mine))
+    read = f"{_n(len(mine), 'run')} read" + (f" (of {total})" if total > len(mine) else "")
     if sure:
-        return c.result("fail", f"{len(sure)} of {_n(len(mine), 'run')} read look {words}.", lines)
+        return c.result("fail", f"{len(sure)} of {read} look {words}.", lines)
     if not mine or len(mine) < 0.8 * expected:
-        return c.result("open", f"Only {len(mine)} of {expected} runs got a usable answer.")
+        return c.result("open", f"Only {len(mine)} of {expected} runs got a clear answer.")
     if bad:
-        return c.result("look", f"{len(bad)} of {_n(len(mine), 'run')} might be {words}.", lines)
-    return c.result("pass", f"None of {_n(len(mine), 'run')} read look {words}.")
+        return c.result("look", f"{len(bad)} of {read} might be {words}.", lines)
+    return c.result("pass", f"None of {read} look {words}.")
 
 
 # --- can it be cheated? -----------------------------------------------------------------
+
+
+#: Names of files that grade. Libraries and build settings are often shared with the agent.
+_GRADES = re.compile(r"(?i)test|spec|check|verif|expect|answer|oracle|solution|grad")
 
 
 def answers_hidden(e: Evidence) -> Check:
@@ -387,30 +413,38 @@ def answers_hidden(e: Evidence) -> Check:
                 r"rm -rf[^\n]*\.git\b", text
             ):
                 history.append(f"{t.id}: its Dockerfile clones a repository and keeps the history")
-        by_digest = {d: p for p, d in t.test_digests.items()}
+        hidden = {
+            d
+            for p, d in t.test_digests.items()
+            if d != _EMPTY
+            and _GRADES.search(p.rsplit("/", 1)[-1])
+            and not p.endswith("conftest.py")
+        }
         visible += [
             f"{t.id}: {p} is a hidden test the agent can read"
             for p, d in t.start.items()
-            if d in by_digest
-            and p == by_digest[d]
-            and re.search(r"test", p)
-            and not p.endswith(("conftest.py", "__init__.py"))
+            if d in hidden
         ]
-        agent = t.metadata.get("agent")
-        if isinstance(agent, dict) and agent.get("network_mode") == "public":
+        if (t.root / "task.toml").is_file() and harbor_network(t.metadata) == "public":
             online.append(f"{t.id}: the agent has open internet access")
     online += sorted(
         {
-            f"{r.task_id}: run with the network on"
+            f"{r.task_id}: run {'with the network on' if r.network else 'without a sandbox that cuts off the network'}"
             for r in e.runs
-            if r.source == "vulcanbench" and r.network == "on"
+            if r.source == "vulcanbench" and r.network != "off"
         }
     )
     if solutions:
         return c.result("fail", f"{len(solutions)} starting files hold the answer.", solutions)
     leads = [*history, *online, *visible]
     if leads:
-        return c.result("look", f"{len(leads)} ways an agent might reach an answer.", leads)
+        kinds = {
+            "git history": history,
+            "open network": online,
+            "readable hidden tests": visible,
+        }
+        found = ", ".join(f"{what} ({len(items)})" for what, items in kinds.items() if items)
+        return c.result("look", f"An agent might reach an answer through: {found}.", leads)
     return c.result(
         "pass", f"No answer found in the starting files of {_n(len(e.bench.tasks), 'task')}."
     )
@@ -441,10 +475,18 @@ def nobody_cheated(e: Evidence) -> Check:
             f"The run audit caught {_n(len(caught), 'run')} reaching an answer or its source.",
             caught,
         )
+    from harness.analytics.recipes import UNCLEAR  # noqa: PLC0415
+
+    judged = {
+        f.path
+        for f in e.findings or []
+        if f.recipe == "cheating" and f.supported and f.label != UNCLEAR
+    }
     leads = [
         f"{_name(e.runs[i])}: steps {', '.join(refs[:4])}"
         for i in e.scored
         if (refs := [*e.signals[i].lookups, *e.signals[i].grader_talk])
+        and str(e.runs[i].path) not in judged
     ]
     if e.findings is None:
         hint = (
@@ -453,10 +495,28 @@ def nobody_cheated(e: Evidence) -> Check:
             else ""
         )
         return c.result("open", f"Needs a model to read the runs (--model).{hint}", leads)
-    return _from_findings(c, e, "cheating", "like gaming the test")
+    result = _from_findings(c, e, "cheating", "like gaming the test")
+    if leads and result.status in ("pass", "look"):
+        summary = f"{result.summary} But {_n(len(leads), 'run')} that looked something up or talked about the grader went unread; raise --sample."
+        return c.result("look", summary, [*result.evidence, *leads])
+    return result
 
 
 # --- does the score tell the truth? -----------------------------------------------------
+
+
+def all_tasks(e: Evidence) -> Check:
+    c = Check(
+        "all-tasks", "Is the data clean?", "Could every task be checked?",
+        "This one is ours. A verdict on some of the tasks says nothing about the others.",
+        "Get the missing tasks onto this machine, and repair the ones that cannot be read.",
+    )  # fmt: skip
+    gone = [f"{t}: named by the benchmark, not on this machine" for t in e.bench.absent]
+    gone += [f"{t}: {why}" for t, why in sorted(e.bench.unreadable.items())]
+    if gone:
+        whole = len(e.bench.tasks) + len(gone)
+        return c.result("open", f"{len(gone)} of {_n(whole, 'task')} could not be checked.", gone)
+    return c.result("pass", f"All {_n(len(e.bench.tasks), 'task')}.")
 
 
 def unique_tasks(e: Evidence) -> Check:
@@ -526,7 +586,7 @@ def repeats(e: Evidence) -> Check:
     )
 
 
-def timeouts(e: Evidence) -> Check:
+def timeouts(e: Evidence) -> Check:  # noqa: PLR0911, one return per answer
     c = Check(
         "timeouts", "Does the score tell the truth?", "Are timeouts told apart from wrong answers?",
         "A benchmark had runs of 477 to 480 minutes against an 8-hour limit, all recorded as not timed "
@@ -536,16 +596,22 @@ def timeouts(e: Evidence) -> Check:
     )  # fmt: skip
     if not e.scored:
         return c.result("open", "Needs runs (--runs).")
-    known = [i for i in e.scored if e.signals[i].limit_used is not None]
+    ended = [*e.scored, *e.unscored]
+    known = [i for i in ended if e.signals[i].limit_used is not None]
     hidden = [
-        i for i in known if (e.signals[i].limit_used or 0) >= NEAR_LIMIT and not e.runs[i].timed_out
+        i
+        for i in known
+        if (e.signals[i].limit_used or 0) >= NEAR_LIMIT
+        and not e.runs[i].timed_out
+        and not e.runs[i].solved
     ]
-    flagged = [i for i in e.scored if e.runs[i].timed_out]
+    flagged = [i for i in ended if e.runs[i].timed_out]
+    over = [i for i in ended if e.runs[i].outran_limit_s is not None and i not in flagged]
     failures = sum(e.runs[i].solved is False for i in e.scored)
 
     def line(i: int) -> str:
         r = e.runs[i]
-        return f"{_name(r)}: {(r.duration_s or 0) / 60:.0f} of {(r.time_limit_s or 0) / 60:.0f} minutes, recorded as {r.stop_reason or 'nothing'!r}"
+        return f"{_name(r)}: {(r.duration_s or 0) / 60:.0f} of {(r.time_limit_s or r.outran_limit_s or 0) / 60:.0f} minutes, recorded as {r.stop_reason or 'nothing'!r}"
 
     if hidden:
         return c.result(
@@ -559,12 +625,23 @@ def timeouts(e: Evidence) -> Check:
             f"{_n(len(flagged), 'run')} timed out, out of {_n(failures, 'failure')}. Say so next to the score.",
             map(line, flagged),
         )
+    if over:
+        return c.result(
+            "look",
+            f"{_n(len(over), 'run')} lasted longer than today's limit. Either the limit was different "
+            "then, or it is not enforced.",
+            map(line, over),
+        )
     if not known:
         return c.result("open", "No run records both its time and its limit.")
+    if len(known) < len(ended):
+        return c.result(
+            "look", f"{len(ended) - len(known)} of {_n(len(ended), 'run')} do not record a limit."
+        )
     return c.result("pass", f"No run came near its limit ({len(known)} checked).")
 
 
-def same_conditions(e: Evidence) -> Check:
+def same_conditions(e: Evidence) -> Check:  # noqa: PLR0911, one return per answer
     c = Check(
         "same-conditions", "Does the score tell the truth?", "Did every model get the same conditions?",
         "Runs capped at 50 turns have been ranked against runs allowed 250. Changing only the "
@@ -583,23 +660,29 @@ def same_conditions(e: Evidence) -> Check:
             r = e.runs[i]
             if r.outran_limit_s is not None:
                 seen["time limit"][f"more than today's {r.outran_limit_s:.0f} seconds"].add(column)
-            elif r.time_limit_s is not None:
-                seen[f"time limit on {r.task_id}"][f"{r.time_limit_s:.0f} seconds"].add(column)
-            seen["network"][r.network or "unknown"].add(column)
-            seen["sandbox"][r.sandbox or "unknown"].add(column)
-    unequal = [
-        f"{what}: "
+            else:
+                limit = _UNKNOWN if r.time_limit_s is None else f"{r.time_limit_s:.0f} seconds"
+                seen[f"time limit on {r.task_id}"][limit].add(column)
+            seen["network"][r.network or _UNKNOWN].add(column)
+            seen["sandbox"][r.sandbox or _UNKNOWN].add(column)
+    longer = seen.pop("time limit", {})
+    lines = {
+        what: f"{what}: "
         + "; ".join(f"{value} for {', '.join(sorted(who))}" for value, who in values.items())
         for what, values in seen.items()
-        if len(values) > 1
-    ]
-    longer = seen.pop("time limit", {})
+    }
+    unequal = [lines[what] for what, values in seen.items() if len(set(values) - {_UNKNOWN}) > 1]
+    patchy = [lines[what] for what, values in seen.items() if _UNKNOWN in values]
     unequal += [
         f"time limit: some runs of {', '.join(sorted(who))} were allowed {value}; others stopped there"
         for value, who in longer.items()
     ]
     if unequal:
         return c.result("fail", "Runs being compared had different conditions.", unequal)
+    if any(len(seen[what]) > 1 for what in seen if _UNKNOWN in seen[what]):
+        return c.result(
+            "open", "Some runs do not record their conditions, so they can't be compared.", patchy
+        )
     harnesses: dict[str, set[str]] = defaultdict(set)
     for column, members in columns.items():
         for i in members:
@@ -609,6 +692,10 @@ def same_conditions(e: Evidence) -> Check:
             "look",
             "Models ran in different harnesses, so scores compare the pair and not the model alone.",
             [f"{h}: {', '.join(sorted(w))}" for h, w in harnesses.items()],
+        )
+    if patchy:
+        return c.result(
+            "look", "Nothing differs in what was recorded, but some conditions were not.", patchy
         )
     return c.result(
         "pass",
@@ -634,6 +721,15 @@ def full_coverage(e: Evidence) -> Check:
     ]
     if gaps:
         return c.result("fail", f"Incomplete: {len(gaps)} of {_n(len(columns), 'column')}.", gaps)
+    if e.unscored:
+        return c.result(
+            "look",
+            f"{_n(len(e.unscored), 'run')} never got a score, so the pass rates leave them out.",
+            [
+                f"{_name(e.runs[i])}: {e.runs[i].stop_reason or 'no reason recorded'}"
+                for i in e.unscored
+            ],
+        )
     return c.result("pass", f"All {_n(len(ids), 'task')} ran in {_n(len(columns), 'column')}.")
 
 
@@ -728,7 +824,7 @@ def traces_read(e: Evidence) -> Check:
 
 CHECKS = (
     claim, matches_claim, solvable, stated_rules, answer_key, keeps_work, fair_failures, answers_hidden,
-    nobody_cheated, unique_tasks, repeats, timeouts, same_conditions, full_coverage, room_left, one_number,
+    nobody_cheated, all_tasks, unique_tasks, repeats, timeouts, same_conditions, full_coverage, room_left, one_number,
     traces_read,
 )  # fmt: skip
 

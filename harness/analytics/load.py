@@ -16,6 +16,7 @@ import json
 import os
 import re
 import tomllib
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -78,7 +79,7 @@ class Run:
     score: float | None = None
     duration_s: float | None = None
     time_limit_s: float | None = None
-    #: The task\'s limit today, when this run lasted longer than it: it ran under another one.
+    #: The task's limit today, when this run lasted longer than it: it ran under another one.
     outran_limit_s: float | None = None
     timed_out: bool = False
     stop_reason: str = ""
@@ -102,7 +103,10 @@ class Run:
     def _loaded(self) -> tuple[list[Span], str]:
         try:
             return (_harbor_spans(self.path) if self.source == "harbor" else _spans(self)), ""
-        except (tool_calls.CaptureUnavailable, OSError, ValueError, KeyError, TypeError) as exc:
+        except (
+            tool_calls.CaptureUnavailable, OSError, EOFError, zlib.error,
+            ValueError, KeyError, IndexError, TypeError, AttributeError,
+        ) as exc:  # fmt: skip
             return [], f"{type(exc).__name__}: {exc}"
 
     @property
@@ -118,7 +122,7 @@ class Run:
     def patch(self) -> str:
         """The agent's final change, where the run kept one."""
         path = self.path / "final.patch"
-        if path.is_file():
+        if path.is_file() and inside(self.path, path):
             return redact(path.read_text(encoding="utf-8", errors="replace"))
         return ""
 
@@ -136,6 +140,12 @@ def as_text(value: Any) -> str:
     if len(value) > 400:
         value = _BASE64.sub("[binary data removed]", value)
     return redact(value)
+
+
+def inside(root: Path, path: Path) -> bool:
+    """Whether ``path`` really lies under ``root``. A downloaded task must not be able to link
+    to a private file and have it read into a prompt or a report."""
+    return path.resolve().is_relative_to(root.resolve())
 
 
 def _call_text(value: Any) -> str:
@@ -265,6 +275,13 @@ def _time_limit(summary: dict[str, Any], task_dir: Path | None) -> float | None:
     return resolve_agent_timeout_s(metadata, None) if metadata else None
 
 
+def _network(sandbox: dict[str, Any]) -> str:
+    """``off`` only when a container enforced it; a local sandbox does not cut the shell off."""
+    if sandbox.get("network"):
+        return "on"
+    return "off" if sandbox.get("mode") == "docker" and sandbox.get("network") is False else ""
+
+
 def _from_summary(path: Path, body: dict[str, Any], tasks_base: Path) -> Run:
     scores = _dict(body.get("scores"))
     cli = _dict(body.get("cli_agent"))
@@ -311,7 +328,7 @@ def _from_summary(path: Path, body: dict[str, Any], tasks_base: Path) -> Run:
         started_at=str(body.get("started_at") or ""),
         error=error,
         failing_tests=failing,
-        network="on" if sandbox.get("network") else "off",
+        network=_network(sandbox),
         sandbox=str(sandbox.get("mode") or ""),
         task_hash=str(body.get("task_hash") or ""),
         task_dir=task_dir,
@@ -335,6 +352,15 @@ def harbor_task(task_dir: Path | None) -> dict[str, Any]:
         return tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+
+
+def harbor_network(spec: dict[str, Any]) -> str:
+    """The network an agent gets, by Harbor's own rules: open unless the task says otherwise."""
+    environment = _dict(spec.get("environment"))
+    mode = _dict(spec.get("agent")).get("network_mode") or environment.get("network_mode")
+    if mode is None and environment.get("allow_internet") is False:
+        mode = "no-network"
+    return str(mode or "public")
 
 
 def _from_trial(path: Path, body: dict[str, Any], tasks_base: Path) -> Run:
@@ -389,7 +415,7 @@ def _from_trial(path: Path, body: dict[str, Any], tasks_base: Path) -> Run:
         if kind.startswith("AgentTimeout")
         else str(failure.get("exception_message") or "")[:300],
         failing_tests=[k for k, v in rewards.items() if v == 0 and k not in ("reward", "dense")],
-        network=str(_dict(spec.get("agent")).get("network_mode") or ""),
+        network=harbor_network(spec) if spec else "",
         sandbox="harbor",
         task_hash=str(body.get("task_checksum") or ""),
         task_dir=task_dir,

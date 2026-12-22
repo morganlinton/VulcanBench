@@ -100,11 +100,23 @@ def _is_ours(db: Path) -> bool:
     return {"runs", "spans", "flags", "findings"} <= names
 
 
+def _only_reads(action: int, *_: str | None) -> int:
+    """Refuse everything but reading: a read-only file still allows VACUUM INTO and ATTACH."""
+    allowed = {
+        sqlite3.SQLITE_SELECT,
+        sqlite3.SQLITE_READ,
+        sqlite3.SQLITE_FUNCTION,
+        sqlite3.SQLITE_RECURSIVE,
+    }
+    return sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
+
+
 def query(db: Path, sql: str, limit: int = 200) -> tuple[list[str], list[tuple[Any, ...]], bool]:
     """Run one read-only statement. Returns column names, rows, and whether rows were cut."""
     if not db.is_file():
         raise StoreError(f"no database at {db}: make one with 'vulcanbench traces index'")
     con = _connect(db)
+    con.set_authorizer(_only_reads)
     try:
         cursor = con.execute(sql)
         rows = cursor.fetchmany(limit + 1)

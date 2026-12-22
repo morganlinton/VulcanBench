@@ -1,0 +1,14 @@
+{
+  "final": true,
+  "sources": {
+    "board_csv_sha256": "fe2e49425842906f3e618b928d9920919b78882eb3d09119c9e61b0a4d42deae",
+    "v3.36_summary_sha256": "6c02b49354e92e88526c222fbf6a7ea8237c0eddc9a7518bc6189599ed844374"
+  },
+  "best": {
+    "ember": "high",
+    "opus55": "high",
+    "gpt62sol": "extra-high"
+  },
+  "png_sha256": "e509838250e790845da8deeb8e0c5c85dec83f10f5ccfb38389b6a4cf120b9eb",
+  "table": "ember-vs-frontier-efforts.csv"
+}

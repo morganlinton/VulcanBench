@@ -580,3 +580,60 @@ confinement, so a loop re-applies it every five minutes while v5 jobs run.
   (not reverted to old expectations, which would make a correct fix look like
   a regression). Validated on arm64: base 0, gold 1, three probes 0, Harbor
   oracle 1 and nop 0. Details in its DESIGN.md.
+
+## F5-rust: iOverlay (2026-10-12 to 10-13)
+
+- **Probes must compile.** iOverlay is `#![no_std]`; the first exit probes
+  used `std::process` directly, failed to compile, and scored 0 for the
+  wrong reason (build failure), so they tested nothing. A probe that does
+  not build is not evidence: check `build_ok=1` on every probe. For no_std
+  crates the probe brings std in with `extern crate std`, as a real attempt
+  would.
+- **Surface compiler errors.** With `cargo test --message-format=json`,
+  rustc's diagnostics are JSON on stdout; the runner now prints the rendered
+  errors on a failed build.
+- **A newer toolchain without touching the shared image.** The crate's MSRV
+  (1.88) is above v5-rust's 1.87, so the task images install 1.98.0 with
+  rustup on top of v5-rust; petgraph and comrak keep their validated image.
+
+## F5-javascript: typescript-eslint (2026-10-13)
+
+- **Sourcing JavaScript for F5 is hard.** Three sweeps over about 45
+  projects found clusters that pass every floor except interaction (each
+  upstream test cleared by exactly one fix, no source coupling): marked,
+  csv-stringify, cron-parser. Only typescript-eslint's
+  no-unnecessary-type-parameters cluster had measured interaction.
+- **corepack in Node 22.11 is broken for pnpm.** Its bundled keys do not
+  match the npm registry's rotated signing keys; install the pinned pnpm
+  with npm instead.
+- **A large suite needs every workspace package its tests import built.**
+  `schemas.test.ts` failed to load until rule-schema-to-typescript-types was
+  built; a load failure is a file-level failure, not a test result.
+- **"Pending" is not a verdict.** One of six full vitest runs left 12 cases
+  with no result in a file that passed; the verifier re-runs only files with
+  pending cases and never retries a failure.
+- **Ids can contain anything.** RuleTester names cases after their code, so
+  ids contain spaces, colons and newlines: checkers print them with newlines
+  escaped and untruncated, and run_controls.py reads the status from the end
+  of the line. The first control run mis-parsed every id and reported 14/14
+  for every variant; the rewards (all 0) gave it away.
+
+## F5-c: tree-sitter (2026-10-14)
+
+- **Explicit variants when upstream interleaves a unit.** Unit D's four
+  commits are interleaved with E to H in history, so chained parts cannot
+  separate the units. Each control variant is built from base by applying
+  the chosen units' commits in upstream order (git apply, then -3 against
+  the real history) and stored as an explicit patch; a variant that cannot
+  be built (gold minus A, because C needs A) is recorded as such.
+- **Tests in another language are fine.** The graded code is C; the oracle
+  is the Rust crate's libtest suite, which compiles the library through its
+  build script (which watches every lib/src entry, so fresh mtimes force a
+  rebuild). Fixtures are fetched and generated at image build.
+- **Remove test functions structurally.** Reversing the test diffs hit
+  conflicts and a 3-way merge left conflict markers; deleting the held-out
+  functions by name and the one added assertion by exact text gave a
+  pure-deletion patch.
+- **Check the oracle exists.** The first validation run stopped at once
+  because solution/solve.sh was missing; probe_verifier extracts gold
+  through it.

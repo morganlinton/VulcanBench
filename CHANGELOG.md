@@ -7,6 +7,188 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Correct patches scored 0.0 under `--sandbox local`** (issue 79, reported and
+  first fixed by @sudo-ai-git in pull request 83). A workspace under `./runs`
+  with no pytest config of its own inherited this repository's `addopts`, whose
+  coverage gate made every pytest check exit 1. The coverage and strict-marker
+  flags now live in the Makefile and CI. Docker runs were never affected, and
+  neither was any VulcanBench Frontier v4 or CII v1 task (their commands or
+  repos isolate pytest). Regrade saved local runs of v1, v2, v3, v4, router-v1,
+  python-1 and vulcancyber-v1 with `vulcanbench regrade`.
+- `make setup` picks a Python 3.12 or newer interpreter and says what to install
+  when there is none, instead of failing on the macOS system Python.
+- `vulcanbench run --task` outside a clone says where it looked for tasks.
+- The DOMPurify task in VulcanCyber v1 can run: its image
+  (`sandbox/Dockerfile.node-dompurify`) was never merged with the task.
+
+### Added
+
+- **Raw token counts for Claude Code and Codex** (`cli_agent.raw_usage` in
+  the run summary: uncached input, cache reads, cache writes, output).
+  `tokens.prompt` is not comparable across these harnesses: Claude Code's is
+  weighted by cache pricing, Codex's is a raw count that includes cached
+  input. Pricing and published efficiency keep using the existing fields.
+- **`vulcanbench suite new-task`** writes a small working task (code, issue,
+  hidden tests, reference fix) to edit into your own. `suite init` now needs only
+  an id; `--display-name` and `--repo` are optional.
+- **Per-task agent images** (`harness/agent/agent_images.py`): with
+  `--agent-container`, the agent now runs on the task's own sandbox image plus
+  an agent layer under `/opt/vb-agent` (a pinned Node runtime and the CLI at
+  the host installation's version), built on first use and cached by harness,
+  CLI version, base image id and recipe hash. Before this, every
+  containerized agent ran on `sandbox:base`, so Rust, JVM and C-family tasks
+  verified with toolchains their agent lacked. The run trace records the
+  image's provenance (`agent_image` event). The fixed
+  `sandbox/Dockerfile.agent-codex` and `Dockerfile.agent-claude-code` are
+  removed; `make agent-image-codex BASE=<image>` builds through the new module.
+- **Local run GUI** (`backend/runner/`, dashboard `/runs` and `/launch`,
+  `make gui`): a localhost page that lists every gate job and harness run
+  with its bench tag, attempts, rewards, containers, a live log tail and a
+  first-attempt check, and a queue that runs one job at a time from a
+  `run_worktree.sh` worktree, with the exact command shown before a confirm
+  click and a clean stop. `run_gate.sh` starts harbor as an interruptible
+  child, traps INT and TERM, writes `<job>.status.json`, and gains `--refs`
+  and `GATE_PREFLIGHT_ONLY=1`.
+- **Benchmark a model from the GUI**: the Launch page plans a suite run for a
+  model (harness, billing, suite, effort levels, bench tag) and queues one
+  `vulcanbench run` per level, after the worktree check, the harness doctor
+  and `estimate --json`, none of which spends quota. The Runs page shows
+  per-level progress. A level that ends with tasks missing is incomplete and
+  never retried; a plan may allow a capped continuation after a quota window
+  only. `vulcanbench run` gains `--max-infra-retries` (the GUI passes 0).
+- **GUI housekeeping**: orphaned sandbox containers listed and removed by id
+  only, bench tags cut through `cut_bench_tag.sh` from the Launch page, and a
+  streaming log tail (server-sent events) on live run pages.
+- **Suites outside the checkout**: `vulcanbench suite` (`init`, `list`, `show`,
+  `add-task`, `remove-task`, `validate`, `freeze`, `check`, all with `--json`)
+  builds and freezes a suite in a suites home (`[runner].suites_home`, default
+  `~/vulcanbench-suites`). `--suites-home` reaches `run`, `estimate`,
+  `effort-sweep`, `compare`, `regrade` and `audit-runs`; `run` refuses an
+  external suite whose lock is missing or drifted; every suite run records
+  `source.suite` with the lock digest; the run audit treats an external suite
+  directory as benchmark data; `scripts/validate_tasks.py` gains `--json`.
+  `estimate --suite` now prices the suite's own tasks root.
+- **Custom suites in the GUI**: the Launch page's suite picker lists frozen
+  suites from `[runner].suites_home` under "Custom (suites home)" next to the
+  built-in ones; their plans pass `--suites-home` to `run` and `estimate`,
+  record the lock digest, and are refused at confirm or launch if the lock
+  changed or the flag was altered.
+- **Mac app** (`desktop/`, `make app`): an Electron window on the local run
+  GUI. It starts the backend from the checkout it was built from (or reuses
+  one already on port 8000) and the dashboard's standalone build with its own
+  node, waits for both, and opens the Runs page. Quitting stops the servers it
+  started and never signals a run.
+
+### Changed
+
+- **Codex runs turn off web search and connected apps** unless `--network`
+  is passed: `web_search="disabled"` plus the apps, plugins and browser
+  features, as Frontier v5's gate already did (docs/DECISIONS.md
+  2026-11-19). Claude Code already ran without its web tools.
+- **Local run GUI**: the runner routes refuse requests from browser pages not
+  served from localhost (403 on a foreign or `null` `Origin`), so a website
+  open in the operator's browser can no longer read the queue or post plans
+  through the loopback address. The public API's CORS policy is unchanged.
+- The GUI's Launch page no longer plans Frontier v5 gate runs; it launches
+  frozen suites only. Gate jobs under `~/vulcanbench-gate` stay on the Runs
+  page read-only (docs/DECISIONS.md 2026-11-01).
+
+### Fixed
+
+- **Staged credentials are deleted after containerized runs.** The
+  run-scoped `codex-auth/` and `claude-code-auth/` copies stayed in every
+  run directory with live OAuth tokens; they are now removed once refreshed
+  tokens are synced back. If a refreshed token cannot be saved to the host, the
+  copy is kept and a warning says where, because it is then the only valid login.
+- **Quality and security no longer go null without an activated venv.**
+  ruff and bandit are looked up beside the running interpreter when they are
+  not on `PATH` (`harness/tool_paths.py`), so `.venv/bin/vulcanbench` works
+  from a launcher that does not activate the venv.
+- **Verdict v2 code-gen runs have a memory cap.** A mutant can turn a bounded
+  loop into an unbounded one (`out.append(v)` became `values.append(v)` inside
+  `for v in values`), which reached 6 GB in the 5 seconds before its timeout.
+  Four of those at once ran CI out of memory, and the Python 3.14 smoke job was
+  shut down mid-suite. A run over 1 GB resident is now killed and reported as a
+  timeout, which every builder already drops. The smoke job also gets a
+  25-minute timeout.
+
+## [0.10.0] - 2026-10-30
+
+### Added
+
+- **Every run logs its tool calls** (`harness/agent/tool_calls.py`). Each
+  harness records tool use in its own shape (the native loop's trace, a CLI's
+  event stream, or a session log the CLI leaves behind), and one extractor per
+  harness turns that record into `<run_dir>/tool-calls.jsonl`, one line per
+  call in a shared schema (`vulcanbench-tool-calls/1`): `seq`, `call_id`,
+  `tool`, `kind`, `agent`, `input`, `status`, `exit_code`, `output_chars`,
+  `started_at`, `ended_at`, `duration_ms`. Extractors cover the native loop,
+  Claude Code, Codex, Cursor, Grok Build, Z Code, Devin, Muse Code, dsh, Pi and
+  Mirror, and a test fails if a registered harness has none.
+  - `summary.json` gains a `tool_calls` block (schema, count, errors, counts by
+    tool and by kind, timed calls). Writing the log never fails a run; a
+    harness with nothing to log reports `capture: unavailable` with a reason.
+  - `vulcanbench tool-calls <dir> [--write] [--force]` builds the log for
+    older runs from the same sources. It only adds `tool-calls.jsonl` and never
+    rewrites `summary.json`, whose hash frozen judging rounds pin.
+  - `public_events()` is the published form for traces repositories: tool name,
+    kind, status, exit code, output length and timing. Inputs and outputs are
+    never published.
+  - Read-only over 1,613 local runs, the extractors recover 77,646 calls from
+    Claude Code, Codex, Muse Code, dsh, Pi and native-loop runs. Cursor, Grok
+    Build, Z Code and Devin are checked against fixtures only until their next
+    smoke run.
+
+- **Mirror CLI harness** (`--harness mirror`, `mirror:<model>` specs,
+  `harness/agent/mirror_cli.py`): runs a task in Reflection's Mirror CLI
+  (`mirror exec`, task on stdin), built for Reflection Beam
+  (`mirror:Beam-1.0-501B-A23B`). The CLI is pinned to reflection-mirror 0.1.1
+  by version and package tree hash and runs inside the macOS outer sandbox,
+  with a private Mirror home per run that trusts only that run's workspace,
+  analytics and updates off, no web search keys and automatic tool approval.
+  - Usage is decoded from Mirror's conversation database with Mirror's own
+    pinned protobuf schema; every recorded inference must name the requested
+    model, and a finished run with no usage fails closed.
+  - Full traces: the database is archived as `mirror-session/state.db` (size
+    and SHA-256 in a `mirror_database` trace event) and
+    `cli-agent-stream.jsonl` carries the decoded transcript, including
+    assistant reasoning, tool calls with arguments and tool results with exit
+    code and duration. The run fails closed if the database cannot be archived.
+  - Effort: `low`, `medium`, `high`, `xhigh` and `max`. Beam has no published
+    price, so `mirror:` runs are unpriced. Solver receipts read Mirror runs
+    from the summary token block.
+
+- **GPT-6.1 Terra list price** (`openai:gpt-6.1-terra`, also through the
+  `codex:` alias): $1.00 input, $0.05 cached input and $5.00 output per 1M
+  tokens (standard tier, short context), checked 2026-10-26. Frontier v4 sweep
+  launcher: `scripts/run_gpt61_terra_v4.sh` (Codex CLI 0.159.0, Low to Max).
+
+- **Code quality rounds v3.28 and v3.29**
+  (`harness/maintenance_review_v328.py`, `harness/maintenance_review_v329.py`)
+  with their population builders in `scripts/cii-v4-board/`: v3.28 judges
+  Reflection Beam (Muse Spark 1.3 and GPT-6.1 Sol), v3.29 judges GPT-6.1 Terra
+  (Muse Spark 1.3 and Grok 4.6). The protocol amendments are in
+  `docs/judging/code-quality-maintenance-v3.md`.
+
+- **Redacted traces exporters** for the public traces repositories:
+  `scripts/export_beam_redacted_traces.py` (structure and timing only, since
+  the Beam sweep ran before Mirror traces were archived) and
+  `scripts/export_gpt61terra_redacted_traces.py`. Both refuse per-level
+  figures that do not match the published card and fail if a path, username
+  or free text reaches the output.
+
+### Changed
+
+- **Tool-call start times are traced.** The native loop records `tool_call`
+  before the tool runs, and its observation carries the call id and
+  `duration_ms`. The Codex adapter records a `tool_call` event when a command,
+  file change, MCP call or web search item starts, and puts the item id on its
+  observation, so calls pair by id rather than by order.
+
+## [0.9.0] - 2026-10-23
+
 ### Added
 
 - **Devin CLI harness** (`--harness devin`, `devin:<model>` specs,
@@ -37,6 +219,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   execution boundary is disclosed in the run summary.
 
 ### Changed
+
+- **Seven runtime dependencies dropped from the harness** (typer, rich,
+  pydantic, pydantic-settings, tenacity, docker, jsonschema), taking the core
+  install from 37 locked packages to 15 and the full lockfile from 89 to 73.
+  Behaviour is unchanged; the plumbing is now standard library:
+  - The CLI (`harness/cli.py`, `harness/voice/cli.py`) is built on argparse.
+    Every command, flag and exit code is the same, and `vulcanbench <command>
+    --help` still carries the full option help. Output is plain text with no
+    colour or markup (tables come from `harness/console.py`), so it reads the
+    same in a terminal, a log and a CI capture. `jsonschema` and
+    `pydantic-settings` were declared but never imported.
+  - The sandbox (`harness/sandbox/docker_executor.py`) drives the `docker` CLI
+    (`docker run|exec|stop|rm`) instead of the Docker SDK, the same binary the
+    CLI-agent adapters already use. The resource band maps one to one:
+    `--memory`, `--memory-reservation`, `--cpus`, `--cpu-shares`,
+    `--pids-limit`, `--network none`, `--cap-drop ALL`,
+    `--security-opt no-new-privileges`. A daemon failure during `exec` (docker
+    exit 125 with the daemon's message) still surfaces as `SandboxError`.
+    `VULCANBENCH_DOCKER_BIN` overrides the binary.
+  - Tool-call and provider models (`ToolCall`, `*Args`, `ToolInvocation`,
+    `TokenUsage`, `LLMResponse`, `MetricResult`, the voice `VoiceItem`,
+    `ScoreResult` and `VoiceAnswer`) are dataclasses. Tool arguments from a
+    model keep Pydantic's lax semantics through `Model.from_args`: unknown keys
+    are ignored, `"120"` is an int, `"true"` is a bool, and a missing required
+    key is reported to the model as a tool error.
+  - Provider retries are a short exponential-backoff loop in
+    `harness/agent/providers.py` with the same schedule (1, 2, 4, 8 s capped at
+    20 s, four attempts, budget-bounded) and the same retryable/non-retryable
+    split.
+  Tests drive the CLI through `tests/cli_runner.py`, a stand-in for Typer's
+  `CliRunner`, and fake the sandbox through the executor's `_run_docker` seam.
+  The console script entry point is `harness.cli:main`.
 
 - **The frontier suite directory is now `tasks/coding-intelligence-index-v4`**,
   matching its public name (Coding Intelligence Index v4). It was previously

@@ -28,20 +28,28 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from harness.agent.agent_images import ensure_agent_image
 from harness.agent.cli_agents import (
     AgentContainerSpec,
     CliAgentAdapter,
     CliAgentOutcome,
     build_cli_prompt,
-    default_agent_image,
     get_cli_agent_adapter,
     is_cli_agent_spec,
 )
 from harness.agent.local_executor import LocalToolExecutor
 from harness.agent.protocol import RunCommandArgs, ToolCall, ToolProtocol, get_openai_tool_schemas
-from harness.agent.providers import LLMProvider, get_provider, parse_model_spec, route_manifest
+from harness.agent.providers import (
+    LLMProvider,
+    LLMResponse,
+    get_provider,
+    parse_model_spec,
+    route_manifest,
+)
+from harness.agent.routing import RoutingLedger
 from harness.agent.run_audit import audit_run
-from harness.economics import api_receipt, subscription_receipt
+from harness.agent.tool_calls import write as write_tool_calls
+from harness.economics import api_receipt, router_receipt, subscription_receipt
 from harness.effort import effort_config
 from harness.environment import start_environment
 from harness.evaluator.evaluate import evaluate_run
@@ -162,6 +170,7 @@ def run_agent(  # noqa: PLR0915
     override_budgets: bool = False,
     resources: ResourceSpec | None = None,
     agent_container: bool = False,
+    suite_source: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one evaluation: agent solves ``task_id`` with ``model``.
 
@@ -171,8 +180,11 @@ def run_agent(  # noqa: PLR0915
     ensemble using ``judge_model`` (defaulting to ``model``). ``suite``/
     ``suite_id`` tag the run so the leaderboard can group it. ``max_run_cost``
     is a per-run USD ceiling on agent spend: the model loop stops once this run's
-    own cost crosses it, and the summary records ``cost_capped``. Returns a
-    summary dict (also persisted to ``<run_dir>/summary.json``).
+    own cost crosses it, and the summary records ``cost_capped``. ``suite_source``
+    is the suite's provenance block (:meth:`harness.suite.Suite.provenance`:
+    where it was loaded from and the lock digest it was frozen to), recorded as
+    ``source.suite`` when given. Returns a summary dict (also persisted to
+    ``<run_dir>/summary.json``).
     """
     check_effort_allowed(effort)  # vulcanbench.toml: levels that never run, checked before anything
     task = load_task(task_id, tasks_root)
@@ -196,6 +208,20 @@ def run_agent(  # noqa: PLR0915
     agent_tmp_root, workspace = _resolve_workspace(cli_adapter, run_id, run_dir)
     prepare_workspace(task, workspace)
     _git_init(workspace)
+    # The containerized agent runs on the task's own sandbox image plus an
+    # agent layer, built (or found in the cache) before the clock starts and
+    # before any environment comes up, so a failed build leaves nothing
+    # running. The layer pins the host CLI's release (read by the preflight).
+    agent_container_spec: AgentContainerSpec | None = None
+    if agent_container and cli_adapter is not None:
+        agent_image = ensure_agent_image(
+            cli_adapter.harness_id,
+            cli_adapter.preflight().version,
+            resolve_sandbox_image(task, image),
+        )
+        collector.record("agent_image", agent_image.provenance())
+        agent_container_spec = AgentContainerSpec(image=agent_image.image, resources=resources)
+
     executor = _make_executor(sandbox, workspace, image, network, task, collector, resources)
 
     # Run setup commands BEFORE the agent's wall-clock budget starts.
@@ -221,6 +247,7 @@ def run_agent(  # noqa: PLR0915
         {"role": "user", "content": f"# Issue\n\n{task.issue}"},
     ]
 
+    routing = RoutingLedger()
     try:
         prompt_tokens, completion_tokens, finished, cost_capped, actual_steps, cli_outcome = (
             _execute_agent(
@@ -240,14 +267,8 @@ def run_agent(  # noqa: PLR0915
                 effort_meta=effort_meta,
                 network=network,
                 max_run_cost=max_run_cost,
-                agent_container_spec=(
-                    AgentContainerSpec(
-                        image=default_agent_image(cli_adapter.harness_id),
-                        resources=resources,
-                    )
-                    if agent_container and cli_adapter is not None
-                    else None
-                ),
+                routing=routing,
+                agent_container_spec=agent_container_spec,
             )
         )
         patch = _git_diff(workspace)
@@ -306,6 +327,20 @@ def run_agent(  # noqa: PLR0915
         cached_input_tokens=cached_input_tokens,
     )
     grading_uses_subscription = bool(cli_outcome and is_cli_agent_spec(judge_model or model))
+    routing_summary = (
+        {
+            "served_models": dict(cli_outcome.served_models or {}),
+            "served_model_switches": cli_outcome.served_model_switches,
+            "router_reported_cost_usd": None,
+            "router_cost_steps": 0,
+        }
+        if cli_outcome
+        else routing.as_summary()
+    )
+    if cli_outcome is None and routing.router_reported_cost_usd is not None:
+        # The gateway's own bill is the cash paid; the table estimate (if any)
+        # stays alongside as the list-price counterfactual.
+        cost = _apply_router_cost(cost, routing.router_reported_cost_usd)
     economics = (
         subscription_receipt(
             api_equivalent_cost_usd=cost["total"],
@@ -313,6 +348,7 @@ def run_agent(  # noqa: PLR0915
             grading_api_equivalent_usd=cost["judges"],
             plan_name=cli_outcome.plan_name,
             cli_reported_cost_usd=cli_outcome.cli_reported_cost_usd,
+            quota=cli_outcome.quota,
             api_equivalent_quality=(
                 # A harness that streams no usage (Cursor) has no token basis at
                 # all: let the receipt record "unavailable" instead of implying
@@ -326,7 +362,13 @@ def run_agent(  # noqa: PLR0915
                 else "estimated-from-reported-tokens"
             ),
         )
-        if cli_outcome
+        if cli_outcome and cli_outcome.billing != "api"
+        else router_receipt(
+            reported_cost_usd=cost["agent"],
+            judges_cost_usd=cost["judges"],
+            api_equivalent_cost_usd=cost.get("agent_list_price_estimate"),
+        )
+        if cost.get("cost_basis") == "router-reported"
         else api_receipt(cost["total"], cost["judges"])
     )
     duration_s = round(time.monotonic() - started_mono, 3)
@@ -351,13 +393,17 @@ def run_agent(  # noqa: PLR0915
             "cost_usd": cost["total"],
             "cost_detail": cost,
             "economics": economics.as_summary(),
+            **routing_summary,
             "duration_s": duration_s,
             "started_at": started_at.isoformat(),
             "finished": finished,
             "cost_capped": cost_capped,
             "manifest": manifest,
             "task_hash": task_hash(task),
-            "source": source_provenance().as_summary(),
+            "source": {
+                **source_provenance().as_summary(),
+                **({"suite": suite_source} if suite_source is not None else {}),
+            },
             "suite": suite,
             "suite_id": suite_id,
             **({"effort": effort_meta.as_summary()} if effort_meta else {}),
@@ -383,14 +429,23 @@ def run_agent(  # noqa: PLR0915
                     # workspace/), not the inner dir: agents that discover
                     # their project root list the parent, and flagging our
                     # own perimeter as out_of_workspace buries real signals.
+                    # The task's own suite directory is an extra root to
+                    # watch: a suite outside the checkout has no ``tasks/``
+                    # in its path, and its gold patch is just as much the
+                    # answer key.
                     "integrity_audit": audit_run(
                         run_dir / "cli-agent-stream.jsonl",
                         task.metadata,
                         agent_tmp_root or workspace,
+                        extra_roots=(task.root.parent,),
                     )
                 }
                 if cli_outcome
                 else {}
+            ),
+            # Every run's tool calls in one schema, whatever its harness recorded.
+            "tool_calls": write_tool_calls(
+                run_dir, cli_outcome.harness if cli_outcome else "native"
             ),
             "verifier": verifier_payload,
             "replay_command": f"vulcanbench replay {run_id}",
@@ -474,6 +529,7 @@ def _execute_agent(
     network: bool,
     max_run_cost: float | None,
     agent_container_spec: AgentContainerSpec | None = None,
+    routing: RoutingLedger | None = None,
 ) -> tuple[int, int, bool, bool, int, CliAgentOutcome | None]:
     """Run the agent phase: the vendor CLI in the workspace, or the model loop."""
     if cli_adapter is not None:
@@ -515,8 +571,26 @@ def _execute_agent(
         effort_meta.as_summary() if effort_meta else None,
         model=model,
         max_run_cost=max_run_cost,
+        routing=routing,
     )
     return prompt_tokens, completion_tokens, finished, cost_capped, actual_steps, None
+
+
+def _apply_router_cost(cost: dict[str, Any], reported_usd: float) -> dict[str, Any]:
+    """Replace the table estimate of agent spend with the gateway's own bill.
+
+    The table figure is kept as ``agent_list_price_estimate`` (``None`` when
+    the router is unpriced) so the run still carries a list-price
+    counterfactual next to the cash it cost.
+    """
+    judges = cost["judges"]
+    return {
+        **cost,
+        "agent": reported_usd,
+        "agent_list_price_estimate": cost["agent"],
+        "total": round(reported_usd + judges, 6) if judges is not None else None,
+        "cost_basis": "router-reported",
+    }
 
 
 def _compute_cost(
@@ -672,6 +746,51 @@ def _budget_exceeded_scores(functional: float, total_tokens: int, steps: int) ->
     )
 
 
+def _run_cost_so_far(
+    routing: RoutingLedger,
+    model: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    max_run_cost: float,
+    collector: TraceCollector,
+    step: int,
+) -> float | None:
+    """Agent spend to date for the cost cap.
+
+    A gateway that bills every step is the authority on its own spend; the
+    price table only stands in when no bill came back. With neither, the cap
+    cannot bite: that is recorded once (``cost_cap_unenforceable``) rather
+    than running uncapped in silence.
+    """
+    reported = routing.router_reported_cost_usd
+    run_cost = (
+        reported if reported is not None else cost_usd(model, prompt_tokens, completion_tokens)
+    )
+    if run_cost is None and step == 1:
+        collector.record(
+            "cost_cap_unenforceable",
+            {"max_run_cost": max_run_cost, "model": model, "step": step},
+        )
+    return run_cost
+
+
+def _record_llm_response(collector: TraceCollector, resp: LLMResponse) -> None:
+    """One ``llm_response`` trace event; usage carries the gateway's routing facts."""
+    collector.record(
+        "llm_response",
+        {
+            "content": resp.content,
+            "tool_calls": [tc.to_dict() for tc in resp.tool_calls],
+            "usage": {
+                **resp.usage.to_dict(),
+                "served_model": resp.served_model,
+                "response_id": resp.response_id,
+                "reported_cost_usd": resp.reported_cost_usd,
+            },
+        },
+    )
+
+
 def _run_model_loop(  # noqa: PLR0912, linear ReAct loop with budget + cost guards
     provider: LLMProvider,
     tools: list[dict[str, Any]],
@@ -684,12 +803,14 @@ def _run_model_loop(  # noqa: PLR0912, linear ReAct loop with budget + cost guar
     effort: dict[str, Any] | None = None,
     model: str | None = None,
     max_run_cost: float | None = None,
+    routing: RoutingLedger | None = None,
 ) -> tuple[int, int, bool, bool, int]:
     prompt_tokens = 0
     completion_tokens = 0
     finished = False
     cost_capped = False
     actual_steps = 0
+    routing = routing if routing is not None else RoutingLedger()
 
     for step in range(1, max_steps + 1):
         if not deadline.ensure_time(collector, "llm_request", step):
@@ -708,14 +829,8 @@ def _run_model_loop(  # noqa: PLR0912, linear ReAct loop with budget + cost guar
             raise
         prompt_tokens += resp.usage.prompt_tokens
         completion_tokens += resp.usage.completion_tokens
-        collector.record(
-            "llm_response",
-            {
-                "content": resp.content,
-                "tool_calls": [tc.model_dump() for tc in resp.tool_calls],
-                "usage": resp.usage.model_dump(),
-            },
-        )
+        routing.record(resp.served_model, resp.reported_cost_usd)
+        _record_llm_response(collector, resp)
         if not deadline.ensure_time(collector, "llm_response", step):
             break
 
@@ -724,7 +839,9 @@ def _run_model_loop(  # noqa: PLR0912, linear ReAct loop with budget + cost guar
         # is still verified and scored honestly, "hit the cap" is a real outcome,
         # not an error. Only enforceable when the model is priced.
         if max_run_cost is not None and model is not None:
-            run_cost = cost_usd(model, prompt_tokens, completion_tokens)
+            run_cost = _run_cost_so_far(
+                routing, model, prompt_tokens, completion_tokens, max_run_cost, collector, step
+            )
             if run_cost is not None and run_cost >= max_run_cost:
                 collector.record(
                     "cost_cap_exceeded",
@@ -743,14 +860,19 @@ def _run_model_loop(  # noqa: PLR0912, linear ReAct loop with budget + cost guar
         for tc in resp.tool_calls:
             if not deadline.ensure_time(collector, f"tool:{tc.name}", step):
                 break
-            observation = _execute_tool(executor, tc, run_id, step, deadline.remaining_s())
+            # tool_call is recorded before the tool runs so its timestamp is the
+            # start; the observation carries the id and duration (tool-calls.jsonl).
             collector.record("tool_call", {"tool": tc.name, "args": tc.arguments, "id": tc.id})
+            tool_started = time.monotonic()
+            observation = _execute_tool(executor, tc, run_id, step, deadline.remaining_s())
             collector.record(
                 "tool_observation",
                 {
                     "tool": tc.name,
+                    "id": tc.id,
                     "result": observation.get("result"),
                     "error": observation.get("error"),
+                    "duration_ms": round((time.monotonic() - tool_started) * 1000),
                 },
             )
             content = json.dumps(observation, default=str)

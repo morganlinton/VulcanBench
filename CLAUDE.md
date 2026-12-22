@@ -1,13 +1,18 @@
 # VulcanBench project notes
 
-## Writing conventions (applies to ALL output)
+## Writing conventions (applies to all written text)
 
-Never use em-dashes ("—", U+2014) anywhere: not in code, comments, commit
-messages, docs, chat replies, charts, reports, social images, or any other
-generated text. This rule has no exceptions.
+Never use em-dashes ("—", U+2014) in written text: docs and Markdown, commit
+messages, PR descriptions, chat replies, reports, charts, social images, or any
+other prose a person reads. Text that code renders for readers (chart titles and
+labels, card copy, report bodies, UI copy) is written text too.
 
-When you would reach for an em-dash, restructure instead. Use a comma, a colon,
-a pair of parentheses, or split into two sentences. A plain hyphen ("-") is fine
+Code is exempt. Em-dashes are allowed in source files, including comments,
+docstrings, string literals, tests and config. The CI check
+(`scripts/check_no_emdash.py`) scans prose files only (.md, .mdx, .mdc, .txt).
+
+When you would reach for an em-dash in written text, restructure instead. Use
+a comma, a colon, a pair of parentheses, or split into two sentences. A plain hyphen ("-") is fine
 for ranges and compound words. En-dashes ("–", U+2013) should also be avoided;
 use "to" for ranges (for example "10 to 20", not "10–20").
 
@@ -22,6 +27,17 @@ private routine companion is VulcanBench Routine v1, and the private conduct
 suite in the VulcanConduct repo (suite id `conduct-v1`) is VulcanBench Safety v1
 (renamed from VulcanConduct v1 on 2026-09-18). Use the public names in
 anything user-facing; never write "SWE v4" for new material.
+
+`tasks/frontier-v5` is **VulcanBench Frontier v5** (release 1 published;
+resumed 2026-11-19 as the ceiling suite; pivoted 2026-11-21 to a grid of
+worklist environments, six languages by two repo sizes, frozen 2026-11-28:
+[docs/frontier-v5/PLAN-v6.md](docs/frontier-v5/PLAN-v6.md); release 2.0.1,
+the grid, is locked in `tasks/frontier-v5-grid` with its environments in the
+private repo; it replaced release 2.0.0, locked 2026-11-27, for the launch). The other
+public coding suite in progress is **VulcanBench DailyWork v1** (suite id
+`dailywork-v1`, in planning:
+[docs/dailywork-v1/PLAN.md](docs/dailywork-v1/PLAN.md)), the everyday-work
+suite; its engine work comes first. Routine becomes its private holdout.
 
 ## Operating decisions
 

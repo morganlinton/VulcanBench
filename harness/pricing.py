@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 
@@ -35,6 +36,19 @@ PRICES: dict[str, dict[str, float]] = {
     "openai:gpt-6-sol": {"input": 2.00, "cached_input": 0.20, "output": 10.00},
     # GPT-6.1 Sol, checked 2026-09-29 at the same pages: cached input is 5% of input.
     "openai:gpt-6.1-sol": {"input": 2.00, "cached_input": 0.10, "output": 10.00},
+    # GPT-6.2 Sol, checked 2026-11-17 at the same pages: same list prices as GPT-6.1 Sol.
+    "openai:gpt-6.2-sol": {"input": 2.00, "cached_input": 0.10, "output": 10.00},
+    # GPT-6.2 Astra, checked 2026-11-22 at the same pages (GPT-6 Astra is priced in
+    # harness/api_equivalent_costs.py). Cache writes ($10.00 30m, $20.00 12h) are not
+    # reported by Codex and are not inferred here.
+    "openai:gpt-6.2-astra": {"input": 8.00, "cached_input": 0.40, "output": 40.00},
+    # GPT-6.3 Astra (released 2026-12-11), checked 2026-12-14 at the same pages:
+    # same list prices as GPT-6.2 Astra. Over 272K input tokens the whole request
+    # bills at $16.00, $0.80 and $60.00; that tier and cache writes ($10.00 30m,
+    # $20.00 12h) are not inferred here.
+    "openai:gpt-6.3-astra": {"input": 8.00, "cached_input": 0.40, "output": 40.00},
+    # GPT-6.1 Terra, checked 2026-10-26 at the same pages: cached input is 5% of input.
+    "openai:gpt-6.1-terra": {"input": 1.00, "cached_input": 0.05, "output": 5.00},
     "openai:gpt-6-luna": {"input": 0.10, "cached_input": 0.01, "output": 0.50},
     "openai:gpt-5.6-sol": {"input": 4.00, "cached_input": 0.40, "output": 20.00},
     "openai:gpt-5.6-terra": {"input": 2.00, "cached_input": 0.20, "output": 12.00},
@@ -58,6 +72,9 @@ PRICES: dict[str, dict[str, float]] = {
     # (75% below Fable 5), which this table does not model, so api-equivalent
     # costs for cache-heavy agent runs are an upper bound.
     "anthropic:claude-fable-5-1": {"input": 10.00, "output": 50.00},
+    # Fable 5.2 (verified 2026-11-09 on platform.claude.com): cache hits are
+    # 0.025x base input ($0.20/M), stated explicitly rather than defaulted.
+    "anthropic:claude-fable-5-2": {"input": 8.00, "cached_input": 0.20, "output": 40.00},
     # Opus 5.5 cache hits are 0.05x base input ($0.20/M), not the standard
     # 0.1x, so cached_input is stated explicitly rather than defaulted.
     "anthropic:claude-opus-5-5": {"input": 4.00, "cached_input": 0.20, "output": 20.00},
@@ -90,6 +107,13 @@ PRICES: dict[str, dict[str, float]] = {
     # Cache-hit input is $0.30/M; we bill all input at the cache-miss rate, so
     # kimi costs are a slight overestimate on long multi-turn runs.
     "kimi:kimi-k3": {"input": 3.00, "output": 15.00},
+    # Kimi K3.1 Pro list price, checked 2026-11-02 at platform.kimi.ai/docs/pricing/chat.
+    # 5-minute cache writes bill at the input rate ($2.00), so only cache reads
+    # take the cached price; 1-hour writes ($4.00) are never requested.
+    "kimi:kimi-k3.1-pro": {"input": 2.00, "cached_input": 0.20, "output": 10.00},
+    # Gemini 4 Neon standard paid tier, checked 2026-11-19 at aistudio.google.com/docs/pricing:
+    # flat across the context, output includes thinking, cached = implicit-cache reads.
+    "gemini:gemini-4-neon": {"input": 3.00, "cached_input": 0.15, "output": 15.00},
     # OpenRouter, pinned to AkashML bf16 (see harness.agent.providers pins).
     "openrouter:qwen/qwen3.8-27b": {"input": 0.45, "cached_input": 0.05, "output": 3.20},
     # DashScope international list prices (≤256K / ≤32K tier as applicable).
@@ -106,11 +130,15 @@ PRICES: dict[str, dict[str, float]] = {
     "qwen:qwen3-max": {"input": 1.20, "output": 6.00},
     "qwen:qwen3.5-plus": {"input": 0.40, "output": 2.40},
     "qwen:qwen-plus": {"input": 0.40, "output": 1.20},
-    # DeepSeek V4 public-beta list prices. A peak/off-peak policy (2x during
-    # Beijing peak hours) has been announced but is not yet in effect and is
-    # not modeled, override with VULCANBENCH_PRICING if/when it lands.
+    # DeepSeek V4 public-beta list prices (Report 13, August 2026). DeepSeek has
+    # retired V4 Flash; the legacy id now routes to V4.1 Flash at Flash prices.
     "deepseek:deepseek-v4-flash": {"input": 0.14, "output": 0.28},
-    "deepseek:deepseek-v4-pro": {"input": 0.435, "output": 0.87},
+    # Off-peak list prices, api-docs.deepseek.com/quick_start/pricing checked
+    # 2026-10-19: deepseek-flash is V4.1-Flash-1017, deepseek-v4-pro is
+    # V4-Pro-0813 (was $0.435/$0.87 in the V4 beta). Peak hours bill 2x; see
+    # PEAK_WINDOWS and cost_usd_at.
+    "deepseek:deepseek-flash": {"input": 0.15, "cached_input": 0.003, "output": 0.60},
+    "deepseek:deepseek-v4-pro": {"input": 0.66, "cached_input": 0.022, "output": 1.98},
     # Meta Model API standard tier. Contributor requests permit Meta to use
     # prompts/completions for training in exchange for the lower rate.
     "meta:muse-spark-1.2": {"input": 1.25, "output": 4.25},
@@ -121,6 +149,20 @@ PRICES: dict[str, dict[str, float]] = {
     # API-equivalent estimate only; Muse Code uses the account subscription.
     "meta:muse-spark-1.3-contributor": {"input": 0.10, "output": 0.20, "cached_input": 0.002},
     "meta:muse-spark-1.2-contributor": {"input": 0.10, "output": 0.20},
+    # Wonder 1.0 Standard list rates, Meta pricing page verified 2026-10-12.
+    "meta:muse-wonder-1.0": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
+    # Meta publishes no Contributor rate for Wonder (it is Muse Code only), so
+    # the API-equivalent estimate uses the only published Wonder rate. Wonder
+    # Full has no API price at all and stays unpriced on purpose.
+    "meta:muse-wonder-1.0-contributor": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
+    # Muse Code billed to a Model API key: Standard Wonder 1.0 at list rates.
+    "meta:muse-wonder-1.0-api": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
+    # Ember 1.1 Standard list rates, Meta pricing page checked 2026-12-10; one
+    # rate at every prompt length. Meta bills nothing for it on the Model API
+    # until 2026-12-15 23:59 Pacific, so a receipt inside that window is list
+    # value, not cash paid.
+    "meta:muse-ember-1.1": {"input": 0.07, "output": 0.35, "cached_input": 0.002},
+    "meta:muse-ember-1.1-api": {"input": 0.07, "output": 0.35, "cached_input": 0.002},
     # Free / offline.
     "mock:": {"input": 0.0, "output": 0.0},
     # Local inference: no marginal per-token cost. $0 is the marginal cash truth;
@@ -137,13 +179,44 @@ _PER_MILLION = 1_000_000.0
 # No "devin:" alias on purpose: Devin's SWE models have no public API price
 # (the catalog lists SWE-2 as cost tier "Free"), so devin: specs stay unpriced
 # and the economics receipt reports the API-equivalent value as unavailable.
+# No "kiro:" alias either: Kiro CLI reports plan credits, never token counts, so
+# there is nothing to price; runs record credits and the API-equivalent value
+# is unavailable (same receipt as Cursor's token-less runs).
 _SPEC_ALIASES = {
     "claude-code:": "anthropic:",
     "codex:": "openai:",
     "grok-build:": "xai:",
     "zcode:": "zai:",
     "muse-code:": "meta:",
+    # Pi specs name the provider: "pi:meta/<model>" prices as "meta:<model>".
+    "pi:meta/": "meta:",
+    # DeepSeek Harness runs DeepSeek's own API models.
+    "dsh:": "deepseek:",
+    # Kimi Code CLI runs Moonshot's own API models.
+    "kimi-code:": "kimi:",
+    # Antigravity CLI runs Google's own Gemini models.
+    "agy:": "gemini:",
 }
+
+# Provider price multipliers by UTC time. DeepSeek bills 2x during peak hours,
+# 01:00 to 04:00 and 06:00 to 10:00 UTC, Monday to Friday (pricing page checked
+# 2026-10-19). The PRICES table holds the off-peak rate.
+PEAK_WINDOWS: dict[str, tuple[float, tuple[tuple[int, int], ...]]] = {
+    "deepseek:": (2.0, ((1, 4), (6, 10))),
+}
+
+
+def peak_multiplier(model: str, at: datetime) -> float:
+    """Price multiplier for a call to ``model`` made at ``at`` (timezone-aware)."""
+    if at.tzinfo is None:
+        raise ValueError("peak pricing needs a timezone-aware timestamp")
+    spec = _canonical_spec(model)
+    for prefix, (multiplier, windows) in PEAK_WINDOWS.items():
+        if spec.startswith(prefix):
+            utc = at.astimezone(UTC)
+            if utc.weekday() < 5 and any(start <= utc.hour < end for start, end in windows):
+                return multiplier
+    return 1.0
 
 
 def _canonical_spec(model: str) -> str:
@@ -205,6 +278,21 @@ def cost_usd(
         uncached * rate["input"] + cached * cached_rate + max(0, completion_tokens) * rate["output"]
     ) / _PER_MILLION
     return round(cost, 6)
+
+
+def cost_usd_at(
+    model: str,
+    prompt_tokens: int,
+    completion_tokens: int,
+    at: datetime,
+    *,
+    cached_input_tokens: int = 0,
+) -> float | None:
+    """``cost_usd`` for one call made at ``at``, with the provider's peak multiplier."""
+    base = cost_usd(
+        model, prompt_tokens, completion_tokens, cached_input_tokens=cached_input_tokens
+    )
+    return None if base is None else round(base * peak_multiplier(model, at), 6)
 
 
 def has_cached_input_price(model: str) -> bool:

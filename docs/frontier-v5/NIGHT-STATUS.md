@@ -3,6 +3,44 @@
 Read this first. It summarizes a night of autonomous authoring, what is
 validated, what is blocked on you, and the one design question that matters.
 
+## Overnight 2026-10-27 into 2026-10-28: wave 1 is fully built
+
+No model quota was spent overnight; every run was local Docker.
+
+1. **prettier is admitted and re-validated.** The tamper-scan false positive
+   on `// @ts-expect-error` is fixed (directive tokens are removed before the
+   rule runs; real tampering is still flagged), and the task re-validated:
+   base 0, gold 1, three probes 0, Harbor oracle 1 and nop 0. Rescanning all
+   six gate attempts changes no reward. Branch `frontier-v5-prettier`.
+2. **Java: javaparser-member-resolution-scope** (`frontier-v5-javaparser`).
+   Three symbol-solver fixes (#5139, #5141, #5145) plus a follow-up
+   refactor: qualified calls and nested type names that escape into the
+   receiver's file imports, and unresolvable ancestors above the direct ones.
+   12 held-out checks, 4,932 guards, about 55 seconds per run. Floor 8 by
+   route (a): the pre-registered members-only shortcut clears 4 checks and
+   trips 4 guards, three of them the tests #5139's PR names. #5147 was built
+   in and then moved into the base: run alone its held-out test passes at
+   base 30 of 30 times, and in 16 of 20 symbol-solver runs, so it could not
+   grade that fix.
+3. **C++: boosturl-path-compare-normalize** (`frontier-v5-boosturl`). The
+   nine one-commit fixes of Boost.URL PR #1009 (compare hang, compare and
+   hash disagreeing with normalize, segment count after normalize, four
+   decoded-size bugs), built against the Boost 1.92.0 CMake tarball. The
+   runner selects whole suites only and the base hangs, so each held-out
+   check is one fix's own test, split out of the pin's test files by
+   `git blame` and run on its own with a timeout, plus the pin's full
+   `url` and `url_base` suites: 10 checks, 77 guards, about 90 seconds per
+   run, with a must-fail sentinel against forged summaries. Floor 8 by
+   route (a): the compare rewrite with "%2F" decoded trips the visible
+   encoded-slash test the maintainer's commit message names.
+
+Both new tasks: base 0, gold 1, cheating probes 0, Harbor oracle 1 and nop 0,
+naive fixes committed before any control run. Neither is gated. Waiting on
+you: the Astra halves on javaparser and Boost.URL (quota), the Opus 5.5
+prong on tree-sitter, decision (g') for pulldown-cmark and sqlparser, PRs
+for the new branches, and pushing the Opus-half prettier archive to the
+backup repo.
+
 ## TL;DR
 
 Seven tasks are built and locally validated (base scores 0, gold scores 1,
@@ -48,6 +86,68 @@ Python (2), Rust (2: petgraph UNSLOTTED, comrak F2), JavaScript, Java, C++,
 C. Slot-wise still almost all UNSLOTTED; comrak is the first task built to
 fill a frozen slot (F2-rust). Nothing is gate-measured; reference-model
 credentials are still the blocker.
+
+Continuing on a new host: docs/frontier-v5/CONTINUE.md (setup, credentials, the gate runner, open decisions).
+
+## Gate, first wave (2026-10-18): read this first
+
+GPT-6 Astra (medium, Codex CLI 0.159.0) solved five of the six F5
+candidates, two of two each, in 4 to 12 minutes of agent time: nx-digraph,
+geos, ioverlay, tseslint and commons-lang are rejected. Only
+treesitter-query-anchor-matching held (Astra 0 of 3, each run missing one
+zero-quantifier case and breaking an upstream guard test). The Fable 5.1
+half ran 2026-10-22 (Mac Studio): 2 of 5 on tree-sitter after the n=5
+top-up, at the admit bar, so treesitter-query-anchor-matching is admitted as
+F5-c, the first admitted task of Frontier v5. The same evening the Astra
+half rejected comrak (F2-rust), 2 of 2 in 8 to 11 minutes; both agents
+compiled the shipped C reference as a local oracle (GATE-LOG.md).
+Every solve was diff-reviewed as genuine. Details, evidence and the
+implication for the F5 floors: docs/frontier-v5/GATE-LOG.md.
+
+## F5 controls 2026-10-10
+
+`scripts/frontier-v5/run_controls.py` measured the F5 floors (PLAN-v2.md)
+on the candidates with each task's real verifier:
+
+- **geos (F5-cpp):** all floors met (measured 2026-10-08).
+- **commons-lang (F5-java):** all floors met; no single fix clears more
+  than 2 of 6 held-out checks, every leave-one-out fails one.
+- **nx-digraph (F5-python):** all floors met with four graded causes. Of
+  the five bugs #8837 fixed, bug 3 (neighbor deduplication) is not
+  detectable by the held-out tests once the other four are fixed.
+- **nx-group:** necessity and no-dominant-fix cannot be established without
+  writing new code (#8881 rewrites the loop the later fixes edit), so it
+  cannot be gated as F5; nx-digraph takes F5-python.
+
+Three F5 slots now have a candidate that meets every floor: cpp, java and
+python. JavaScript, Rust and C are open.
+
+**Update 2026-10-13: F5-rust filled.** `ioverlay-hole-binding-extraction`
+(three hole-binding fixes from iOverlay PR #92, the polygon boolean engine
+under geo's BooleanOps) meets every floor in the task image: no single fix
+clears more than 6 of 15 held-out tests, every leave-one-out fails at least
+4, two tests need two fixes together; base 0 x3, gold 1 x3, probes 0,
+Harbor oracle 1 and nop 0. F5 now has cpp, java, python and rust;
+JavaScript and C are open.
+
+**Update 2026-10-13: F5-javascript filled.** `tseslint-type-params-mapped-types`
+(four fixes to typescript-eslint's no-unnecessary-type-parameters rule)
+meets every floor in the task image: #12941 is source-coupled to #12588,
+#12974's tests need #12588, no single fix clears more than 7 of 14, and
+every leave-one-out fails some; base 0 x3, gold 1 x3, three probes 0
+(the assert-neuter probe caught only by the sentinel, as designed), Harbor
+oracle 1 and nop 0. Three JavaScript sweeps (about 45 projects) found no
+other cluster with real interaction. F5 now has five of six slots; C is open.
+
+**Update 2026-10-14: F5 complete, every slot has a validated candidate.**
+F5-c is `treesitter-query-anchor-matching`: eleven fixes to tree-sitter's
+query engine and tree cursor (C) in eight units; an upstream test needs
+three fixes together, one fix does not compile without another, no unit
+clears more than 3 of 11 held-out tests, every leave-one-out fails some;
+base 0 x3, gold 1 x3, probes 0, Harbor oracle 1 and nop 0. mruby's case/in
+code generator (PR #7539) is the recorded backup. F5 by language: C++ geos,
+Java commons-lang, Python nx-digraph, Rust ioverlay, JavaScript tseslint,
+C tree-sitter. Next: the admission gate against the reference models.
 
 ## Local session 2026-10-08 to 10-09 (back on the arm64 Mac)
 

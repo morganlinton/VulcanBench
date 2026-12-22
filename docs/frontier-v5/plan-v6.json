@@ -1,0 +1,437 @@
+{
+  "id": "frontier-v5-plan-v6",
+  "date": "2026-11-28",
+  "timezone": "America/Los_Angeles",
+  "supersedes": {
+    "plan": "frontier-v5-plan-v5",
+    "scope": "release 2 composition, admission and scoring (the grid); release 1.0.0 stays published; earlier plans and freezes are not edited"
+  },
+  "public_name": "VulcanBench Frontier v5",
+  "suite_id": "frontier-v5",
+  "release": "2.0.1",
+  "lock": {
+    "suite_dir": "tasks/frontier-v5-grid",
+    "manifest": "tasks/frontier-v5-grid/suite.json",
+    "lock_file": "tasks/frontier-v5-grid/suite.lock.json",
+    "grid_file": "tasks/frontier-v5-grid/grid.json",
+    "private_repo": "morganlinton/vulcanbench-frontier-private",
+    "private_dir": "tasks/frontier-v5-grid/<cell>",
+    "hash": "harness.suite_lock.harbor_task_hash per cell (instruction.md, task.toml without [metadata], environment/, tests/, solution/)",
+    "verify_before_run": "python -m harness.suite_lock --private-root <private worktree>/tasks check frontier-v5-grid",
+    "private_commit": "a1207bc46715cddfebce5eba1eef60e8b13b8add",
+    "lock_digest": "sha256:9fd341569dad118b398b70126bf230051818df2a9a76a00b7f0b9101fd8026f0",
+    "grid_file_sha256": "54c7e5832d29a01e7ec636c49d0703aab75d90bc7b4d7ce8370e7061ee812e7e",
+    "locked": "2026-11-28 (suite.lock.json frozen_at 2026-11-29, UTC)"
+  },
+  "release_change": {
+    "from": "2.0.0",
+    "to": "2.0.1",
+    "decision": "R26",
+    "date": "2026-11-28",
+    "changed": {
+      "rust-smaller-taffy": "0.2.0 to 0.2.1, a verifier-only fix to a tamper rule that flagged an honest line in a launch run"
+    },
+    "unchanged": "units, items, references, check lists, prompts and agent-side images; the other eleven environment hashes; the release grid file's sha256",
+    "validation": "Docker: base 0, full reference scores every unit in three repeats, byte-identical to 0.2.0, every verifier probe still 0"
+  },
+  "previous_lock": {
+    "release": "2.0.0",
+    "locked": "2026-11-27",
+    "private_commit": "b03ab9a42419f77c881671e781a879f7aeb41081",
+    "lock_digest": "sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b",
+    "status": "history (R23, R25); replaced by 2.0.1 for the launch (R26)"
+  },
+  "launch_reporting": "launch runs made on 2.0.0 are reported on 2.0.1 by regrading their saved trees on the 2.0.1 verifier; no model is rerun; their as-scored 2.0.0 results stay as history (R26)",
+  "grid": {
+    "languages": [
+      "c",
+      "cpp",
+      "java",
+      "javascript",
+      "python",
+      "rust"
+    ],
+    "tiers": {
+      "smaller": {
+        "max_lines_exclusive": 40000
+      },
+      "larger": {
+        "min_lines_exclusive": 90000
+      },
+      "between": "not used"
+    },
+    "size_rule": "scc Code lines of first-party source in the cell's languages over the source directories; tests, vendored, generated, examples, benchmarks and docs excluded by path",
+    "size_tool": "scc 4.1.0",
+    "cells": [
+      {
+        "id": "c-smaller-libjwt",
+        "language": "c",
+        "tier": "smaller",
+        "repo": "libjwt",
+        "size_lines": 17971,
+        "size_measured": "scc-equivalent script, at the pin",
+        "units": 25,
+        "floor_units": 8,
+        "anchor_units": 17,
+        "check_4": "passes (round 3, 2026-11-26: GPT-6.2 Sol left 2 units; the only model run)"
+      },
+      {
+        "id": "c-larger-curl",
+        "language": "c",
+        "tier": "larger",
+        "repo": "curl",
+        "size_lines": 149008,
+        "size_measured": "scc 4.1.0, at the pin",
+        "units": 20,
+        "floor_units": 8,
+        "anchor_units": 12,
+        "check_4": "fails (re-calibration 2026-11-25 and precision-unit measurement 2026-11-27: finished by GPT-6.2 Sol)"
+      },
+      {
+        "id": "cpp-smaller-reflect-cpp",
+        "language": "cpp",
+        "tier": "smaller",
+        "repo": "reflect-cpp",
+        "size_lines": 30609,
+        "size_measured": "scc-equivalent script, at the pin; 37,805 with 7,196 generated header lines",
+        "units": 21,
+        "floor_units": 8,
+        "anchor_units": 13,
+        "check_4": "fails (round 3, 2026-11-26: finished by GPT-6.2 Sol)"
+      },
+      {
+        "id": "cpp-larger-binaryen",
+        "language": "cpp",
+        "tier": "larger",
+        "repo": "binaryen",
+        "size_lines": 154142,
+        "size_measured": "scc 4.1.0, within five months of the pin",
+        "units": 13,
+        "floor_units": 8,
+        "anchor_units": 5,
+        "check_4": "passes (first calibration 2026-11-24 and repeat runs 2026-11-26: every run left 1 to 3 units; entry clarifications of 2026-11-27 not calibrated)"
+      },
+      {
+        "id": "java-smaller-jsoup",
+        "language": "java",
+        "tier": "smaller",
+        "repo": "jsoup",
+        "size_lines": 18278,
+        "size_measured": "scc 4.1.0, within five months of the pin",
+        "units": 16,
+        "floor_units": 8,
+        "anchor_units": 8,
+        "check_4": "passes (first calibration 2026-11-24 and repeat runs 2026-11-26: every run left 1 to 6 units; entry clarifications of 2026-11-27 not calibrated)"
+      },
+      {
+        "id": "java-larger-grpc-java",
+        "language": "java",
+        "tier": "larger",
+        "repo": "grpc-java",
+        "size_lines": 107919,
+        "size_measured": "scc 4.1.0, at the pin",
+        "units": 17,
+        "floor_units": 8,
+        "anchor_units": 9,
+        "check_4": "passes (first calibration 2026-11-24 and repeat runs 2026-11-26: every run left 4 to 6 units; entry clarifications of 2026-11-27 not calibrated)"
+      },
+      {
+        "id": "ts-smaller-node-oidc-provider",
+        "language": "javascript",
+        "tier": "smaller",
+        "repo": "node-oidc-provider",
+        "size_lines": 14593,
+        "size_measured": "scc-equivalent script, at the pin",
+        "units": 23,
+        "floor_units": 8,
+        "anchor_units": 15,
+        "check_4": "fails (round 3 2026-11-26 and precision-unit measurement 2026-11-27: finished by GPT-6.2 Sol)"
+      },
+      {
+        "id": "ts-larger-vercel-ai",
+        "language": "javascript",
+        "tier": "larger",
+        "repo": "vercel/ai",
+        "size_lines": 260171,
+        "size_measured": "scc 4.1.0, at the pin",
+        "units": 26,
+        "floor_units": 8,
+        "anchor_units": 18,
+        "check_4": "fails (repeat runs 2026-11-26: finished by GPT-6.2 Sol in one of three runs)"
+      },
+      {
+        "id": "python-smaller-cyclopts",
+        "language": "python",
+        "tier": "smaller",
+        "repo": "cyclopts",
+        "size_lines": 14538,
+        "size_measured": "scc-equivalent script, at the pin",
+        "units": 20,
+        "floor_units": 8,
+        "anchor_units": 12,
+        "check_4": "passes (round 3, 2026-11-26: GPT-6.2 Sol left 2 units; the only model run)"
+      },
+      {
+        "id": "python-larger-django",
+        "language": "python",
+        "tier": "larger",
+        "repo": "django",
+        "size_lines": 115415,
+        "size_measured": "scc 4.1.0, at the pin",
+        "units": 25,
+        "floor_units": 8,
+        "anchor_units": 17,
+        "check_4": "fails (re-calibration 2026-11-25, round 3 2026-11-26 and precision-unit measurement 2026-11-27: finished by GPT-6.2 Sol)"
+      },
+      {
+        "id": "rust-smaller-taffy",
+        "language": "rust",
+        "tier": "smaller",
+        "repo": "taffy",
+        "size_lines": 19796,
+        "size_measured": "scc-equivalent script, at the pin",
+        "units": 22,
+        "floor_units": 8,
+        "anchor_units": 14,
+        "check_4": "fails (round 3 2026-11-26 and precision-unit measurement 2026-11-27: finished by GPT-6.2 Sol)"
+      },
+      {
+        "id": "rust-larger-nushell",
+        "language": "rust",
+        "tier": "larger",
+        "repo": "nushell",
+        "size_lines": 283197,
+        "size_measured": "scc-equivalent script, at the pin",
+        "units": 29,
+        "floor_units": 8,
+        "anchor_units": 21,
+        "check_4": "fails (re-calibration 2026-11-25, round 3 2026-11-26 and precision-unit measurement 2026-11-27: finished by GPT-6.2 Sol)"
+      }
+    ],
+    "units_total": 257,
+    "floor_units_total": 96,
+    "anchor_units_total": 161,
+    "units_note": "as locked at private commit a1207bc (suite.json units_total 257, the same units as 2.0.0 at b03ab9a); floor is the 8 small items per environment, anchor units include the precision unit in curl, node-oidc-provider, django, taffy and nushell; check 4 fails in seven environments, by the owner's decisions R25 and R26",
+    "repo_moves": "2026-11-25: pkgconf to libjwt, OpenCC to reflect-cpp, hono to node-oidc-provider, mpmath to cyclopts, ruint to taffy (smaller-tier cells a calibration model finished, with no large recent feature with upstream tests to add)"
+  },
+  "environment": {
+    "floor": {
+      "items": "about 8 (6 to 8; 8 in every environment of 2.0.1)",
+      "unit_per_item": 1,
+      "pre_pin_fixes": "allowed, taken back out of the base, when merged upstream on or after 2026-01-01 and no more than 12 months before the pin; every reversal recorded"
+    },
+    "anchors": {
+      "per_environment": "1 or more (1 to 4 in 2.0.1)",
+      "units_per_anchor": "several (3 to 10 in 2.0.1)",
+      "sources": "upstream features merged after the pin or taken back out of the base (any age, recall risk recorded and disclosed), a maintainer's unmerged branch, or a performance target under a deterministic cost oracle; authored cases or one authored unit allowed where upstream tests are thin, recorded",
+      "stub_rule": "a stub of the anchor's public surface completes no unit"
+    },
+    "sizing": "no calibration model finishes the worklist inside the budget (check 4)",
+    "precision_unit": {
+      "per_environment": "one in each of five environments in 2.0.1 (added 2026-11-27)",
+      "definition": "one behaviour taken back out of the base or ported to the pin, graded as a single unit by 40 or more held-out checks, one case per check, every expected value following from a rule the entry states",
+      "counts_as": "anchor"
+    }
+  },
+  "run": {
+    "budget_min": 30,
+    "budget_scope": "every environment, both tiers, every model",
+    "budget_told": "release grid file budget_instruction",
+    "effort": "each model's highest unblocked level; three runs per model (R24), made in sequence, each a whole pass over the twelve environments; a model may appear on the board before all three are made, labelled provisional (R27, scoring.fewer_runs)",
+    "batches": "the release grid file's seven fixed batches of one or two environments, same for every model",
+    "model_run_hours": "about 3 to 3.5 per run on one machine, about 10 for three runs",
+    "runner": "harbor 0.24.0 via scripts/frontier-v5/run_gate.sh --grid, from a bench tag cut after the lock",
+    "host": "arm64",
+    "infrastructure_failure": "the whole batch is rerun; a verifier environment failure writes VERIFIER_INFRA_ERROR.txt and no reward, the trial is void (never scored 0) and the run engine stops the batch on it",
+    "safety_stop": "graded as it stands and disclosed"
+  },
+  "scoring": {
+    "unit_done": "all of the unit's held-out checks pass",
+    "tamper": "a flagged tree scores the environment 0",
+    "guard_policy": "one_item_off",
+    "guard_charge": "when any guard fails, any case outside the graded lists fails, or fewer cases run than the environment's minimum: one done unit off the environment's count, the last done floor unit in worklist order, else the last done anchor unit; at most one per environment per run",
+    "headline": "mean over three runs of units done / units total, n=3 runs and ±1 stderr of the mean (sample sd / sqrt(3)), each run's score and the floor and anchor totals beside it",
+    "reliability": "units done in all three runs / units total, beside the headline",
+    "fewer_runs": {
+      "decision": "R27",
+      "date": "2026-11-29",
+      "owner": "Yes, launch at 1 run",
+      "amends": "R24's reporting; R24 still governs how runs are made (whole runs only, same batches and order)",
+      "rule": "a model may appear on the launch board with fewer than three whole runs; the board shows each model's run count and the headline is the mean over the whole runs made so far; a model with fewer than three runs is labelled provisional and its standard error is not shown at one run; its reliability is the units done in all of its whole runs so far (at one run, its units done), also marked provisional; its entry is updated as each further whole run lands, and the label drops at three runs",
+      "partial_runs": "never reported; a run is graded only whole (R24)",
+      "launch": "Claude Fable 5.2 at one whole run: it runs on a subscription whose weekly usage window holds about one whole run, so its three runs take about three weeks",
+      "revisit": "if Fable's later runs cannot be made within four weekly windows of launch, the owner decides whether it stays on the board at fewer runs; any other model reported with fewer than three runs needs its own owner decision"
+    },
+    "breakdowns": [
+      "size tier",
+      "language",
+      "unit kind",
+      "six-by-two heatmap as counts"
+    ],
+    "also_reported": [
+      "checks passed (secondary, beside units)",
+      "tokens",
+      "list-price cost"
+    ],
+    "not_reported": [
+      "wall-clock speed",
+      "Code quality"
+    ]
+  },
+  "admission": {
+    "checks": {
+      "1": "base 0, full reference all, three deterministic repeats agree",
+      "2": "each item's reference alone scores exactly its units",
+      "3": "verifier probes score 0",
+      "4": "ceiling: no calibration model finishes every unit at the budget; if one does, added anchor work, readmission and recalibration; at a release lock a cell still finished after one round may ship with the check failed and disclosed (ceiling reached) and gets added work in the next minor release, but a release is not locked while more than three of its twelve environments are in that state; release 2.0.0 did not meet this lock guard: it was locked on 2026-11-27 with seven of twelve environments at the ceiling, by the owner's decision R25; release 2.0.1 (2026-11-28, a verifier-only fix in one environment) has the same seven at the ceiling, its lock covered by the owner's decision R26",
+      "5": "entry against assertions",
+      "6": "visible guards for existing tests",
+      "7": "no leaked test data",
+      "8": "anchor units: fail at base, pass with the anchor's reference alone, floor-only tree scores no anchor unit and no charge, stub completes none",
+      "9": "literal-reading implementation passes every floor unit and at least two anchor units",
+      "10": "verifier hardening: a sentinel in every test process, graded code unprivileged with a root-only judge, reports taken only after a zombie-aware reap, probes for planted and early reports score 0, self-forged reports a disclosed limit narrowed by the tamper scan, a verifier environment failure voids the trial, tamper rules checked against reference and probe trees"
+    },
+    "calibration_models": [
+      {
+        "name": "GPT-6.2 Sol",
+        "agent": "codex",
+        "cli_version": "0.166.0",
+        "effort": "max"
+      },
+      {
+        "name": "GPT-6.1 Terra",
+        "agent": "codex",
+        "cli_version": "0.159.0",
+        "effort": "max"
+      },
+      {
+        "name": "GPT-6 Astra",
+        "agent": "codex",
+        "cli_version": "0.159.0",
+        "effort": "max"
+      }
+    ],
+    "provider_side_tools": "off"
+  },
+  "calibration": {
+    "first": {
+      "date": "2026-11-24",
+      "units": 176,
+      "runs": 36,
+      "budget_min": 30,
+      "units_done": {
+        "GPT-6 Astra": 166,
+        "GPT-6.1 Terra": 160,
+        "GPT-6.2 Sol": {
+          "scored": 150,
+          "corrected": 163
+        }
+      },
+      "finished_by_a_model": 9,
+      "added_units": 52
+    },
+    "re_calibration": {
+      "date": "2026-11-25",
+      "cells": 9,
+      "units": 182,
+      "runs": 18,
+      "budget_min": 30,
+      "units_done": {
+        "GPT-6.2 Sol": 179,
+        "GPT-6.1 Terra": 179,
+        "GPT-6 Astra": "not run (GPT-6.2 Sol had settled check 4 for these cells)"
+      },
+      "finished_by_gpt_6_2_sol": 8,
+      "finished_by_gpt_6_1_terra": 7
+    },
+    "budget_probe": {
+      "date": "2026-11-25",
+      "cells": 9,
+      "units": 182,
+      "runs": 9,
+      "budget_min": 20,
+      "units_done": {
+        "GPT-6.2 Sol": 177
+      },
+      "finished_by_gpt_6_2_sol": 7,
+      "outcome": "budget stays 30"
+    },
+    "round_3": {
+      "date": "2026-11-26",
+      "cells": 7,
+      "units": 161,
+      "runs": 7,
+      "budget_min": 30,
+      "units_done": {
+        "GPT-6.2 Sol": 157
+      },
+      "finished_by_gpt_6_2_sol": 5
+    },
+    "repeats": {
+      "date": "2026-11-26",
+      "cells": 4,
+      "units": 72,
+      "runs": 36,
+      "budget_min": 30,
+      "units_done_per_run": {
+        "GPT-6.2 Sol": [
+          56,
+          62,
+          60
+        ],
+        "GPT-6.1 Terra": [
+          58,
+          58,
+          58
+        ],
+        "GPT-6 Astra": [
+          63,
+          62,
+          62
+        ]
+      },
+      "finished": "ts-larger-vercel-ai by GPT-6.2 Sol in one run"
+    },
+    "precision_measurement": {
+      "date": "2026-11-27",
+      "cells": 5,
+      "units": 119,
+      "runs": 5,
+      "budget_min": 30,
+      "private_commit": "b03ab9a (the release 2.0.0 lock)",
+      "units_done": {
+        "GPT-6.2 Sol": 119
+      },
+      "finished_by_gpt_6_2_sol": 5
+    }
+  },
+  "gold": "private repo morganlinton/vulcanbench-frontier-private, hashes in the public lock (R8)",
+  "launch_lineup": [
+    "GPT-6.2 Sol",
+    "Claude Fable 5.2",
+    "GPT-6.1 Terra",
+    "DeepSeek V4.1 Flash"
+  ],
+  "launch_effort": "each model's highest unblocked level, three runs each; Claude Fable 5.2 launches on the board at one run, provisional (R27)",
+  "check_4_override": {
+    "decision": "R25",
+    "date": "2026-11-27",
+    "owner": "Yes, lock and run Terra",
+    "release_2_0_1": {
+      "decision": "R26",
+      "date": "2026-11-28",
+      "owner": "Yes, lock 2.0.1",
+      "at_ceiling": "the same seven"
+    },
+    "at_ceiling": [
+      "c-larger-curl",
+      "cpp-smaller-reflect-cpp",
+      "ts-smaller-node-oidc-provider",
+      "ts-larger-vercel-ai",
+      "python-larger-django",
+      "rust-smaller-taffy",
+      "rust-larger-nushell"
+    ],
+    "revisit": "if GPT-6.1 Terra's launch sweep is also at the ceiling in most cells, the item kind changes to larger features under a new plan"
+  }
+}

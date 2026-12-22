@@ -276,7 +276,15 @@ def _pin_fake_binary(tmp_path, monkeypatch):
 
 
 def _run(
-    tmp_path, monkeypatch, *, stdout_lines, stderr_text="", returncode=0, session_rows=(), **kwargs
+    tmp_path,
+    monkeypatch,
+    *,
+    stdout_lines,
+    stderr_text="",
+    returncode=0,
+    session_rows=(),
+    model="muse-spark-1.3",
+    **kwargs,
 ):
     workspace = _pin_fake_binary(tmp_path, monkeypatch)
     launched = {}
@@ -294,7 +302,7 @@ def _run(
     outcome = MuseCodeAdapter().run_task(
         workspace=workspace,
         prompt="Replace the retired engine.",
-        model="muse-spark-1.3",
+        model=model,
         priced_spec="unused",
         max_turns=40,
         collector=collector,
@@ -376,3 +384,220 @@ def test_run_task_rejects_completion_without_receipts_and_bad_options(tmp_path, 
             effort="high",
             timeout_s=0,
         )
+
+
+@pytest.mark.parametrize(
+    ("spec", "cli_model", "mode"),
+    [
+        ("muse-wonder-1.0-contributor", "muse-wonder-1.0", "on"),
+        ("muse-wonder-1.0", "muse-wonder-1.0", "off"),
+        ("muse-wonder-full-1.0-contributor", "muse-wonder-full-1.0", "on"),
+        ("muse-ember-1.1", "muse-ember-1.1", "off"),
+    ],
+)
+def test_wonder_passes_explicit_contributor_mode(tmp_path, monkeypatch, spec, cli_model, mode):
+    rows = [receipt(record="1")]
+    rows[0]["payload"]["event"]["model"] = cli_model
+    stdout = [
+        json.dumps({"payload_type": "run.terminal.completed", "payload": {"terminal": "completed"}})
+    ]
+    outcome, collector, launched, _ = _run(
+        tmp_path, monkeypatch, stdout_lines=stdout, session_rows=rows, model=spec
+    )
+    cmd = launched["cmd"]
+    assert cmd[cmd.index("--model") + 1] == cli_model
+    assert cmd[cmd.index("--contributor-mode") + 1] == mode
+    assert outcome.finished and outcome.reported_model == spec
+    start = collector.events[0][1]
+    assert start["contributor_mode"] == mode and start["cli_model"] == cli_model
+    assert start["pricing_tier"] == ("contributor" if mode == "on" else "standard")
+
+
+def test_spark_keeps_model_id_contributor_without_flag(tmp_path, monkeypatch):
+    rows = [receipt(record="1")]
+    stdout = [
+        json.dumps({"payload_type": "run.terminal.completed", "payload": {"terminal": "completed"}})
+    ]
+    _, _, launched, _ = _run(
+        tmp_path,
+        monkeypatch,
+        stdout_lines=stdout,
+        session_rows=rows,
+        model="muse-spark-1.3-contributor",
+    )
+    assert "--contributor-mode" not in launched["cmd"]
+
+
+def test_wonder_contributor_max_rejected_before_any_process():
+    with pytest.raises(ProviderError, match="Standard-only"):
+        MuseCodeAdapter().run_task(
+            workspace="unused",
+            prompt="unused",
+            model="muse-wonder-1.0-contributor",
+            priced_spec="unused",
+            max_turns=1,
+            collector=None,
+            effort="max",
+            timeout_s=1,
+        )
+
+
+def test_wonder_full_contributor_max_passes_the_guard():
+    # Only Wonder Full has probe evidence that Contributor honors max; it gets
+    # past the guard and stops at the next check (no wall-clock budget).
+    with pytest.raises(ProviderError, match="positive wall-clock timeout"):
+        MuseCodeAdapter().run_task(
+            workspace="unused",
+            prompt="unused",
+            model="muse-wonder-full-1.0-contributor",
+            priced_spec="unused",
+            max_turns=1,
+            collector=None,
+            effort="max",
+            timeout_s=0,
+        )
+
+
+def test_api_billed_wonder_passes_key_and_records_metered_billing(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUSE_API_KEY", "meta-api-test")
+    rows = [receipt(record="1")]
+    rows[0]["payload"]["event"]["model"] = "muse-wonder-1.0"
+    stdout = [
+        json.dumps({"payload_type": "run.terminal.completed", "payload": {"terminal": "completed"}})
+    ]
+    outcome, collector, launched, _ = _run(
+        tmp_path, monkeypatch, stdout_lines=stdout, session_rows=rows, model="muse-wonder-1.0-api"
+    )
+    cmd = launched["cmd"]
+    assert cmd[cmd.index("--model") + 1] == "muse-wonder-1.0"
+    assert cmd[cmd.index("--contributor-mode") + 1] == "off"
+    assert launched["env"]["META_API_KEY"] == "meta-api-test"
+    assert outcome.billing == "api" and outcome.auth_method == "api-key"
+    assert collector.events[0][1]["billing"] == "api"
+
+
+def test_api_billed_ember_passes_key_and_stays_standard(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUSE_API_KEY", "meta-api-test")
+    rows = [receipt(record="1")]
+    rows[0]["payload"]["event"]["model"] = "muse-ember-1.1"
+    stdout = [
+        json.dumps({"payload_type": "run.terminal.completed", "payload": {"terminal": "completed"}})
+    ]
+    outcome, collector, launched, _ = _run(
+        tmp_path, monkeypatch, stdout_lines=stdout, session_rows=rows, model="muse-ember-1.1-api"
+    )
+    cmd = launched["cmd"]
+    assert cmd[cmd.index("--model") + 1] == "muse-ember-1.1"
+    assert cmd[cmd.index("--contributor-mode") + 1] == "off"
+    assert launched["env"]["META_API_KEY"] == "meta-api-test"
+    assert outcome.billing == "api" and outcome.cost_basis == "metered-api-pricing"
+    assert collector.events[0][1]["pricing_tier"] == "standard"
+
+
+def test_ember_has_no_contributor_spec():
+    # Meta documents Ember as Standard only, so no spec may send it in Contributor mode.
+    ember = {spec: cli for spec, cli in muse_code.CLI_MODELS.items() if "ember" in spec}
+    assert set(ember) == {"muse-ember-1.1", "muse-ember-1.1-api"}
+    assert all(mode == "off" for _, mode in ember.values())
+    assert "muse-ember-1.1-api" in muse_code.API_BILLED
+    assert "muse-ember-1.1" not in muse_code.API_BILLED
+
+
+def test_subscription_runs_never_receive_an_api_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUSE_API_KEY", "meta-api-test")
+    rows = [receipt(record="1")]
+    rows[0]["payload"]["event"]["model"] = "muse-wonder-1.0"
+    stdout = [
+        json.dumps({"payload_type": "run.terminal.completed", "payload": {"terminal": "completed"}})
+    ]
+    outcome, _, launched, _ = _run(
+        tmp_path,
+        monkeypatch,
+        stdout_lines=stdout,
+        session_rows=rows,
+        model="muse-wonder-1.0-contributor",
+    )
+    assert "META_API_KEY" not in launched["env"] and "MUSE_API_KEY" not in launched["env"]
+    assert outcome.billing == "subscription"
+
+
+def _call(record_id, model, run_id="parent"):
+    return {
+        "id": record_id,
+        "payload": {
+            "run_id": run_id,
+            "source_run_record_id": record_id,
+            "event": {
+                "kind": "model_completed",
+                "model": model,
+                "usage": {"input_tokens": 10, "output_tokens": 4},
+            },
+        },
+    }
+
+
+def _link(child, agent="goal-reminder"):
+    return {
+        "payload": {
+            "event": {
+                "kind": "memory_reminder_child_session_linked",
+                "reminder_agent_id": agent,
+                "child_session_id": child,
+            }
+        }
+    }
+
+
+def _sessions(tmp_path, observer_model, linked_agent="goal-reminder"):
+    main = tmp_path / "s/session.jsonl"
+    main.parent.mkdir(parents=True)
+    main.write_text(
+        "\n".join(json.dumps(r) for r in [_call("a", "wonder"), _link("c1", linked_agent)])
+    )
+    child = tmp_path / "s/subagent/c1/session.jsonl"
+    child.parent.mkdir(parents=True)
+    child.write_text(json.dumps(_call("b", observer_model, run_id="c1")))
+    return [main, child]
+
+
+def test_reminder_observers_may_use_an_allowed_model_counted_apart(tmp_path):
+    paths = _sessions(tmp_path, "spark")
+    usage = collect_usage(paths, "wonder", frozenset({"spark"}))
+    assert usage["calls"] == 1 and usage["input_tokens"] == 10
+    assert usage["auxiliary"] == {
+        "spark": {
+            "input_tokens": 10,
+            "output_tokens": 4,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "calls": 1,
+        }
+    }
+    # Without the allowance the one-model guard still holds.
+    with pytest.raises(ProviderError, match="mismatch"):
+        collect_usage(paths, "wonder")
+
+
+def test_reminder_allowance_covers_only_goal_and_verify_observers(tmp_path):
+    paths = _sessions(tmp_path, "spark", linked_agent="skill-reminder")
+    with pytest.raises(ProviderError, match="mismatch"):
+        collect_usage(paths, "wonder", frozenset({"spark"}))
+
+
+def test_main_agent_must_stay_on_the_requested_model(tmp_path):
+    paths = _sessions(tmp_path, "spark")
+    paths[0].write_text("\n".join(json.dumps(r) for r in [_call("a", "spark"), _link("c1")]))
+    with pytest.raises(ProviderError, match="mismatch"):
+        collect_usage(paths, "wonder", frozenset({"spark"}))
+
+
+def test_observer_on_the_main_model_counts_as_before(tmp_path):
+    usage = collect_usage(_sessions(tmp_path, "wonder"), "wonder", frozenset({"spark"}))
+    assert usage["calls"] == 2 and "auxiliary" not in usage
+
+
+def test_allowed_reminder_models_from_env(monkeypatch):
+    monkeypatch.delenv("VULCANBENCH_MUSE_REMINDER_MODELS", raising=False)
+    assert muse_code.allowed_reminder_models() == frozenset()
+    monkeypatch.setenv("VULCANBENCH_MUSE_REMINDER_MODELS", "muse-spark-1.3, ")
+    assert muse_code.allowed_reminder_models() == frozenset({"muse-spark-1.3"})

@@ -86,6 +86,30 @@ def devin_receipt(run, summary):
     return result
 
 
+def fable52_receipt(events):
+    """Every result receipt in a Claude Code 2.1.321 stream, with thinking tokens.
+
+    Claude Code 2.1.321 can end a stream with two result events when a
+    background task's notification re-enters the session after the model
+    stops. Each result carries that segment's usage and the session's
+    cumulative cost, so the receipts are summed; the run summary keeps only
+    the last one and folds cache tokens.
+    """
+    results = [e for e in events if e.get("type") == "result"]
+    result = claude_receipts(results)
+    thinking = 0
+    for event in results:
+        value = (event["usage"].get("output_tokens_details") or {}).get("thinking_tokens", 0)
+        if type(value) is not int or value < 0:
+            raise ValueError("Invalid thinking token receipt")
+        thinking += value
+    result["thinking_tokens"] = thinking
+    result["historical_summary_unit"] = (
+        "Raw tokens summed over every result receipt; thinking tokens are part of output"
+    )
+    return result
+
+
 def solver_receipt(run, summary):
     path = run / "cli-agent-stream.jsonl"
     events = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -106,6 +130,8 @@ def solver_receipt(run, summary):
         result["historical_summary_unit"] = (
             "Cache-price-weighted units from last result, not raw tokens"
         )
+    elif summary["model"] == "claude-code:claude-fable-5-2":
+        result = fable52_receipt(events)
     elif summary["model"].startswith("codex:"):
         receipts = [e["usage"] for e in events if e.get("type") == "turn.completed"]
         if len(receipts) != 1:
@@ -122,15 +148,16 @@ def solver_receipt(run, summary):
         }
     elif summary["model"].startswith("devin:"):
         result = devin_receipt(run, summary)
-    elif summary["model"].startswith("muse-code:"):
-        # Muse Code folds its per-request usage into the run summary's token block
-        # (prompt includes cache reads; completion includes reasoning output).
+    elif summary["model"].startswith(("muse-code:", "dsh:", "mirror:", "kimi-code:", "agy:")):
+        # Muse Code and DeepSeek Harness fold their per-request usage into the run
+        # summary's token block (prompt includes cache reads; completion includes
+        # reasoning output).
         tokens = summary["tokens"]
         for key in ("prompt", "completion", "cached_input"):
             if type(tokens.get(key)) is not int or tokens[key] < 0:
-                raise ValueError("Invalid Muse token summary")
+                raise ValueError("Invalid token summary")
         if tokens["prompt"] + tokens["completion"] != summary["total_tokens"]:
-            raise ValueError("Muse token summary does not sum to its total")
+            raise ValueError("Token summary does not sum to its total")
         result = {
             "raw_tokens": tokens["prompt"] + tokens["completion"],
             "usage": {

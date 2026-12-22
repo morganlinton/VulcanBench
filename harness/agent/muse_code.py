@@ -29,7 +29,40 @@ from harness.agent.cli_agents import (
 from harness.agent.providers import ProviderError
 from harness.redaction import sanitize
 
-MODELS = {"muse-spark-1.3", "muse-spark-1.3-contributor"}
+# VulcanBench model spec -> (Muse Code --model value, --contributor-mode value).
+# Spark 1.3 selects Contributor through its model id and predates the flag, so
+# it passes no flag. Wonder has one id per model; Muse Code 1.4.6 selects the
+# data mode per run with --contributor-mode, which the harness always passes
+# explicitly so the CLI default never decides it. Meta serves Wonder Contributor
+# only through Muse Code, not the Model API (dev.meta.ai pricing, 2026-10-12).
+CLI_MODELS: dict[str, tuple[str, str | None]] = {
+    "muse-spark-1.3": ("muse-spark-1.3", None),
+    "muse-spark-1.3-contributor": ("muse-spark-1.3-contributor", None),
+    "muse-wonder-1.0": ("muse-wonder-1.0", "off"),
+    "muse-wonder-1.0-contributor": ("muse-wonder-1.0", "on"),
+    "muse-wonder-full-1.0": ("muse-wonder-full-1.0", "off"),
+    "muse-wonder-full-1.0-contributor": ("muse-wonder-full-1.0", "on"),
+    # Billed to a Meta Model API key instead of the subscription. The API serves
+    # Wonder Full not at all and Wonder Contributor not at all, so Standard
+    # Wonder 1.0 is the only Wonder with an API-billed spec.
+    "muse-wonder-1.0-api": ("muse-wonder-1.0", "off"),
+    # Ember 1.1 (released 2026-12-08). The Model API serves it in Standard mode
+    # only, and Meta's docs do not say whether Muse Code's Contributor mode
+    # covers it (dev.meta.ai pricing, 2026-12-10), so there is no Contributor
+    # spec: both specs pass --contributor-mode off.
+    "muse-ember-1.1": ("muse-ember-1.1", "off"),
+    "muse-ember-1.1-api": ("muse-ember-1.1", "off"),
+}
+MODELS = set(CLI_MODELS)
+API_BILLED = {"muse-wonder-1.0-api", "muse-ember-1.1-api"}
+# Contributor specs that may run max. Meta documents max as Standard-only for
+# Spark 1.3 and does not document it for Wonder; a 2026-11-03 probe showed
+# Wonder Full Contributor reasoning 2.4x longer at max than at xhigh on the same
+# prompt (docs/DECISIONS.md), so only Wonder Full is allowed.
+CONTRIBUTOR_MAX_MODELS = {"muse-wonder-full-1.0-contributor"}
+# Environment variables that may hold the Model API key, in lookup order. Muse
+# Code reads META_API_KEY, which takes priority over the account login.
+API_KEY_ENVS = ("MUSE_API_KEY", "META_MUSE_SPARK_API", "MODEL_API_KEY")
 EFFORTS = {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
 # Muse Code aborts a run when the provider stream is silent this long. The
 # 180 s default killed five lodgecore attempts on 2026-09-08 during Meta
@@ -114,19 +147,71 @@ def session_records(row: dict[str, Any]) -> Iterator[dict[str, Any]]:
             yield from session_records(json.loads(record) if isinstance(record, str) else record)
 
 
-def collect_usage(paths: list[Path], model: str) -> dict[str, int]:
+# Muse Code 1.4.9 runs its goal and verify reminder observers on Spark 1.3 whatever
+# --model and the saved default say (owner decision 2026-10-16, docs/DECISIONS.md).
+REMINDER_AGENTS = frozenset({"goal-reminder", "verify-reminder"})
+
+
+def allowed_reminder_models() -> frozenset[str]:
+    """Models a run may accept on reminder observers only, from VULCANBENCH_MUSE_REMINDER_MODELS."""
+    raw = os.environ.get("VULCANBENCH_MUSE_REMINDER_MODELS", "")
+    return frozenset(m.strip() for m in raw.split(",") if m.strip())
+
+
+def reminder_child_sessions(paths: list[Path]) -> set[str]:
+    """Session ids of goal and verify reminder observers, as the parent session links them."""
+    children = set()
+    for path in paths:
+        with path.open() as source:
+            for line in source:
+                for row in session_records(json.loads(line)):
+                    payload = row.get("payload") or {}
+                    event = payload.get("event", payload)
+                    if (
+                        isinstance(event, dict)
+                        and event.get("kind") == "memory_reminder_child_session_linked"
+                        and event.get("reminder_agent_id") in REMINDER_AGENTS
+                        and event.get("child_session_id")
+                    ):
+                        children.add(str(event["child_session_id"]))
+    return children
+
+
+def _zero() -> dict[str, int]:
+    return dict(input_tokens=0, output_tokens=0, cached_tokens=0, reasoning_tokens=0, calls=0)
+
+
+def collect_usage(
+    paths: list[Path], model: str, reminder_models: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     """Count unique completed model calls, including reminder/subagent calls.
 
     Session logs mirror run records. Never add goal_usage_attribution to the
     model_completed totals, since those are two views of the same request.
+
+    Every call must report ``model``, except that calls inside a goal or verify
+    reminder observer may report one of ``reminder_models``; those are counted
+    under ``auxiliary`` by model and never in the main totals.
     """
-    totals = dict(input_tokens=0, output_tokens=0, cached_tokens=0, reasoning_tokens=0, calls=0)
+    totals = _zero()
+    auxiliary: dict[str, dict[str, int]] = {}
     seen: dict[tuple[str, str], dict[str, int]] = {}
+    children = reminder_child_sessions(paths) if reminder_models else set()
     for path in sorted(paths):
+        observer = path.parent.parent.name == "subagent" and path.parent.name in children
         with path.open() as source:
             rows = (row for line in source for row in session_records(json.loads(line)))
             for row in rows:
-                _add_usage(row, model, seen, totals)
+                _add_usage(
+                    row,
+                    model,
+                    seen,
+                    totals,
+                    auxiliary,
+                    reminder_models if observer else frozenset(),
+                )
+    if auxiliary:
+        return {**totals, "auxiliary": auxiliary}
     return totals
 
 
@@ -135,6 +220,8 @@ def _add_usage(
     model: str,
     seen: dict[tuple[str, str], dict[str, int]],
     totals: dict[str, int],
+    auxiliary: dict[str, dict[str, int]],
+    other_models: frozenset[str] = frozenset(),
 ) -> None:
     payload = row.get("payload") or {}
     event = payload.get("event", {})
@@ -149,8 +236,11 @@ def _add_usage(
             "Muse completed call has no run identity; refusing ambiguous accounting"
         )
     key = (payload["run_id"], str(record_id))
+    ledger = totals
     if event.get("model") != model:
-        raise ProviderError(f"Muse model mismatch: {event.get('model')!r}")
+        if event.get("model") not in other_models:
+            raise ProviderError(f"Muse model mismatch: {event.get('model')!r}")
+        ledger = auxiliary.setdefault(str(event["model"]), _zero())
     usage = event.get("usage")
     if not isinstance(usage, dict) or not {"input_tokens", "output_tokens"} <= usage.keys():
         raise ProviderError("Muse completed call has no token receipt")
@@ -170,9 +260,9 @@ def _add_usage(
             raise ProviderError("Conflicting Muse token receipts for one run record")
         return
     seen[key] = receipt
-    totals["calls"] += 1
+    ledger["calls"] += 1
     for name, value in receipt.items():
-        totals[name] += value
+        ledger[name] += value
 
 
 class MuseCodeAdapter:
@@ -236,8 +326,18 @@ class MuseCodeAdapter:
             )
         if model not in MODELS or effort not in EFFORTS:
             raise ProviderError("Muse requires a verified explicit model and effort")
-        if model.endswith("-contributor") and effort == "max":
+        if (
+            model.endswith("-contributor")
+            and effort == "max"
+            and model not in CONTRIBUTOR_MAX_MODELS
+        ):
             raise ProviderError("Meta documents max reasoning as Standard-only, not Contributor")
+        cli_model, contributor_mode = CLI_MODELS[model]
+        api_key = None
+        if model in API_BILLED:
+            api_key = next((os.environ[k] for k in API_KEY_ENVS if os.environ.get(k)), None)
+            if not api_key:
+                raise ProviderError(f"API-billed Muse needs one of {', '.join(API_KEY_ENVS)}")
         if timeout_s is None or timeout_s <= 0:
             raise ProviderError("Muse requires a positive wall-clock timeout")
         checked = self.preflight()
@@ -256,6 +356,8 @@ class MuseCodeAdapter:
             TEMP=str(scratch / "tmp"),
             TBH_STREAM_IDLE_TIMEOUT_SECS=str(STREAM_IDLE_TIMEOUT_SECS),
         )
+        if api_key:
+            env["META_API_KEY"] = api_key
         session_id = str(uuid.uuid4())
         # Kernel denial covers all Muse tools, not just shell tools. The task
         # workspace is staged outside the checkout by VulcanBench.
@@ -270,7 +372,8 @@ class MuseCodeAdapter:
             "exec",
             "--json",
             "--model",
-            model,
+            cli_model,
+            *(("--contributor-mode", contributor_mode) if contributor_mode else ()),
             "--reasoning-effort",
             effort,
             "--workspace",
@@ -294,7 +397,10 @@ class MuseCodeAdapter:
                 "harness_version": checked.version,
                 "binary_sha256": binary_sha256,
                 "requested_model": model,
+                "cli_model": cli_model,
+                "contributor_mode": contributor_mode,
                 "pricing_tier": "contributor" if model.endswith("-contributor") else "standard",
+                "billing": "api" if api_key else "subscription",
                 "session_data_root": str(scratch / "data"),
                 "requested_effort": effort,
                 "stream_idle_timeout_secs": STREAM_IDLE_TIMEOUT_SECS,
@@ -305,7 +411,9 @@ class MuseCodeAdapter:
             requested_model=model,
             session_id=session_id,
             harness_version=checked.version,
-            auth_method="subscription",
+            auth_method="api-key" if api_key else "subscription",
+            billing="api" if api_key else "subscription",
+            cost_basis="metered-api-pricing" if api_key else "api-equivalent",
             execution_boundary="macOS outer sandbox; workspace/session writes; shared-temp/checkout/prior-session read deny; explicit TMPDIR context; web tools off unless network requested; shell network not isolated",
         )
         proc = subprocess.Popen(
@@ -372,7 +480,7 @@ class MuseCodeAdapter:
                         destination.write(json.dumps(sanitize(json.loads(line))) + "\n")
             (archive / "stderr.txt").write_text(str(sanitize("".join(errors))))
             (archive / "boundary.sb").write_text(profile)
-        usage = collect_usage(logs, model)
+        usage = collect_usage(logs, cli_model, allowed_reminder_models())
         outcome.prompt_tokens = usage["input_tokens"]
         outcome.completion_tokens = usage["output_tokens"]
         outcome.cached_input_tokens = usage["cached_tokens"]

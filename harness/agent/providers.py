@@ -22,8 +22,8 @@ Providers implemented:
                        (open-weights models, no key, $0 recorded cost).
 - ``xai:<model>``      xAI (Grok) OpenAI-compatible Chat Completions API.
 
-Only the Python standard library is used for HTTP so the harness stays
-dependency-light; ``tenacity`` provides retry/backoff.
+Only the Python standard library is used for HTTP and for retry/backoff, so
+the harness stays dependency-light.
 
 Usage::
 
@@ -33,8 +33,11 @@ Usage::
 
 from __future__ import annotations
 
+import functools
 import json
 import os
+import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -43,9 +46,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from pydantic import BaseModel, Field
-from tenacity import Retrying, retry, retry_if_exception, stop_after_attempt, wait_exponential
-
+from harness.agent.protocol import Model
 from harness.effort import zai_supports_effort
 from harness.pricing import cached_input_factor
 
@@ -59,15 +60,17 @@ class NonRetryableProviderError(ProviderError):
     (e.g. a response truncated at the output ceiling)."""
 
 
-class ToolInvocation(BaseModel):
+@dataclass(kw_only=True)
+class ToolInvocation(Model):
     """A single tool call requested by the model."""
 
     id: str = ""
     name: str
-    arguments: dict[str, Any] = Field(default_factory=dict)
+    arguments: dict[str, Any] = field(default_factory=dict)
 
 
-class TokenUsage(BaseModel):
+@dataclass(kw_only=True)
+class TokenUsage(Model):
     prompt_tokens: int = 0
     completion_tokens: int = 0
 
@@ -76,13 +79,22 @@ class TokenUsage(BaseModel):
         return self.prompt_tokens + self.completion_tokens
 
 
-class LLMResponse(BaseModel):
+@dataclass(kw_only=True)
+class LLMResponse(Model):
     """Uniform response shape across all providers."""
 
     content: str | None = None
-    tool_calls: list[ToolInvocation] = Field(default_factory=list)
-    usage: TokenUsage = Field(default_factory=TokenUsage)
-    raw: dict[str, Any] = Field(default_factory=dict)
+    tool_calls: list[ToolInvocation] = field(default_factory=list)
+    usage: TokenUsage = field(default_factory=TokenUsage)
+    raw: dict[str, Any] = field(default_factory=dict)
+    #: The model the gateway says answered (``model`` in the response body).
+    #: Differs from the requested model behind a router or a server-side
+    #: fallback; ``None`` when the API does not echo one.
+    served_model: str | None = None
+    #: The provider's response id, for cross-checking a gateway's own ledger.
+    response_id: str | None = None
+    #: The gateway's own per-call bill (OpenRouter ``usage.cost``), when returned.
+    reported_cost_usd: float | None = None
 
     @property
     def wants_tools(self) -> bool:
@@ -196,7 +208,17 @@ def _http_timeout(timeout_s: float | None, cap: float = DEFAULT_MAX_REQUEST_TIME
 
 
 _MAX_ATTEMPTS = 4
-_WAIT = wait_exponential(multiplier=1, min=1, max=20)
+
+
+def _wait_exponential(
+    attempt: int, *, multiplier: float = 1.0, lo: float = 1.0, hi: float = 20.0
+) -> float:
+    """Seconds to sleep after failed attempt ``attempt`` (1-based): 1, 2, 4, 8, capped at ``hi``."""
+    return max(lo, min(multiplier * 2.0 ** (attempt - 1), hi))
+
+
+#: Backoff schedule between attempts; tests replace it to skip the sleeps.
+_WAIT = _wait_exponential
 
 
 def _is_retryable(e: BaseException) -> bool:
@@ -224,22 +246,26 @@ def _call_with_retry[T](fn: Callable[..., T], attempts: int, *args: Any) -> T:
     NonRetryableProviderError (refusals, output-cap truncation) is surfaced
     immediately, a retry at the same settings cannot change the outcome.
     """
-    retryer = Retrying(
-        retry=retry_if_exception(_is_retryable),
-        wait=_WAIT,
-        stop=stop_after_attempt(attempts),
-        reraise=True,
-    )
-    result: T = retryer(fn, *args)
-    return result
+    attempts = max(1, attempts)
+    for attempt in range(1, attempts + 1):
+        try:
+            return fn(*args)
+        except ProviderError as e:
+            if not _is_retryable(e) or attempt >= attempts:
+                raise
+            time.sleep(_WAIT(attempt))
+    raise AssertionError("unreachable: the loop returns or raises")  # pragma: no cover
 
 
-_RETRY = retry(
-    retry=retry_if_exception(_is_retryable),
-    wait=_WAIT,
-    stop=stop_after_attempt(4),
-    reraise=True,
-)
+def _with_retry[**P, T](fn: Callable[P, T]) -> Callable[P, T]:
+    """Decorator form of :func:`_call_with_retry` with the full attempt budget."""
+
+    @functools.wraps(fn)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
+        return _call_with_retry(lambda: fn(*args, **kwargs), _MAX_ATTEMPTS)
+
+    return wrapper
+
 
 # Anthropic output ceiling by requested effort. Thinking bills against
 # ``max_tokens`` on always-on-thinking models (Fable 5) and adaptive models
@@ -375,7 +401,7 @@ def _resolve_meta_route(model: str) -> MetaRoute:
             model=model,
             wire_model=model,
             via="meta" if base == META_DEFAULT_BASE_URL else "custom",
-            key_envs=("META_MUSE_SPARK_API", "MODEL_API_KEY"),
+            key_envs=("META_MUSE_SPARK_API", "MUSE_API_KEY", "MODEL_API_KEY"),
         )
     if model.endswith("-contributor"):
         # The data-sharing tier is a Meta-direct product. Routed, the namespaced
@@ -391,7 +417,7 @@ def _resolve_meta_route(model: str) -> MetaRoute:
         # OpenRouter namespaces the id; the harness spec stays "meta:muse-spark-1.2".
         wire_model=model if "/" in model else f"meta/{model}",
         via="openrouter",
-        key_envs=("OPENROUTER_API_KEY", "META_MUSE_SPARK_API", "MODEL_API_KEY"),
+        key_envs=("OPENROUTER_API_KEY", "META_MUSE_SPARK_API", "MUSE_API_KEY", "MODEL_API_KEY"),
         extra_payload={"provider": {"order": [_OPENROUTER_UPSTREAM], "allow_fallbacks": False}},
     )
 
@@ -611,6 +637,8 @@ class AnthropicProvider(LLMProvider):
                 completion_tokens=usage.get("output_tokens", 0),
             ),
             raw=body,
+            served_model=str(served) if served else None,
+            response_id=_response_id(body),
         )
 
 
@@ -634,6 +662,18 @@ class MockProvider(LLMProvider):
         effort: str | None = None,
     ) -> LLMResponse:
         del timeout_s, effort
+        resp = self._scripted(messages)
+        if self.model == "routed":
+            # ``mock:routed`` behaves like a gateway that routes each call:
+            # alternates two served models and bills a flat per-call cost, so
+            # the routing ledger and router economics are testable offline.
+            step = sum(1 for m in messages if m.get("role") == "tool")
+            resp.served_model = "mock/cheap" if step % 2 == 0 else "mock/frontier"
+            resp.response_id = f"mock-{step}"
+            resp.reported_cost_usd = 0.001
+        return resp
+
+    def _scripted(self, messages: list[dict[str, Any]]) -> LLMResponse:
         # Judge requests (human_like ensemble) carry a sentinel: answer with a
         # fixed JSON score so the metric is deterministic offline.
         if any("VULCANBENCH_JUDGE" in str(m.get("content", "")) for m in messages):
@@ -968,6 +1008,138 @@ class OpenRouterProvider(LLMProvider):
             raise
 
 
+#: ``router:<name>/<model>``: the router's name (upper-cased) selects its env
+#: pair, e.g. ``router:martian/auto`` reads ``ROUTER_MARTIAN_BASE_URL`` and
+#: ``ROUTER_MARTIAN_API_KEY``.
+_ROUTER_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
+def parse_router_model(model: str) -> tuple[str, str]:
+    """Split ``<name>/<wire_model>``; the name must be a plain slug."""
+    name, sep, wire = model.partition("/")
+    if not sep or not wire or not _ROUTER_NAME.match(name):
+        raise ProviderError(
+            f"router model must be '<name>/<model>' (e.g. 'martian/auto'), got {model!r}"
+        )
+    return name, wire
+
+
+def router_env_names(name: str) -> tuple[str, str]:
+    slug = name.upper().replace("-", "_")
+    return f"ROUTER_{slug}_BASE_URL", f"ROUTER_{slug}_API_KEY"
+
+
+def router_api_style(name: str) -> str:
+    """Which OpenAI surface ``router:<name>/...`` speaks: ``chat`` or ``responses``.
+
+    ``ROUTER_<NAME>_API=responses`` selects the Responses API. Ramp Router, for
+    one, serves both but returns its per-call ``usage.cost`` only on
+    ``/responses``; its ``/chat/completions`` reports the served model alone.
+    """
+    slug = name.upper().replace("-", "_")
+    style = os.environ.get(f"ROUTER_{slug}_API", "chat").strip().lower() or "chat"
+    if style not in {"chat", "responses"}:
+        raise ProviderError(f"ROUTER_{slug}_API must be 'chat' or 'responses', got {style!r}")
+    return style
+
+
+class RouterProvider(LLMProvider):
+    """A model router behind an OpenAI-compatible ``/chat/completions`` endpoint.
+
+    Routers (Martian, Not Diamond, Requesty, an OpenRouter-style ``auto``
+    model, or any gateway that picks the backend per request) all speak the
+    Chat Completions shape, so one provider covers them, parameterised by
+    name: ``router:<name>/<model>`` reads ``ROUTER_<NAME>_BASE_URL`` and
+    ``ROUTER_<NAME>_API_KEY``.
+
+    What makes a router different from a base-URL swap is what the run must
+    record: the served model and the gateway's own bill per call. Both come
+    back on the response (``model``, ``usage.cost``) and land in the routing
+    ledger (``harness/agent/routing.py``). ``usage: {include: true}`` is sent
+    by default so OpenRouter-compatible gateways return the cost; a gateway
+    that rejects unknown fields can turn it off with
+    ``ROUTER_<NAME>_USAGE_INCLUDE=0``. A gateway that bills only on the
+    Responses API (Ramp Router) is addressed with ``ROUTER_<NAME>_API=responses``;
+    the same fields are then read from the Responses body.
+
+    Effort is never sent (the router decides the backend and its settings), so
+    every level is recorded-but-not-sent. Table pricing applies only through a
+    ``VULCANBENCH_PRICING`` entry for ``router:<name>/<model>`` or the
+    ``router:`` prefix; without one the run's cash cost is the gateway's own
+    reported total, or unpriced.
+    """
+
+    MAX_REQUEST_TIMEOUT_S = 900.0
+
+    @property
+    def name(self) -> str:
+        return "router"
+
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        timeout_s: float | None = None,
+        effort: str | None = None,
+    ) -> LLMResponse:
+        del effort  # recorded-but-not-sent; the router owns the backend's settings
+        timeout = _http_timeout(timeout_s, self.MAX_REQUEST_TIMEOUT_S)
+        attempts = _budgeted_attempts(timeout_s, timeout)
+        return _call_with_retry(self._complete_once, attempts, messages, tools, timeout)
+
+    def _complete_once(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        timeout: float,
+    ) -> LLMResponse:
+        name, wire = parse_router_model(self.model)
+        base_var, key_var = router_env_names(name)
+        api_key = os.environ.get(key_var)
+        if not api_key:
+            raise ProviderError(f"{key_var} is not set")
+        base = os.environ.get(base_var, "").rstrip("/")
+        if not base:
+            raise ProviderError(f"{base_var} is not set")
+        if router_api_style(name) == "responses":
+            return self._responses_complete(base, api_key, wire, messages, tools, timeout)
+        extra: dict[str, Any] = {}
+        if os.environ.get(f"{base_var[: -len('_BASE_URL')]}_USAGE_INCLUDE", "1") != "0":
+            extra["usage"] = {"include": True}
+        return _chat_completions_complete(
+            base,
+            api_key,
+            wire,
+            messages,
+            tools,
+            timeout,
+            temperature=None,
+            extra_payload=extra or None,
+        )
+
+    @staticmethod
+    def _responses_complete(
+        base: str,
+        api_key: str,
+        wire: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        timeout: float,
+    ) -> LLMResponse:
+        # No ``reasoning`` block: the router owns the backend and its effort.
+        payload: dict[str, Any] = {"model": wire, "input": _to_responses_input(messages)}
+        if tools:
+            payload["tools"] = [_openai_tool_to_responses(t) for t in tools]
+            payload["tool_choice"] = "auto"
+        body = _http_post_json(
+            f"{base}/responses",
+            {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            payload,
+            timeout=timeout,
+        )
+        return _parse_responses_body(body)
+
+
 class QwenProvider(LLMProvider):
     """Alibaba Cloud DashScope (Qwen) OpenAI-compatible Chat Completions API.
 
@@ -1004,7 +1176,7 @@ class QwenProvider(LLMProvider):
             return self._complete_once(messages, tools, timeout, effort)
         return self._complete_with_retry(messages, tools, timeout, effort)
 
-    @_RETRY
+    @_with_retry
     def _complete_with_retry(
         self,
         messages: list[dict[str, Any]],
@@ -1125,7 +1297,7 @@ class DeepSeekProvider(LLMProvider):
             return self._complete_once(messages, tools, timeout, effort)
         return self._complete_with_retry(messages, tools, timeout, effort)
 
-    @_RETRY
+    @_with_retry
     def _complete_with_retry(
         self,
         messages: list[dict[str, Any]],
@@ -1294,6 +1466,9 @@ def _parse_responses_body(body: dict[str, Any], cached_input_factor: float = 0.1
             completion_tokens=usage.get("output_tokens", usage.get("completion_tokens", 0)),
         ),
         raw=body,
+        served_model=_served_model(body),
+        response_id=_response_id(body),
+        reported_cost_usd=_reported_cost(usage),
     )
 
 
@@ -1351,7 +1526,33 @@ def _parse_chat_completions_response(
             completion_tokens=completion,
         ),
         raw=body,
+        served_model=_served_model(body),
+        response_id=_response_id(body),
+        reported_cost_usd=_reported_cost(usage),
     )
+
+
+def _served_model(body: dict[str, Any]) -> str | None:
+    model = body.get("model")
+    return str(model) if isinstance(model, str) and model else None
+
+
+def _response_id(body: dict[str, Any]) -> str | None:
+    rid = body.get("id")
+    return str(rid) if isinstance(rid, (str, int)) and rid != "" else None
+
+
+def _reported_cost(usage: dict[str, Any]) -> float | None:
+    """A gateway's own per-call bill, when it returns one.
+
+    OpenRouter puts it in ``usage.cost`` (asked for with ``usage.include``);
+    other OpenAI-compatible routers that follow that convention are read the
+    same way. Anything else leaves it ``None``: a missing bill is not zero.
+    """
+    cost = usage.get("cost")
+    if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:
+        return float(cost)
+    return None
 
 
 def _openai_omits_chat_sampling(model: str) -> bool:
@@ -1413,6 +1614,7 @@ _PROVIDERS: dict[str, type[LLMProvider]] = {
     "meta": MetaProvider,
     "ollama": OllamaProvider,
     "openrouter": OpenRouterProvider,
+    "router": RouterProvider,
     "xai": XaiProvider,
     "mock": MockProvider,
 }
@@ -1454,6 +1656,57 @@ def get_provider(spec: str) -> LLMProvider:
     return _PROVIDERS[provider](model)
 
 
+def reports_live_cost(spec: str) -> bool:
+    """True when the gateway bills each call in its response (``usage.cost``).
+
+    Such a run can enforce ``--max-run-cost`` from the reported sum even with
+    no price-table entry; the loop records ``cost_cap_unenforceable`` if the
+    gateway then returns no cost after all.
+    """
+    try:
+        provider, _ = parse_model_spec(spec)
+    except ValueError:
+        return False
+    return provider in {"router", "openrouter"}
+
+
+def _openrouter_manifest(model: str) -> dict[str, Any]:
+    # OpenRouter always routes through an upstream; record the pin (or its
+    # absence) so a results directory mixing pinned and unpinned columns
+    # stays auditable, exactly as for the Meta route.
+    pin = _OPENROUTER_PINS.get(model)
+    base = os.environ.get("OPENROUTER_BASE_URL", _OPENROUTER_DEFAULT_BASE)
+    manifest: dict[str, Any] = {"via": "openrouter", "base_url": base, "wire_model": model}
+    if pin:
+        manifest["pinned_provider"] = pin.get("only")
+        manifest["pinned_quantization"] = pin.get("quantizations")
+        manifest["allow_fallbacks"] = pin.get("allow_fallbacks", True)
+    else:
+        manifest["pinned"] = False
+    return manifest
+
+
+def _router_manifest(model: str) -> dict[str, Any] | None:
+    """Manifest for ``router:<name>/<model>``: the gateway and its base URL."""
+    try:
+        name, wire = parse_router_model(model)
+    except ProviderError:
+        return None
+    base_var, _ = router_env_names(name)
+    try:
+        api = router_api_style(name)
+    except ProviderError:
+        api = None
+    return {
+        "via": "router",
+        "router": name,
+        "base_url": os.environ.get(base_var) or None,
+        "wire_model": wire,
+        "api": api,
+        "pinned": False,
+    }
+
+
 def route_manifest(spec: str) -> dict[str, Any] | None:
     """Describe a non-default API route for ``spec``, or ``None`` for the default.
 
@@ -1466,22 +1719,16 @@ def route_manifest(spec: str) -> dict[str, Any] | None:
         provider, model = parse_model_spec(spec)
     except ValueError:
         return None
-    if provider == "openrouter":
-        # OpenRouter always routes through an upstream; record the pin (or its
-        # absence) so a results directory mixing pinned and unpinned columns
-        # stays auditable, exactly as for the Meta route.
-        pin = _OPENROUTER_PINS.get(model)
-        base = os.environ.get("OPENROUTER_BASE_URL", _OPENROUTER_DEFAULT_BASE)
-        manifest: dict[str, Any] = {"via": "openrouter", "base_url": base, "wire_model": model}
-        if pin:
-            manifest["pinned_provider"] = pin.get("only")
-            manifest["pinned_quantization"] = pin.get("quantizations")
-            manifest["allow_fallbacks"] = pin.get("allow_fallbacks", True)
-        else:
-            manifest["pinned"] = False
-        return manifest
-    if provider != "meta":
-        return None
+    builders: dict[str, Callable[[str], dict[str, Any] | None]] = {
+        "openrouter": _openrouter_manifest,
+        "router": _router_manifest,
+        "meta": _meta_manifest,
+    }
+    builder = builders.get(provider)
+    return builder(model) if builder else None
+
+
+def _meta_manifest(model: str) -> dict[str, Any] | None:
     try:
         route = _resolve_meta_route(model)
     except ProviderError:
@@ -1489,7 +1736,7 @@ def route_manifest(spec: str) -> dict[str, Any] | None:
         return None
     if route.via == "meta":
         return None
-    manifest = {
+    manifest: dict[str, Any] = {
         "via": route.via,
         "base_url": route.base,
         "wire_model": route.wire_model,

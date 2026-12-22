@@ -26,7 +26,6 @@ from zoneinfo import ZoneInfo
 NY = ZoneInfo("America/New_York")
 MB = 1024 * 1024
 ATTR_CMN_ADDEDTIME = 0x10000000
-_libc = ctypes.CDLL("libc.dylib", use_errno=True)
 
 
 def stamp_ts(stamp: str) -> float:
@@ -38,7 +37,9 @@ def set_added(path: Path, t: float) -> None:
     otherwise be the build's real date; set it to the file's own date."""
     attrlist = struct.pack("HHIIIII", 5, 0, ATTR_CMN_ADDEDTIME, 0, 0, 0, 0)
     buf = struct.pack("qq", int(t), 0)
-    rc = _libc.setattrlist(
+    # Loaded here, not at import, so the PDF and hash helpers work off macOS.
+    libc = ctypes.CDLL("libc.dylib", use_errno=True)
+    rc = libc.setattrlist(
         os.fsencode(str(path)), ctypes.c_char_p(attrlist), ctypes.c_char_p(buf), len(buf), 0
     )
     if rc != 0:

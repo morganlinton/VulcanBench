@@ -8,13 +8,14 @@ from typing import Any
 
 import pytest
 
-from harness.agent.providers import LLMProvider, LLMResponse, TokenUsage
+from harness.agent.providers import LLMProvider, LLMResponse, ProviderError, TokenUsage
 from harness.analytics.analyze import Budget, Cache, Finding
 from harness.analytics.load import load_runs
 from harness.analytics.signals import measure_all
 from harness.cli import main
 from harness.hamel.bench import BenchmarkError, load_benchmark
 from harness.hamel.checks import Evidence, TaskProblem, run_checks, unstated_strings, verdict
+from harness.hamel.commands import _match_runs
 from harness.hamel.reading import reading_list
 from harness.hamel.review import build, read, review
 from harness.tasks import load_task, task_hash
@@ -453,3 +454,42 @@ def test_the_worst_benchmark_does_not_pass(tmp_path: Path, monkeypatch: pytest.M
     assert "open network (2), readable hidden tests (2)" in result["answers-hidden"].summary
     assert result["all-tasks"].status == "open"
     assert verdict(list(result.values()))[0] != "passes"
+
+
+class Refuses(Replies):
+    calls = 0
+
+    def complete(
+        self, messages: Any, tools: Any, timeout_s: Any = None, effort: Any = None
+    ) -> LLMResponse:
+        type(self).calls += 1
+        raise ProviderError("OAuth session expired")
+
+
+def test_a_model_that_never_answers_gives_no_report(
+    suite: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("harness.hamel.commands.get_provider", lambda _: Refuses())
+    out = hamel("sums", "--model", "mock:reader", "--yes")
+    assert out.exit_code != 0
+    assert "OAuth session expired" in out.output
+    assert "Would Hamel" not in out.output
+
+
+def test_a_refused_login_is_not_tried_on_every_task(suite: Path) -> None:
+    bench = load_benchmark(str(suite))
+    Refuses.calls = 0
+    requests = [build(bench, bench.tasks[0])] * 20
+    out = review(requests, Refuses(), Cache(None), Budget("mock:x"), jobs=1)
+    assert (Refuses.calls, out.reviewed) == (5, 0)
+
+
+def test_one_task_on_its_own_still_matches_its_runs(suite: Path, tmp_path: Path) -> None:
+    whole = load_benchmark(str(suite))
+    vulcan_run(tmp_path / "runs", "r1", "invoices")
+    hashes = {t.id: "h" for t in whole.tasks}
+    alone = load_benchmark(str(suite / "invoices"))
+    runs, _ = _match_runs(alone, [tmp_path / "runs"], hashes, tmp_path)
+    assert [r.time_limit_s for r in runs] == [
+        r.time_limit_s for r in _match_runs(whole, [tmp_path / "runs"], hashes, tmp_path)[0]
+    ]

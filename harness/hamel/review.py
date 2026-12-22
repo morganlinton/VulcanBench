@@ -207,9 +207,14 @@ def review(
     out = TaskReview()
     lock = threading.Lock()
 
+    def refused() -> bool:
+        """The same refusal five times and no answer is a bad login or model, not bad luck."""
+        with lock:
+            return not out.reviewed and len(out.failures) >= 5
+
     def one(request: TaskRequest) -> None:
         saved = cache.get(budget.model, request.key)
-        if saved is None and provider is None:
+        if saved is None and (provider is None or refused()):
             return
         try:
             got = (

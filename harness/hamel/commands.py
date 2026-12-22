@@ -109,7 +109,9 @@ def _match_runs(
     ids = {t.id for t in bench.tasks}
     kept: list[Run] = []
     other, old = 0, 0
-    for run in load_runs(roots, bench.root.parent) if roots else []:
+    alone = [t.root for t in bench.tasks] == [bench.root]
+    base = bench.root.parent.parent if alone else bench.root.parent
+    for run in load_runs(roots, base) if roots else []:
         if run.task_dir is not None and run.task_dir.name in ids:
             run.task_id = run.task_dir.name
         if run.task_id not in ids:
@@ -261,6 +263,10 @@ def _ask_model(
         provider = get_provider(spec)
     budget = Budget(spec, max_cost if provider else 0.0)
     result = review(tasks, provider, cache, budget, jobs, progress_line)
+    if provider is not None and result.failures and not result.reviewed:
+        raise fail(
+            f"The model gave no usable answers, so there is no result. First: {result.failures[0]}"
+        )
     e.problems, e.reviewed_tasks, e.partial = result.problems, result.reviewed, result.partial
     notes = [f"No usable review of {f}" for f in result.failures[:5]]
     if recipes:

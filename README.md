@@ -141,10 +141,8 @@ Scores are comparable only within one suite.
 | Voice v1 | `vulcanbench voice` ([tasks/voice-v1](tasks/voice-v1/)) | 200 questions asked as text and as speech, to measure what a model loses when it listens. [docs/VOICE_EVAL.md](docs/VOICE_EVAL.md) |
 | v2, v3, v4, python-1 | same names | Earlier suites, kept so their reports stay reproducible. |
 
-**VulcanBench Frontier v5** is the current published frontier benchmark
-([latest results](docs/results/frontier-v5-grid-launch-2026-12.md)). Its tasks are
-private so they stay out of training data, so you cannot run it from this
-repository.
+**VulcanBench Frontier v5** is coming soon. Until then, VulcanBench Frontier v4 is
+the current frontier benchmark.
 
 `make validate-tasks` checks the v1 tasks, and `vulcanbench validate-task <path>`
 checks one task. A task can also be graded by a model against written acceptance

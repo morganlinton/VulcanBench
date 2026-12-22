@@ -257,6 +257,12 @@ def run(  # noqa: PLR0912, PLR0915, CLI entry: option declarations + linear guar
         echo(f"error --sandbox must be local|docker|auto, got {sandbox!r}")
         raise SystemExit(1)
     if task is not None and task not in list_task_ids(tasks_root):
+        if not tasks_root.is_dir():
+            echo(
+                f"no tasks at {tasks_root.resolve()}: run from the root of a VulcanBench clone, "
+                "or pass --tasks-root"
+            )
+            raise SystemExit(1)
         available = ", ".join(list_task_ids(tasks_root)) or "(none)"
         echo(f"unknown task {task!r}. Available: {available}")
         raise SystemExit(1)
@@ -1274,7 +1280,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915, one add_argumen
     """The ``vulcanbench`` argument parser: one sub-parser per command."""
     parser = argparse.ArgumentParser(
         prog="vulcanbench",
-        description="VulcanBench v1 - reproducible LLM benchmarking harness for SWE tasks",
+        description="VulcanBench - benchmark LLM coding agents on real software engineering tasks",
     )
     parser.add_argument(
         "--version",

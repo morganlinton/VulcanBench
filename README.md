@@ -4,56 +4,152 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 
-VulcanBench is an open-source harness for measuring how well LLM coding agents
-do real software engineering work. It runs a model against a task, keeps the
-task's hidden tests away from the agent, grades the result deterministically,
-and records everything: the full trace, the final patch, tokens, wall-clock,
-cost, and a reproducible replay command. It measures a model either through a
-raw API or through the product it ships in (Claude Code, Codex, Cursor, Grok
-Build, ZCode, Muse Code, Devin CLI), at every reasoning-effort level the
-provider exposes.
+VulcanBench is an open-source tool for benchmarking LLM coding agents on real
+software engineering work. Use it to:
 
-Published results, model cards and methodology live at
-[vulcanbench.com](https://vulcanbench.com). The public record behind each
-report is in [docs/results/](docs/results/).
+- **Run a benchmark** on any model, through its API or through the product it
+  ships in (Claude Code, Codex, Cursor and others), at each reasoning effort.
+- **Build your own benchmark** from your own code and bugs. The suite stays on
+  your machine; only the model you test sees its code.
+- **Compare results you can check.** Hidden tests decide the score, and every run
+  keeps its full trace, final patch, tokens, time and cost.
+
+Published results and methodology are at [vulcanbench.com](https://vulcanbench.com),
+with the record behind each report in [docs/results/](docs/results/).
 
 ## Quick start
+
+You need Python 3.12 or newer and Git with Git LFS. Real models also need Docker.
 
 ```bash
 git clone https://github.com/morganlinton/VulcanBench.git
 cd VulcanBench
 make setup
 source .venv/bin/activate
-vulcanbench --help
 ```
 
-Prerequisites: Python 3.12 or newer, Git with Git LFS, and Docker Desktop for
-real runs. Node 20 or newer only if you want the dashboard.
-
-Confirm the harness works end to end without spending anything. The mock model
-is deterministic and offline; `--sandbox local` is fine here because its
-commands are canned:
+Check that it works. This uses a built-in mock model, so it is offline and free:
 
 ```bash
 vulcanbench run --task hello-world --model mock:synthetic --sandbox local
 ```
 
-Then build the sandbox image once and run a real model. Real runs execute
-model-written shell commands, so they default to a network-off Docker sandbox:
+Now a real model. Build the sandbox images once, see what a run would cost, then run it:
 
 ```bash
-make sandbox-image                       # vulcanbench/sandbox:base (Python, Go, Node)
+make sandbox-image-rust                  # the base image plus the Rust one
 export ANTHROPIC_API_KEY=...             # or OPENAI_API_KEY, XAI_API_KEY, ...
-vulcanbench run --task hello-world --model anthropic:claude-opus-5
+vulcanbench estimate --suite v1-micro --model anthropic:claude-haiku-5-5 --no-judges
+vulcanbench run --suite v1-micro --model anthropic:claude-haiku-5-5 --no-judges --max-cost 5
+vulcanbench leaderboard
 ```
 
-Each run prints its scores and cost and writes
-`./runs/<id>/{trace.jsonl, summary.json, replay.html, final.patch}`.
-`final.patch` is a real `git diff` of the agent's edits and `replay.html` is a
-self-contained replay you can open in any browser. Traces, summaries and patches
-are secret-redacted and size-capped before they are written, so run artifacts
-are safe to publish. See [docs/QUICKSTART.md](docs/QUICKSTART.md) for the
-longer walkthrough.
+`v1-micro` is 26 small tasks. Run commands from the root of the clone, where the
+tasks live. Estimates for suites you have not run before can be far too low,
+so keep `--max-cost` on.
+
+Each run writes `runs/<id>/`: `replay.html` (open it in a browser to watch the
+agent work), `final.patch`, `summary.json` and `trace.jsonl`. Known secret formats
+are redacted before anything is written, but read a trace before you publish it.
+[docs/QUICKSTART.md](docs/QUICKSTART.md) has the longer walkthrough.
+
+<details>
+<summary>Smaller download</summary>
+
+The clone includes about 550 MB of published traces. To skip them:
+
+```bash
+git clone --depth 1 --filter=blob:none --no-checkout https://github.com/morganlinton/VulcanBench.git
+cd VulcanBench
+git sparse-checkout set --no-cone '/*' '!/traces/'
+git checkout main
+```
+
+</details>
+
+## Build your own benchmark
+
+A benchmark is a suite of tasks. Each task is some code with a problem in it, a
+description for the agent, and tests the agent never sees. Your suites live in
+`~/vulcanbench-suites`, outside this repository.
+
+```bash
+vulcanbench suite init my-bench
+vulcanbench suite new-task my-bench --task fix-slug
+```
+
+`new-task` writes a small working example. Edit its files into your own task:
+
+| File | What it is |
+|---|---|
+| `issue.md` | What the agent is told |
+| `repo/` | The code it starts from |
+| `tests/` | Hidden tests, added only at scoring |
+| `gold_patch.diff` | Your reference fix |
+| `metadata.json` | Which tests must go from failing to passing, and which must keep passing |
+
+Then check it, add it, freeze the suite and run it:
+
+```bash
+vulcanbench suite validate my-bench --task fix-slug --sandbox docker
+vulcanbench suite add-task my-bench --task fix-slug
+vulcanbench suite freeze my-bench
+vulcanbench run --suite my-bench --model anthropic:claude-haiku-5-5 --no-judges
+```
+
+`validate` proves the task is fair: your fix must pass every test, the tests must
+fail without it, and repeated grading must agree. `freeze` pins the tasks, and a
+run refuses to start if they have changed since, so scores stay comparable. The
+format, with Go and TypeScript examples, is in
+[docs/TASK_CONTRIBUTION.md](docs/TASK_CONTRIBUTION.md).
+
+## Compare models
+
+Grading is deterministic and every run records the task version it was scored
+against, so you can add a model without re-running the others.
+
+```bash
+vulcanbench run --suite my-bench --model openai:gpt-6.2-sol --repeat 3 --max-cost 50
+vulcanbench effort-sweep --suite v1-micro --model xai:grok-4.6 --efforts low,medium,high
+vulcanbench run --suite v1-micro --model anthropic:claude-opus-5-5 --only-missing   # fill gaps only
+vulcanbench compare --suite v1-micro            # model by effort table from saved runs
+vulcanbench report -o report.md                 # a report you can share
+vulcanbench regrade runs/ --sandbox docker      # re-score saved runs, no model calls
+vulcanbench audit-runs runs/                    # did an agent look at the web or the answers?
+vulcanbench replay <id>
+```
+
+- **Spending limits:** `--max-cost` stops starting new runs once a suite reaches
+  the cap. `--max-run-cost` stops a single run and still grades what it finished.
+- **Repeats:** use `--repeat 3` or more before trusting a gap between two models.
+  Reports show the standard error.
+- **CI gate:** `--fail-under 0.8` exits with code 4 when the pass rate is below the
+  threshold or any run errored. Other exit codes: `0` ok, `1` usage or error, `2`
+  provider, `3` sandbox.
+
+## Included suites
+
+Scores are comparable only within one suite.
+
+| Suite | `--suite` | What it holds |
+|---|---|---|
+| v1 | `v1`, `v1-micro`, `v1-large`, `v1-diamond`, `v1-carbyne` ([tasks/v1](tasks/v1/)) | The best place to start: 52 gold-verified tasks across Python, Go, TypeScript and Rust. `v1-micro` is the small, cheap subset. |
+| VulcanBench Frontier v4 | `cii-v4` ([tasks/coding-intelligence-index-v4](tasks/coding-intelligence-index-v4/)) | 23 hard tasks. The agent gets a compiled program whose behaviour departs from its written spec, and must make a rewrite match it. See the [charter](tasks/coding-intelligence-index-v4/CHARTER.md). |
+| Coding Intelligence Index v1 | `cii-v1` ([tasks/cii-v1](tasks/cii-v1/)) | 58 tasks from open-source pull requests, with hidden tests and regression guards. |
+| Router v1 | `router-v1` ([tasks/router-v1](tasks/router-v1/)) | 16 Python and Rust tasks for testing model routers. |
+| VulcanCyber v1 | `vulcancyber-v1` ([tasks/vulcancyber-v1](tasks/vulcancyber-v1/)) | 17 defensive security tasks: real vulnerability fixes, graded by the project's own tests. [docs/CYBER_EVAL.md](docs/CYBER_EVAL.md) |
+| Voice v1 | `vulcanbench voice` ([tasks/voice-v1](tasks/voice-v1/)) | 200 questions asked as text and as speech, to measure what a model loses when it listens. [docs/VOICE_EVAL.md](docs/VOICE_EVAL.md) |
+| v2, v3, v4, python-1 | same names | Earlier suites, kept so their reports stay reproducible. |
+
+**VulcanBench Frontier v5** is the current published frontier benchmark
+([latest results](docs/results/frontier-v5-grid-launch-2026-12.md)). Its tasks are
+private so they stay out of training data, so you cannot run it from this
+repository.
+
+`make validate-tasks` checks the v1 tasks, and `vulcanbench validate-task <path>`
+checks one task. A task can also be graded by a model against written acceptance
+criteria instead of tests (`metadata.grader: "agentic"`); measure that grader with
+`scripts/grader_eval.py` before relying on it.
 
 ## How a run is scored
 
@@ -76,9 +172,10 @@ VulcanBench Frontier v4 reports use a fixed combined score instead:
 combined = 100 * (0.50 functional + 0.085 lint_and_complexity + 0.085 security + 0.33 code_quality)
 ```
 
-`lint_and_complexity` is the `quality` metric above. Code quality is a third of the combined score and is measured by the
-[Code quality protocol](#code-quality-judging) below, not by the run-time
-judge. Time and cost are reported beside the score, never folded into it.
+`lint_and_complexity` is the `quality` metric above. Code quality is a third of the
+combined score and is measured by the
+[Code quality protocol](#how-published-reports-judge-code-quality) below, not by
+the run-time judge. Time and cost are reported beside the score, never folded into it.
 Details: [docs/METRICS.md](docs/METRICS.md).
 
 Cost is recorded per run from a built-in pricing table (`VULCANBENCH_PRICING`
@@ -86,7 +183,7 @@ overrides it). Subscription runs record marginal cash, plan allocation, quota
 and API-equivalent value separately and are never silently mixed with raw API
 runs.
 
-## Models and harnesses
+## Models and agent products
 
 A model is `provider:model`. Effort is `--effort minimal|low|medium|high|extra-high|max`;
 each provider maps the labels it supports to its own field and records the
@@ -111,12 +208,13 @@ its own setting, not a calibrated equivalent.
 | Ollama | `ollama:<model>` | none | local inference through any OpenAI-compatible server; cost records as $0 and duration measures your hardware |
 | Mock | `mock:synthetic` | none | deterministic, offline |
 
-### Subscription harnesses
+### Agent products on a subscription
 
-A harness run drives the product's own coding-agent CLI on a subscription while
+VulcanBench calls these products harnesses, and `--harness` picks one. A
+harness run drives the product's own coding-agent CLI on a subscription while
 VulcanBench keeps task preparation, the final diff, hidden verification and
 scoring. The result measures the model plus its product harness. Every harness
-records structured events, and every harness except Cursor streams token usage.
+records structured events, and all of those below except Cursor stream token usage.
 
 ```bash
 vulcanbench harness list                 # adapters and their execution boundaries
@@ -125,9 +223,12 @@ vulcanbench run --suite cii-v4 --harness codex --billing subscription \
   --model gpt-6-astra --effort high --sandbox docker --no-judges
 ```
 
-| Harness | `--harness` | Signs in with | Notes |
+These seven have been used for published results; `vulcanbench harness list` shows
+the rest (Pi, Kimi Code, Kiro, Mirror and others).
+
+| Product | `--harness` | Signs in with | Notes |
 |---|---|---|---|
-| Claude Code | `claude-code` | Claude subscription | native permission auto mode on the host workspace |
+| Claude Code | `claude-code` | Claude subscription | native permission auto mode on the host workspace; needs `--sandbox local` or `--agent-container` |
 | Codex CLI | `codex` | ChatGPT sign-in | `workspace-write` sandbox; can run inside a container with `--agent-container` |
 | Cursor CLI | `cursor` | `cursor-agent login` | no token stream, so API-equivalent cost is recorded as unavailable |
 | Grok Build | `grok-build` | `grok login` | custom kernel profile: workspace writes allowed, repository reads denied |
@@ -150,37 +251,42 @@ Muse requires an explicit model and effort and a positive wall-clock timeout,
 and records the stream idle timeout it ran under. Per-harness behaviour,
 verified CLI versions and boundaries: [docs/HARNESS_BENCHMARKING.md](docs/HARNESS_BENCHMARKING.md).
 
-## Suites
-
-| Suite | `--suite` | What it holds |
-|---|---|---|
-| VulcanBench Frontier v4 | `cii-v4` ([tasks/coding-intelligence-index-v4](tasks/coding-intelligence-index-v4/)) | 23 behavioural-reconstruction tasks. Each ships a retired compiled binary whose real behaviour departs from its written spec in documented ways, a naive rewrite made from the spec, and hidden tests captured from the binary. The agent must characterise the black box and make the rewrite match it. Every task passes a frontier admission gate ([CHARTER.md](tasks/coding-intelligence-index-v4/CHARTER.md)) and its verdict is logged in [CANDIDATES.md](tasks/coding-intelligence-index-v4/CANDIDATES.md). |
-| Coding Intelligence Index v1 | `cii-v1` ([tasks/cii-v1](tasks/cii-v1/)) | 41 tasks mined from open-source pull requests merged after the measured models' training cutoffs, with complexity-scaled budgets, hidden fail-to-pass tests and regression guards. |
-| v1 | `v1`, `v1-micro`, `v1-large`, `v1-diamond`, `v1-carbyne` ([tasks/v1](tasks/v1/)) | 52 gold-verified tasks across Python, Go, TypeScript and Rust in three difficulty tiers, plus the `hello-world` demo. Diamond and Carbyne tiers use rubric-graded mergeability with terse prompts. |
-| v2, v3 | `v2`, `v3` | Earlier coding suites, kept so their archived reports stay reproducible. Results are only comparable within one suite. |
-| VulcanCyber v1 | `vulcancyber-v1` ([tasks/vulcancyber-v1](tasks/vulcancyber-v1/)) | 16 defensive security tasks: real merged fixes for vulnerabilities, graded by the project's own regression tests. Defensive posture only. [docs/CYBER_EVAL.md](docs/CYBER_EVAL.md) |
-| Voice v1 | `vulcanbench voice` ([tasks/voice-v1](tasks/voice-v1/)) | 200 held-out questions rendered through TTS under a voices, rate and noise matrix to measure the score a model loses when the same question arrives as speech. [docs/VOICE_EVAL.md](docs/VOICE_EVAL.md) |
-
-Every task ships a starting `repo/`, hidden `tests/` never shown to the agent,
-declarative `fail_to_pass` and `pass_to_pass` commands in `metadata.json`, a
-`gold_patch.diff` reference solution, and labelled provenance (`source`,
-`decontaminated`). Validation proves each task is real: the gold patch must
-score 1.0, the fail-to-pass tests must fail before the fix, and grading must be
-deterministic over repeated runs.
+## Sandbox
 
 ```bash
-make validate-tasks                              # every task
-vulcanbench validate-task tasks/v1/<id>          # one task
+vulcanbench run --task <id> --model <spec> --sandbox docker|local|auto --image <tag> [--network]
 ```
 
-A task's functional score normally comes from hidden tests. A task can opt into
-an agentic grader (`metadata.grader: "agentic"`) that judges the diff against
-plain-English acceptance criteria the agent never sees, so the prompt can be as
-terse as a real ticket; `scripts/grader_eval.py` reports a grader's accuracy,
-false-pass rate and self-consistency on labelled cases before you rely on it.
-Task format and contribution rules: [docs/TASK_CONTRIBUTION.md](docs/TASK_CONTRIBUTION.md).
+`docker` (the default) runs the agent's commands and the functional verifier in
+a non-root, network-off, resource-limited container and errors out if the daemon
+is unreachable rather than falling back to the host. `local` runs commands on
+the host and is meant for the mock model and trusted development loops. `auto`
+uses Docker when available and refuses host execution unless
+`VULCANBENCH_ALLOW_HOST_EXEC=1` is set. Resource floors and ceilings
+(`--mem-floor`, `--cpu-ceiling`, `--pids-limit`) are recorded with the run.
+`--agent-container` runs a subscription CLI itself (codex or claude-code)
+inside a container so the resource band bounds the agent phase too. The
+container is the task's own sandbox image plus a thin agent layer (a private
+Node runtime and the CLI at the host's version), built on first use and
+cached, so the agent has the same toolchains as the verifier.
+`make sandbox-image-all` builds the extra images (Rust, Go, TypeScript) that some
+tasks need.
 
-## Code quality judging
+## Dashboard
+
+Optional; needs Node 20 or newer. It lists your runs with live logs and can launch
+new ones, on your machine only:
+
+```bash
+.venv/bin/pip install -e ".[backend]"
+(cd dashboard && npm install)
+make gui                                 # http://localhost:3000
+```
+
+`make app` builds the same thing as a Mac app. Details: [docs/GUI.md](docs/GUI.md).
+To host a shared results store, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## How published reports judge code quality
 
 The run-time `human_like` judge is a quick signal. Published Frontier v4 scores use
 a separate, frozen protocol, [docs/judging/code-quality-maintenance-v3.md](docs/judging/code-quality-maintenance-v3.md),
@@ -214,76 +320,18 @@ python harness/maintenance_review_v3_resume.py --out runs-code-quality-maintenan
 The plain-language description is [docs/judging/maintenance-v3-system-summary.md](docs/judging/maintenance-v3-system-summary.md);
 the operations log is [docs/judging/maintenance-v3-operations.md](docs/judging/maintenance-v3-operations.md).
 
-## Running a study without re-running everything
-
-Grading is deterministic and every run records the task hash it was scored
-against, so comparisons are queries over `./runs`, not re-runs.
-
-```bash
-vulcanbench estimate --suite cii-v4 --model anthropic:claude-opus-5      # spend before you run
-vulcanbench run --suite cii-v4 --model anthropic:claude-opus-5 --repeat 3 --max-concurrency 4 --max-cost 50
-vulcanbench run --suite cii-v4 --model anthropic:claude-opus-5 --effort high --only-missing --max-run-cost 2.50
-vulcanbench effort-sweep --suite cii-v4 --model xai:grok-4.6 --efforts low,medium,high,extra-high
-vulcanbench compare --suite cii-v4              # model x effort matrix from cached runs only
-vulcanbench regrade runs/ --sandbox docker      # re-score against the current task definition at $0
-vulcanbench leaderboard                         # pass@1 with standard error, pass@k, cost, latency
-vulcanbench report -o report.md                 # shareable Markdown or JSON report
-vulcanbench audit-runs runs/                    # web and filesystem leakage audit of CLI-harness runs
-vulcanbench replay <id>
-```
-
-`--max-run-cost` stops a single run once its own spend crosses the cap and still
-grades the partial result. `--only-missing` reuses fresh cached runs and
-launches only the gaps. `--fail-under 0.8` turns a suite run into a CI gate
-that fails closed: exit code 4 if pass@1 is below the threshold, unavailable,
-or any run errored. Exit codes: `0` ok, `1` usage or error, `2` provider, `3`
-sandbox, `4` gate failed.
-
-## Sandbox
-
-```bash
-vulcanbench run --task <id> --model <spec> --sandbox docker|local|auto --image <tag> [--network]
-```
-
-`docker` (the default) runs the agent's commands and the functional verifier in
-a non-root, network-off, resource-limited container and errors out if the daemon
-is unreachable rather than falling back to the host. `local` runs commands on
-the host and is meant for the mock model and trusted development loops. `auto`
-uses Docker when available and refuses host execution unless
-`VULCANBENCH_ALLOW_HOST_EXEC=1` is set. Resource floors and ceilings
-(`--mem-floor`, `--cpu-ceiling`, `--pids-limit`) are recorded with the run.
-`--agent-container` runs a subscription CLI itself (codex or claude-code)
-inside a container so the resource band bounds the agent phase too. The
-container is the task's own sandbox image plus a thin agent layer (a private
-Node runtime and the CLI at the host's version), built on first use and
-cached, so the agent has the same toolchains as the verifier. `make sandbox-image-all` builds the Rust and Go images the
-security suite needs.
-
-## Dashboard and API
-
-Optional. The backend serves `./runs` as an API and the dashboard reads it:
-
-```bash
-pip install -e ".[backend]"
-uvicorn backend.app:app --port 8000
-cd dashboard && npm install && npm run dev      # http://localhost:3000
-```
-
-Set `DATABASE_URL` (Postgres or SQLite) for a durable store; `docker compose up
-db` provides Postgres and `python scripts/ingest_runs.py` loads existing runs.
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
 ## Repository map
 
 | Path | Contents |
 |---|---|
-| `harness/` | CLI, agent loop, providers, harness adapters, sandbox executors, evaluator, pricing, reports, Code quality judging |
+| `harness/` | The benchmarking engine: CLI, agent loop, providers, product adapters, sandbox executors, evaluator, pricing, reports, Code quality judging |
 | `tasks/` | Task suites, each with a charter and candidate log where it has an admission gate |
 | `docs/` | Methodology, metrics, reproducibility, judging protocols, published results |
 | `scripts/` | Task validation and mining, release figures, chart generators, calibration and gate tools |
 | `sandbox/` | Docker images for command execution and verification |
 | `backend/`, `dashboard/` | Optional API and web dashboard |
-| `tests/` | Harness test suite |
+| `desktop/` | Mac app around the local dashboard |
+| `tests/` | Tests for the engine |
 
 Further reading: [ARCHITECTURE](docs/ARCHITECTURE.md), [METRICS](docs/METRICS.md),
 [REPRODUCIBILITY](docs/REPRODUCIBILITY.md), [HARNESS_BENCHMARKING](docs/HARNESS_BENCHMARKING.md),
@@ -297,7 +345,7 @@ make test          # fast tests only
 make validate-tasks
 ```
 
-Never introduce em or en dashes anywhere in the repository; CI rejects them.
+Prose files (Markdown and text) must not contain em-dashes; CI rejects them.
 Files bound by a frozen judging protocol hash are listed in `pyproject.toml`
 and must not be edited or reformatted; a new protocol version gets a new
 freeze instead.
@@ -308,7 +356,7 @@ Apache 2.0 (see LICENSE and NOTICE).
 
 ## Provider terms and data usage
 
-VulcanBench is an independent evaluation harness and is not affiliated with,
+VulcanBench is an independent benchmarking tool and is not affiliated with,
 sponsored by, or endorsed by any model provider. Model and product names
 identify the systems under test.
 

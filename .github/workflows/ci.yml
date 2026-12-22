@@ -60,7 +60,7 @@ jobs:
       - name: Pytest (fast, no Docker)
         # -n auto spreads the tests over every core on the runner (pytest-xdist);
         # pytest-cov combines the workers' coverage before the 80% gate.
-        run: pytest -n auto -m "not slow and not docker" --cov=harness --cov-fail-under=80
+        run: pytest -n auto -m "not slow and not docker" --strict-markers --cov=harness --cov-report=term-missing:skip-covered --cov-fail-under=80
       - name: Does this change touch task grading?
         # Task validation re-grades every tasks/v1 task (about 4.5 minutes). It
         # can only change when the tasks or the code that grades them change,

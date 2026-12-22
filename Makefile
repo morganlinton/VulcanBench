@@ -1,10 +1,13 @@
 # VulcanBench Makefile - primary developer interface
 SHELL := /bin/bash
-PYTHON := python3
+# The first interpreter new enough for requires-python (macOS ships python3 3.9).
+# Override with: make setup PYTHON=/path/to/python3.12
+PYTHON ?= $(shell for p in python3.12 python3.13 python3.14 python3; do command -v $$p && break; done)
 VENV := .venv
 VENV_BIN := $(VENV)/bin
 PIP := $(VENV_BIN)/pip
 PYTEST := $(VENV_BIN)/pytest
+PYTEST_GATE := --strict-markers --cov=harness --cov-report=term-missing:skip-covered --cov-fail-under=80
 RUFF := $(VENV_BIN)/ruff
 MYPY := $(VENV_BIN)/mypy
 VULCANBENCH := $(VENV_BIN)/vulcanbench
@@ -14,7 +17,7 @@ VULCANBENCH := $(VENV_BIN)/vulcanbench
 # the venv. This makes `make ci` behave the same from any shell.
 export PATH := $(abspath $(VENV_BIN)):$(PATH)
 
-.PHONY: help setup clean install dev test lint no-emdash typecheck fmt ci check-suites freeze-suite bench-tag run-worktree gui gui-backend gui-dashboard app docker-up docker-down validate-tasks sandbox-image sandbox-image-rust sandbox-image-rust-2024 sandbox-image-node-ts sandbox-image-go-1.26 sandbox-image-computer-use sandbox-image-all agent-image-codex agent-image-claude-code
+.PHONY: help setup clean install dev test lint no-emdash typecheck fmt ci check-suites freeze-suite bench-tag run-worktree gui gui-backend gui-dashboard app docker-up docker-down validate-tasks sandbox-image sandbox-image-rust sandbox-image-rust-2024 sandbox-image-node-ts sandbox-image-node-dompurify sandbox-image-go-1.26 sandbox-image-computer-use sandbox-image-all agent-image-codex agent-image-claude-code
 .DEFAULT_GOAL := help
 
 help: ## Show this help
@@ -26,6 +29,9 @@ setup: $(VENV)/touch ## One-command setup: create venv, install editable + dev d
 	@echo "   Dashboard: cd dashboard && npm install && npm run dev"
 
 $(VENV)/touch: pyproject.toml
+	@$(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 12))' || { \
+		echo "VulcanBench needs Python 3.12 or newer; $(PYTHON) is $$($(PYTHON) -V 2>&1)."; \
+		echo "Install one (macOS: brew install python@3.12) or run: make setup PYTHON=/path/to/python3.12"; exit 1; }
 	$(PYTHON) -m venv $(VENV)
 	$(PIP) install --upgrade pip setuptools wheel
 	$(PIP) install -e ".[dev,test]"
@@ -40,10 +46,10 @@ install: setup ## Alias for setup
 dev: setup ## Install in editable mode (already done in setup)
 
 test: setup ## Run fast unit tests (target >=80% coverage on harness)
-	$(PYTEST) -m "not slow and not docker" --cov=harness
+	$(PYTEST) -m "not slow and not docker" $(PYTEST_GATE)
 
 test-all: setup ## Run all tests including slow/Docker (CI)
-	$(PYTEST)
+	$(PYTEST) $(PYTEST_GATE)
 
 lint: setup ## Ruff lint + format check (zero warnings enforced) + no em-dashes in prose
 	$(RUFF) check .
@@ -93,6 +99,10 @@ sandbox-image-node-ts: sandbox-image ## Build Node/TypeScript sandbox image (ext
 	docker build -t vulcanbench/sandbox:node-ts -f sandbox/Dockerfile.node-ts .
 	@echo "✅ Built vulcanbench/sandbox:node-ts, auto-selected for JS/TS tasks"
 
+sandbox-image-node-dompurify: sandbox-image-node-ts ## Build the node-ts + jsdom image VulcanCyber's DOMPurify task needs
+	docker build -t vulcanbench/sandbox:node-dompurify -f sandbox/Dockerfile.node-dompurify .
+
+
 sandbox-image-go-1.26: sandbox-image ## Build Go 1.26 sandbox image (for repos whose go.mod needs go >= 1.24)
 	docker build -t vulcanbench/sandbox:go-1.26 -f sandbox/Dockerfile.go-1.26 .
 	@echo "✅ Built vulcanbench/sandbox:go-1.26, for Go modules newer than the base image's 1.23"
@@ -100,7 +110,7 @@ sandbox-image-go-1.26: sandbox-image ## Build Go 1.26 sandbox image (for repos w
 sandbox-image-computer-use: ## Build the computer-use sandbox image (Xvfb, Chromium, xdotool; tasks/computer-use-v1)
 	docker build -t vulcanbench/sandbox:cu-base -f sandbox/Dockerfile.computer-use $(if $(filter arm64 aarch64,$(shell uname -m)),--build-arg PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:739ba32ae445e8d58f3d90feb85f83bebc8346f8dd280fa1eb5848f4ff1ed163,) sandbox/computer-use
 
-sandbox-image-all: sandbox-image sandbox-image-rust sandbox-image-rust-2024 sandbox-image-node-ts sandbox-image-go-1.26 ## Build base + Rust + Node/TS + Go-1.26 sandbox images
+sandbox-image-all: sandbox-image sandbox-image-rust sandbox-image-rust-2024 sandbox-image-node-ts sandbox-image-node-dompurify sandbox-image-go-1.26 ## Build base + Rust + Node/TS + DOMPurify + Go-1.26 sandbox images
 
 agent-image-codex: ## Build the containerized-agent image for codex on BASE (default sandbox:base)
 	$(VENV_BIN)/python -m harness.agent.agent_images --harness codex --base $(or $(BASE),vulcanbench/sandbox:base)

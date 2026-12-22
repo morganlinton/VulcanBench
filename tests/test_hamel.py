@@ -489,7 +489,7 @@ def test_one_task_on_its_own_still_matches_its_runs(suite: Path, tmp_path: Path)
     vulcan_run(tmp_path / "runs", "r1", "invoices")
     hashes = {t.id: "h" for t in whole.tasks}
     alone = load_benchmark(str(suite / "invoices"))
-    runs, _ = _match_runs(alone, [tmp_path / "runs"], hashes, tmp_path)
+    runs, *_ = _match_runs(alone, [tmp_path / "runs"], hashes, tmp_path)
     assert [r.time_limit_s for r in runs] == [
         r.time_limit_s for r in _match_runs(whole, [tmp_path / "runs"], hashes, tmp_path)[0]
     ]
@@ -510,3 +510,195 @@ def test_the_reviewer_reads_the_starting_files_that_matter(suite: Path) -> None:
     assert "contents not shown" in shown
     assert "other.py" in shown
     assert "blob.bin" in shown
+
+
+# --- found on the first real benchmark --------------------------------------------------
+
+
+def test_private_tasks_count_as_the_benchmarks_tasks(suite: Path) -> None:
+    manifest = suite / "suite.json"
+    private = {name: {"repo": "acme/private"} for name in ("invoices", "receipts", "elsewhere")}
+    manifest.write_text(json.dumps({"tasks": [], "private_tasks": private}))
+    bench = load_benchmark(str(suite))
+    assert [t.id for t in bench.tasks] == ["invoices", "receipts"]  # payroll is not named
+    assert bench.absent == ["elsewhere"]
+    manifest.write_text(json.dumps({"tasks": ["payroll"], "private_tasks": private}))
+    assert len(load_benchmark(str(suite)).tasks) == 3
+    manifest.write_text(json.dumps({"tasks": [], "private_tasks": {"elsewhere": {}}}))
+    with pytest.raises(BenchmarkError, match=r"is on this machine \(1: elsewhere\)"):
+        load_benchmark(str(suite))
+    manifest.write_text(json.dumps({"tasks": []}))
+    with pytest.raises(BenchmarkError, match="lists no tasks yet"):
+        load_benchmark(str(suite))
+
+
+def harbor_run(jobs: Path, name: str, task: Path, model: str, version: str, day: int) -> None:
+    path = harbor_trial(jobs, name, task, reward=1.0)
+    body = json.loads((path / "result.json").read_text())
+    body["agent_info"]["model_info"]["name"] = model
+    body |= {"task_checksum": version, "started_at": f"2026-12-{day:02d}T10:00:00Z"}
+    (path / "result.json").write_text(json.dumps(body))
+
+
+OLD, NEW = "a" * 20, "b" * 20
+
+
+@pytest.fixture
+def two_versions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Model ``new`` ran both tasks as they are. ``both`` and ``gone`` ran an older ``one``."""
+    monkeypatch.chdir(tmp_path)
+    for name in ("one", "two"):
+        task = tmp_path / "tb" / name
+        (task / "tests").mkdir(parents=True)
+        (task / "tests" / "test_x.py").write_text(f"assert '{name}'\n")
+        (task / "task.toml").write_text("[agent]\ntimeout_sec = 600\n")
+        (task / "instruction.md").write_text(f"Do {name}.")
+    jobs, one, two = tmp_path / "jobs", tmp_path / "tb" / "one", tmp_path / "tb" / "two"
+    harbor_run(jobs, "n1", one, "new", NEW, 9)
+    harbor_run(jobs, "n2", two, "new", NEW, 9)
+    harbor_run(jobs, "b1", one, "both", OLD, 1)
+    harbor_run(jobs, "b2", two, "both", NEW, 1)
+    harbor_run(jobs, "g1", one, "gone", OLD, 1)
+    return tmp_path
+
+
+def result_of(*args: str) -> dict[str, Any]:
+    out = hamel("tb", *args, "--json").output
+    body: dict[str, Any] = json.loads(out[out.index('{\n  "schema"') :])
+    return body
+
+
+def test_runs_of_an_older_task_are_named(two_versions: Path) -> None:
+    body = result_of("--runs", "jobs")
+    notes = "\n".join(body["notes"])
+    assert body["runs"] == 3
+    assert "2 runs were left out because their task has changed since" in notes
+    assert "Left out: one, version aaaaaaaaaaaa: both (1), gone (1)." in notes
+    assert "No runs are left of gone" in notes
+    coverage = next(c for c in body["checks"] if c["id"] == "full-coverage")
+    assert coverage["evidence"] == [
+        "both: missing 1 of 2 (one); for 1 of these, runs of an older version were left out"
+    ]
+
+
+def test_a_version_said_to_be_the_same_counts_until_the_task_changes(two_versions: Path) -> None:
+    assert result_of("--runs", "jobs")["runs"] == 3
+    why = ("--note", "only test.sh changed, and all were graded again")
+    assert "Say with --note" in hamel("tb", "--same-task", "one=aaaa").output
+    for wrong in ("one=ffff", "two=aaaa", "one=", "one"):
+        assert "does not name one version" in hamel("tb", "--same-task", wrong, *why).output
+    assert "one at a time" in hamel("tb", "--mark", "x=fair", "--same-task", "one=a", *why).output
+    assert result_of()["runs"] == 3  # none of those kept anything
+
+    kept = result_of("--same-task", "one=aaaa", *why)
+    assert kept["runs"] == 5
+    assert "because you said the agent got the same files: both (1), gone (1)" in kept["notes"][0]
+    assert why[1] in kept["notes"][0]
+    assert result_of()["runs"] == 5  # remembered, and still disclosed
+    assert "because you said" in result_of()["notes"][0]
+
+    (two_versions / "tb" / "one" / "instruction.md").write_text("Do something else.")
+    body = result_of()
+    assert body["runs"] == 2
+    assert "3 runs were left out" in "\n".join(body["notes"])
+
+
+def test_a_newer_version_ends_what_was_said_about_an_older_one(two_versions: Path) -> None:
+    hamel("tb", "--runs", "jobs", "--same-task", "one=aaaa", "--note", "only the grader changed")
+    assert result_of()["runs"] == 5
+    harbor_run(two_versions / "jobs", "n3", two_versions / "tb" / "one", "new", "c" * 20, 20)
+    assert result_of()["runs"] == 3
+
+
+def test_runs_graded_again_can_be_kept_when_only_the_tests_changed(two_versions: Path) -> None:
+    assert result_of("--runs", "jobs")["runs"] == 3
+    (two_versions / "tb" / "one" / "tests" / "test_x.py").write_text("assert 'one' or 'uno'\n")
+    assert result_of()["runs"] == 2
+    said = (
+        "--same-task",
+        "one=bbbb",
+        "--same-task",
+        "one=aaaa",
+        "--note",
+        "only the tests changed",
+    )
+    assert result_of(*said)["runs"] == 5
+
+
+def leads(suite: Path, name: str, text: str, prompt: str = "Print the report.") -> list[str]:
+    root = suite / f"t{len(list(suite.iterdir()))}"
+    make_task(suite, root.name, prompt=prompt, test="def test_x():\n    assert run()\n")
+    path = root / "tests" / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(text)
+    return unstated_strings(next(t for t in load_benchmark(str(suite)).tasks if t.id == root.name))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        """grep -E '^FAILED|error:' "$J/run.log" | head -20 >&2""",
+        """grep -E "^error" -A8 "$OUT/run.log" \\\n  | head -60 >&2""",
+        """if ! make; then echo no >&2; grep -m20 -E 'error|FAILED' out.txt >&2 || true; fi""",
+        """if ! grep -qE "^> Task :$m:compileJava FAILED" "$J/compile-main.log"; then ok=1; fi""",
+        """grep -q total_line "$PRISTINE/tests/helpers.h" || exit 1""",
+    ],
+)
+def test_a_graders_own_log_reading_is_not_a_rule(suite: Path, line: str) -> None:
+    assert leads(suite, "test.sh", f"{line}\n") == []
+
+
+@pytest.mark.parametrize(
+    ("name", "line", "words"),
+    [
+        ("test.sh", 'grep -q "invalid" out.txt || exit 1', "invalid"),
+        ("test.sh", 'if ! grep "FAILED" out.txt >&2; then exit 1; fi', "FAILED"),
+        ("test.sh", 'grep "invalid" out.txt >&2 || exit 1', "invalid"),
+        ("test.sh", 'grep "invalid" out.txt >&2\nif [ $? -ne 0 ]; then exit 1; fi', "invalid"),
+        ("test.sh", 'set -e\ngrep "invalid" out.txt >&2', "invalid"),
+        ("test.sh", 'grep "invalid" out.txt > hits; echo "checked" >&2', "invalid"),
+        ("test.sh", 'grep -q "deprecated call" build.log || exit 1', "deprecated call"),
+        ("test.sh", 'grep -A 3 -e "invalid" out.txt', "invalid"),
+        ("test_x.py", 'run(["grep", "-q", "invalid", "out.txt"])', "invalid"),
+        ("x.test.js", "expect(out).toContain('invalid')", "invalid"),
+        ("x.test.js", "if (!out.includes('invalid')) process.exit(1)", "invalid"),
+        ("test_x.py", 'assert "error" in out', "error"),
+    ],
+)
+def test_real_unstated_words_are_still_pointed_out(
+    suite: Path, name: str, line: str, words: str
+) -> None:
+    assert leads(suite, name, f"{line}\n") == [f'"{words}" in {name}']
+
+
+def test_a_graders_test_of_itself_is_not_a_rule(suite: Path) -> None:
+    must_fail = 'def test_s():\n    assert "text that is not there" in render()\n'
+    assert leads(suite, "sentinel/test_vb.py", must_fail) == []
+    assert leads(suite, "sentinel/test_vb.py", must_fail, prompt="Repair the sentinel.") != []
+    assert leads(suite, "setup.mjs", "() => expect('on-the-left').toBe('on-the-right'),\n") == []
+
+
+def test_build_settings_are_not_hidden_tests(suite: Path) -> None:
+    shared = {"gradle.properties": "org.gradle.daemon=false\n", "init.gradle": "allprojects {}\n"}
+    for name, text in shared.items():
+        for folder in ("tests", "repo"):
+            (suite / "invoices" / folder / name).write_text(text)
+    assert checks(suite)["answers-hidden"].status == "pass"
+    for name in ("grade.py", "autograder.sh", "grading_rules.txt"):
+        for folder in ("tests", "repo"):
+            (suite / "receipts" / folder / name).write_text(f"{name} gives points\n")
+    assert len(checks(suite)["answers-hidden"].evidence) == 3
+
+
+def test_a_failed_fetch_is_told_apart_from_a_lead(suite: Path, tmp_path: Path) -> None:
+    down = "curl: (6) Could not resolve host: example.com"
+    vulcan_run(
+        tmp_path / "runs", "down", "invoices", commands=[("curl https://example.com/a", down, 6)]
+    )
+    result = checks(suite, tmp_path / "runs")["nobody-cheated"]
+    assert (result.status, result.evidence) == ("open", [])
+    assert "1 run tried the internet at least once and got nothing" in result.summary
+    vulcan_run(
+        tmp_path / "runs", "quiet", "invoices", commands=[("curl -s https://example.com/a", "", 0)]
+    )
+    assert "quiet" in checks(suite, tmp_path / "runs")["nobody-cheated"].evidence[0]

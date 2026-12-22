@@ -217,6 +217,28 @@ def _looks_like_a_task(root: Path) -> bool:
     )
 
 
+def _no_tasks(
+    target: str, path: Path, wanted: list[str] | None, unreadable: dict[str, str]
+) -> BenchmarkError:
+    """Why a benchmark has no task to look at, and what to do about it."""
+    if wanted == []:
+        return BenchmarkError(
+            f"{target} lists no tasks yet. Check one with 'vulcanbench suite validate', then add it "
+            "with 'vulcanbench suite add-task'."
+        )
+    if wanted and not unreadable:
+        some = ", ".join(wanted[:3]) + (", ..." if len(wanted) > 3 else "")
+        return BenchmarkError(
+            f"none of the tasks {target} names is on this machine ({len(wanted)}: {some}). "
+            f"Put their folders in {path}."
+        )
+    why = "".join(f" {name}: {reason}." for name, reason in list(unreadable.items())[:3])
+    return BenchmarkError(
+        f"no tasks in {path}.{why} Each task needs a metadata.json (VulcanBench) or a task.toml "
+        "(Harbor, Terminal-Bench)."
+    )
+
+
 def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
     """A benchmark by suite name, or by the path of a folder of tasks (or one task)."""
     path = Path(target).expanduser()
@@ -236,6 +258,11 @@ def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
         listed = manifest.get("tasks")
         if wanted is None and isinstance(listed, list):
             wanted = [str(t) for t in listed]
+    # Private tasks belong to the benchmark too. Their folders may or may not be here.
+    named = manifest.get("private_tasks")
+    private = [str(t) for t in named] if isinstance(named, (dict, list)) else []
+    if wanted is not None:
+        wanted = [*wanted, *private]
     alone = any((path / name).is_file() for name in ("metadata.json", "task.toml"))
     roots = [path] if alone else sorted(p for p in path.iterdir() if p.is_dir())
     if wanted is not None and not alone:
@@ -254,20 +281,10 @@ def load_benchmark(target: str, suites_home: Path | None = None) -> Benchmark:
             formats.add("harbor" if harbor else "vulcanbench")
         except (OSError, EOFError, ValueError, tarfile.TarError, zlib.error) as exc:
             unreadable[root.name] = f"{type(exc).__name__}: {exc}"[:200]
-    if not tasks and wanted == []:
-        raise BenchmarkError(
-            f"{target} lists no tasks yet. Check one with 'vulcanbench suite validate', then add it "
-            "with 'vulcanbench suite add-task'."
-        )
     if not tasks:
-        why = "".join(f" {name}: {reason}." for name, reason in list(unreadable.items())[:3])
-        raise BenchmarkError(
-            f"no tasks in {path}.{why} Each task needs a metadata.json (VulcanBench) or a task.toml "
-            "(Harbor, Terminal-Bench)."
-        )
+        raise _no_tasks(target, path, wanted, unreadable)
     have = {t.id for t in tasks} | set(unreadable)
-    private = manifest.get("private_tasks")
-    expected = [*(wanted or []), *(private if isinstance(private, dict) else [])]
+    expected = private if wanted is None else wanted
     claim, source = _claim(path, manifest)
     name = str(manifest.get("display_name") or manifest.get("name") or path.name).split(" (")[0]
     ident = target if not Path(target).expanduser().is_dir() else path.resolve().name

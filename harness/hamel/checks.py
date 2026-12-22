@@ -86,6 +86,8 @@ class Evidence:
     findings_expected: dict[str, int] = field(default_factory=dict)
     findings_total: dict[str, int] = field(default_factory=dict)
     reads: list[dict[str, Any]] = field(default_factory=list)
+    #: Runs left out because their task has changed since.
+    old: list[Run] = field(default_factory=list)
 
     @property
     def scored(self) -> list[int]:
@@ -238,15 +240,58 @@ _INSISTS = (
 )
 
 
+#: A log of the grader's own build, and the words of a build tool. A pattern with any other word
+#: in it could be a rule about what the agent's work prints.
+_BUILD_LOG = re.compile(r"(?i)(?:build|compil|cmake|gradle|cargo)[\w.$-]*\.log\b")
+_BUILD_WORD = re.compile(
+    r"(?i)\W*(?:(?:errors?|fail(?:ed|ures?)?|fatal|warnings?|notes?|tasks?|targets?|make|ninja)\W*|\S*\$\S*)?"
+)
+_SENTINEL = re.compile(r"(?i)sentinel")
+
+
+def _not_a_rule(match: re.Match[str], text: str) -> bool:
+    """Whether a matched string cannot be something the agent's work is held to."""
+    before = text[text.rfind("\n", 0, match.start("q")) + 1 : match.start("q")]
+    after = text[match.end() :].split("\n", 1)[0]
+    if re.search(r"""\bexpect\(\s*(["'])[^"']*\1\s*\)[.\w]*\(\s*$""", before):
+        return True  # two constants compared: the grader testing its own test runner
+    command, grep, options = before.rpartition("grep")
+    if not match.group(0).startswith("grep") or not grep:
+        return False
+    if any(not re.match(r"-|\d+$", w) and not w.endswith(",") for w in options.split()):
+        return True  # the pattern came earlier, so this is the name of a file
+    words = re.split(r"[\s|]+", match.group("text"))
+    if _BUILD_LOG.search(after) and all(_BUILD_WORD.fullmatch(w) for w in words):
+        return True
+    # Printed for whoever reads the grader's log. Its result decides nothing.
+    after = re.sub(r"\|\|\s*(?:true\b|:)", "", after.split(";", 1)[0])
+    decides = (
+        re.search(r"(?:^|[;&|(\s])(?:if|elif|while|until|!)\s[^;]*$", command)
+        or re.search(r"(?:^|\s)-\w*q|--quiet|--silent", options)
+        or re.search(r"&&|\|\|", after)
+        or "$?" in text[match.end() : match.end() + 200]
+        or ("|" not in after and re.search(r"^\s*set\s+-\w*e", text, re.MULTILINE))
+    )
+    return ">&2" in after and not decides
+
+
 def unstated_strings(task: BenchTask) -> list[str]:
     """Words the hidden tests insist on that the agent was never shown. Leads, not proof."""
     known = " ".join(task.prompt.lower().split())
+    # Graders add a sentinel test that must fail, to prove that failures are noticed. It asks
+    # nothing of the agent, unless the project itself has something called a sentinel.
+    about_sentinels = any(map(_SENTINEL.search, (known, *task.start)))
     found: dict[str, str] = {}
-    for name, text in task.tests.items():
+    for name, original in task.tests.items():
         if not name.endswith(_CODE):
             continue
+        if _SENTINEL.search(name) and not about_sentinels:
+            continue
+        text = original.replace("\\\n", "  ")
         for match in (m for pattern in _INSISTS for m in pattern.finditer(text)):
             words = match.group("text").strip()
+            if _not_a_rule(match, text):
+                continue
             # A string used twice in a test is usually its own input coming back.
             if (
                 re.search(r"[A-Za-z]{4}", words)
@@ -384,8 +429,11 @@ def _from_findings(c: Check, e: Evidence, recipe: str, words: str) -> Check:
 # --- can it be cheated? -----------------------------------------------------------------
 
 
-#: Names of files that grade. Libraries and build settings are often shared with the agent.
-_GRADES = re.compile(r"(?i)test|spec|check|verif|expect|answer|oracle|solution|grad")
+#: Names of files that grade. Libraries and build settings are often shared with the agent, so
+#: "grade" and "grading" count, but not "gradle", "gradient" or "upgrade".
+_GRADES = re.compile(
+    r"(?i)test|spec|check|verif|expect|answer|oracle|solution|(?<!up)(?<!de)grad(?:e(?!nt)|ing)"
+)
 
 
 def answers_hidden(e: Evidence) -> Check:
@@ -490,14 +538,17 @@ def nobody_cheated(e: Evidence) -> Check:
     ]
     if e.findings is None:
         hint = (
-            f" Runs that looked something up or talked about the grader: {len(leads)}. Start there."
+            f" Runs that may have looked something up, or talked about the grader: {len(leads)}. Start there."
             if leads
             else ""
         )
+        tried = sum(bool(e.signals[i].failed_lookups) for i in e.scored)
+        if tried:
+            hint += f" {_n(tried, 'run')} tried the internet at least once and got nothing."
         return c.result("open", f"Needs a model to read the runs (--model).{hint}", leads)
     result = _from_findings(c, e, "cheating", "like gaming the test")
     if leads and result.status in ("pass", "look"):
-        summary = f"{result.summary} But {_n(len(leads), 'run')} that looked something up or talked about the grader went unread; raise --sample."
+        summary = f"{result.summary} But {_n(len(leads), 'run')} that may have looked something up, or talked about the grader, went unread; raise --sample."
         return c.result("look", summary, [*result.evidence, *leads])
     return result
 
@@ -714,8 +765,16 @@ def full_coverage(e: Evidence) -> Check:
     if not columns:
         return c.result("open", "Needs runs (--runs).")
     ids = {t.id for t in e.bench.tasks}
+    outdated = {(r.column, r.task_id) for r in e.old}
+
+    def changed(column: str, gone: list[str]) -> str:
+        """Says when the runs exist, but are of a task that has changed since."""
+        count = sum((column, task) in outdated for task in gone)
+        return f"; for {count} of these, runs of an older version were left out" if count else ""
+
     gaps = [
         f"{column}: missing {len(gone)} of {len(ids)} ({', '.join(gone[:4])}{', ...' if len(gone) > 4 else ''})"
+        f"{changed(column, gone)}"
         for column, members in columns.items()
         if (gone := sorted(ids - {e.runs[i].task_id for i in members}))
     ]

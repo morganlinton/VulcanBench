@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `vulcanbench hamel-test --same-task <task>=<version> --note "..."` keeps runs of an
+  older task version that gave the agent the same files, once they have been graded
+  again. Every report repeats it, and it ends when the task changes. See
+  `docs/HAMEL_TEST.md`.
+
+### Changed
+
+- `vulcanbench hamel-test` names the models, tasks and versions that lose runs because
+  a task changed, and says so next to missing coverage.
+- Trace analytics tells fetches that failed (new flag `tried-outside`) apart from ones
+  that worked or may have (`looked-outside`). Only the second kind is a lead.
+
+### Fixed
+
+- `vulcanbench hamel-test` reads a suite whose tasks are all under `private_tasks`; it
+  used to stop with "lists no tasks yet".
+- `git clone` of a local folder no longer counts as looking something up.
+- The Hamel Test no longer lists a grader's build log patterns and self-checks as words
+  the agent was never shown, or `gradle` build settings as readable hidden tests.
+
 ## [0.12.0] - 2026-12-22
 
 ### Added

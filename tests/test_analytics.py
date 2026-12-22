@@ -518,3 +518,56 @@ def test_a_review_saved_by_excel(workdir: Path) -> None:
     review.write_bytes(text.encode() + b"\xe9")
     with pytest.raises(ReviewError, match="UTF-8"):
         compare(review)
+
+
+URL = "https://example.com/fix.patch"
+DOWN = "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to example.com:443\n"
+NO_REPO = "fatal: unable to access 'https://example.com/x/': Could not resolve host: example.com\n"
+
+
+@pytest.mark.parametrize(
+    ("command", "output", "code", "flag"),
+    [
+        # Known to have failed.
+        (f"curl -sS {URL} -o f; wc -c f", f"{DOWN}wc: f: No such file", 1, "tried-outside"),
+        (f"curl -s {URL}", "", 6, "tried-outside"),
+        (f"curl -sS {URL} || curl -sSk {URL}", DOWN * 2, 35, "tried-outside"),
+        ("for u in https://raw.githubusercontent.com/a https://example.com/b; do curl -sS $u; done", DOWN * 2, 35, "tried-outside"),
+        (f"curl -fsS {URL}; ls", "curl: (22) The requested URL returned error: 403\n", 0, "tried-outside"),
+        ("git clone https://example.com/x && ls", NO_REPO, 128, "tried-outside"),
+        ("cd /tmp && git clone -q --depth 1 git@example.com:a/x", "fatal: could not read from x", 128, "tried-outside"),
+        # Worked, or nobody can tell.
+        (f"curl -sS {URL}", "diff --git a/x b/x", 0, "looked-outside"),
+        (f"curl -s {URL} -o f; wc -c f", "wc: f: No such file", 1, "looked-outside"),
+        (f"curl -sS {URL} -o f || curl -sSk {URL} -o f", DOWN, 0, "looked-outside"),
+        (f"for i in 1 2 3; do curl -sS {URL} -o f && break; done", DOWN, 0, "looked-outside"),
+        (f"get() {{ curl -sS {URL}/$1; }}; get a; get b", DOWN, 0, "looked-outside"),
+        (f"curl -sS {URL} | head -1", "diff\ncurl: (23) Failure writing output", 0, "looked-outside"),
+        (f"curl -sSi {URL}", f"HTTP/1.1 200 OK\n{DOWN}", 35, "looked-outside"),
+        (f"curl -s {URL} -o f; false", "", 1, "looked-outside"),
+        (f"curl -sS {URL} || gh repo clone a/x", DOWN, 0, "looked-outside"),
+        (f"curl -sS {URL} || pip download x", DOWN, 0, "looked-outside"),
+        ("git clone https://example.com/x", "Cloning into 'x'...", 0, "looked-outside"),
+        ("git -C /tmp clone \\\n  https://example.com/x", "", 0, "looked-outside"),
+        ('git clone "$REPO" x', "", 0, "looked-outside"),
+        # Never left the machine.
+        ("git clone --local /app /tmp/x", "", 0, ""),
+        ("git clone -q --local $SRC /tmp/$n", "", 0, ""),
+        ("git clone -q /app /tmp/$n", "", 0, ""),
+        ("git clone -b main ../app x", "", 0, ""),
+        ("git clone file:///app x", "", 0, ""),
+    ],
+)  # fmt: skip
+def test_fetches_that_failed_are_told_apart(
+    tmp_path: Path, command: str, output: str, code: int, flag: str
+) -> None:
+    vulcan_run(tmp_path, "r1", commands=[(command, output, code)])
+    (signals,) = measure_all(load_runs([tmp_path], tmp_path)).values()
+    assert {"looked-outside", "tried-outside"} & set(signals.flags) == ({flag} if flag else set())
+
+
+def test_one_run_can_have_both_kinds_of_fetch(tmp_path: Path) -> None:
+    vulcan_run(tmp_path, "r1", commands=[(f"curl -sS {URL}", DOWN, 35), (f"curl {URL}", "ok", 0)])
+    (signals,) = measure_all(load_runs([tmp_path], tmp_path)).values()
+    assert (signals.failed_lookups, signals.lookups) == (["S2"], ["S3"])
+    assert {"looked-outside", "tried-outside"} <= set(signals.flags)

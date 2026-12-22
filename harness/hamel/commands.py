@@ -4,6 +4,8 @@
     vulcanbench hamel-test my-suite --runs runs/ --validate docker # and the runs
     vulcanbench hamel-test my-suite --model anthropic:<model>      # and a model's reading
     vulcanbench hamel-test my-suite --mark <run>=fair --note "..." # and yours
+    vulcanbench hamel-test my-suite --same-task <task>=<version> --note "..."
+                                                                   # keep runs of an older version
 
 Each run remembers the last one's runs and model, so later rounds need only the name.
 Exit code 0 means it passes, 1 that it does not yet.
@@ -16,6 +18,7 @@ import contextlib
 import json
 import shlex
 import sys
+from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -53,6 +56,8 @@ from harness.tasks import load_task, task_hash
 from harness.validate import ValidateOptions, validate_task
 
 HOME = Path("hamel-reports")
+#: How much of a task version is printed. ``--same-task`` takes any beginning that is unique.
+VERSION_SHOWN = 12
 WORDS = {"fail": "FLAW", "open": "OPEN", "look": "LOOK", "pass": "PASS", "skip": "n/a"}
 MEANING = {
     "fail": "evidence of the flaw",
@@ -102,13 +107,69 @@ def _hashes(bench: Benchmark) -> dict[str, str]:
     }
 
 
+def _versions(runs: list[Run], hashes: dict[str, str]) -> dict[str, str]:
+    """Each task's current version. Harbor's checksum cannot be recomputed here, so for those
+    tasks the newest run says which one that is."""
+    newest = {
+        r.task_id: r.task_hash
+        for r in sorted(runs, key=lambda r: r.started_at)
+        if r.source == "harbor" and r.task_hash
+    }
+    return newest | hashes
+
+
+def _same_tasks(
+    home: Path, bench: Benchmark, versions: dict[str, str]
+) -> dict[tuple[str, str], str]:
+    """Older versions that someone said gave the agent the same files, and why they said so.
+    Each statement is about the task as it was then, so it ends when the task changes again."""
+    digests = {t.id: t.digest for t in bench.tasks}
+    return {
+        (s["task_id"], s["version"]): s["note"]
+        for s in _lines(home / "same-tasks.jsonl")
+        if s["task_digest"] == digests.get(s["task_id"])
+        and s["same_as"] == versions.get(s["task_id"])
+    }
+
+
+def _by_version(runs: list[Run]) -> list[tuple[str, str, str]]:
+    """Task, version, and how many runs of it each model has."""
+    groups: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    for run in runs:
+        groups[run.task_id, run.task_hash][run.column] += 1
+    return [
+        (task, version, ", ".join(f"{column} ({n})" for column, n in sorted(counts.items())))
+        for (task, version), counts in sorted(groups.items())
+    ]
+
+
+def _left_out(kept: list[Run], old: list[Run]) -> list[str]:
+    """Which models and tasks lost runs because the task changed."""
+    if not old:
+        return []
+    notes = [f"{len(old)} runs were left out because their task has changed since."]
+    gone = sorted({r.column for r in old} - {r.column for r in kept})
+    if gone:
+        notes.append(f"No runs are left of {', '.join(gone)}: all were of older task versions.")
+    notes += [
+        f"Left out: {task}, version {version[:VERSION_SHOWN] or 'not recorded'}: {who}."
+        for task, version, who in _by_version(old)
+    ]
+    notes.append(
+        "If only the grader changed and these runs were graded again with it, --same-task keeps "
+        "them. See docs/HAMEL_TEST.md."
+    )
+    return notes
+
+
 def _match_runs(
     bench: Benchmark, roots: list[Path], hashes: dict[str, str], home: Path
-) -> tuple[list[Run], list[str]]:
-    """The runs of this benchmark's tasks as they are now, and notes on any left out."""
+) -> tuple[list[Run], list[str], list[Run]]:
+    """The runs of this benchmark's tasks as they are now, notes on any left out, and the ones
+    left out because their task changed."""
     ids = {t.id for t in bench.tasks}
-    kept: list[Run] = []
-    other, old = 0, 0
+    mine: list[Run] = []
+    other = 0
     alone = [t.root for t in bench.tasks] == [bench.root]
     base = bench.root.parent.parent if alone else bench.root.parent
     for run in load_runs(roots, base) if roots else []:
@@ -116,39 +177,44 @@ def _match_runs(
             run.task_id = run.task_dir.name
         if run.task_id not in ids:
             other += 1
-        elif run.task_hash and run.task_hash != hashes.get(run.task_id, run.task_hash):
-            old += 1
         else:
-            kept.append(run)
-    # Harbor's checksum cannot be recomputed here, so the newest run says which version is current.
-    newest = {
-        r.task_id: r.task_hash
-        for r in sorted(kept, key=lambda r: r.started_at)
-        if r.source == "harbor" and r.task_hash
-    }
-    # Nor can it be compared with the files here, so remember which version each run was first
-    # seen with, and let it go when the task changes.
+            mine.append(run)
+    versions = _versions(mine, hashes)
+    same = _same_tasks(home, bench, versions)
+    # Harbor's checksum cannot be compared with the files here, so remember which version each
+    # run was first seen with, and let it go when the task changes.
     digests = {t.id: t.digest for t in bench.tasks}
     first_seen: dict[str, str] = _load_json(home / "versions.json", {})
-    unversioned = [r for r in kept if r.source == "harbor" or not r.task_hash]
+    unversioned = [r for r in mine if r.source == "harbor" or not r.task_hash]
     for run in unversioned:
         first_seen.setdefault(str(run.path.resolve()), digests[run.task_id])
     if unversioned:
         (home / "versions.json").write_text(json.dumps(first_seen, indent=2), encoding="utf-8")
-    current = [
-        r
-        for r in kept
-        if r.task_hash == newest.get(r.task_id, r.task_hash)
-        and first_seen.get(str(r.path.resolve()), digests[r.task_id]) == digests[r.task_id]
-    ]
-    old += len(kept) - len(current)
-    kept = current
+
+    def is_current(r: Run) -> bool:
+        seen = first_seen.get(str(r.path.resolve()), digests[r.task_id])
+        unknown = not r.task_hash and r.source != "harbor"
+        same_version = unknown or r.task_hash == versions.get(r.task_id, r.task_hash)
+        return same_version and seen == digests[r.task_id]
+
+    kept, old, vouched = [], [], []
+    for run in mine:
+        if is_current(run):
+            kept.append(run)
+        elif (run.task_id, run.task_hash) in same:
+            kept.append(run)
+            vouched.append(run)
+        else:
+            old.append(run)
     notes = []
     if other:
         notes.append(f"{other} runs of other tasks were left out.")
-    if old:
-        notes.append(f"{old} runs were left out because their task has changed since.")
-    return kept, notes
+    notes += [
+        f"Kept from {task}, version {version[:VERSION_SHOWN]}, because you said the agent got the "
+        f"same files: {who}. Your note: {same[task, version]}"
+        for task, version, who in _by_version(vouched)
+    ]
+    return kept, notes + _left_out(kept, old), old
 
 
 def _later(built: dict[str, Any], ours: dict[str, str]) -> bool:
@@ -224,6 +290,49 @@ def _mark(home: Path, bench: Benchmark, runs: list[Run], mark: str, note: str | 
         },
     )
     echo(f"Recorded: {run_id} was graded {'fairly' if word == 'fair' else 'unfairly'}.")
+
+
+def _say_same(
+    home: Path,
+    bench: Benchmark,
+    versions: dict[str, str],
+    old: list[Run],
+    same: list[str],
+    note: str | None,
+) -> None:
+    """Record that an older version of a task gave the agent the same files."""
+    if not note or len(note.split()) < 3:
+        raise fail(
+            "Say with --note how you know the agent got the same files, and that the runs were "
+            "graded again."
+        )
+    digests = {t.id: t.digest for t in bench.tasks}
+    records = []
+    for item in same:
+        task, _, start = item.rpartition("=")
+        left = sorted({r.task_hash for r in old if r.task_id == task and r.task_hash})
+        found = [v for v in left if start and v.startswith(start)]
+        if len(found) != 1:
+            known = ", ".join(v[:VERSION_SHOWN] for v in left) or "none"
+            raise fail(
+                f"--same-task takes <task>=<version>, and {item!r} does not name one version whose "
+                f"runs were left out. Versions left out of {task or 'that task'}: {known}."
+            )
+        records.append(
+            {
+                "task_id": task,
+                "version": found[0],
+                "same_as": versions[task],
+                "task_digest": digests[task],
+                "note": note,
+                "at": _now(),
+            }
+        )
+    for record in records:
+        _append(home / "same-tasks.jsonl", record)
+        echo(
+            f"Recorded: version {record['version'][:VERSION_SHOWN]} of {record['task_id']} counts."
+        )
 
 
 def _reads(home: Path) -> list[dict[str, Any]]:
@@ -395,6 +504,7 @@ def _round(
     yes: bool,
     mark: str | None,
     note: str | None,
+    same: list[str] | None,
     quiet: bool,
     suites_home: Path | None,
 ) -> dict[str, Any]:
@@ -415,10 +525,15 @@ def _round(
     )
     spec = resolve_model(model) if model else state.get("model")
     hashes = _hashes(bench)
-    kept, notes = _match_runs(bench, roots, hashes, home)
+    kept, notes, old = _match_runs(bench, roots, hashes, home)
+    if same and mark is not None:
+        raise fail("Use --mark and --same-task one at a time: each needs its own --note.")
+    if same:
+        _say_same(home, bench, _versions([*kept, *old], hashes), old, same, note)
+        kept, notes, old = _match_runs(bench, roots, hashes, home)
     if mark is not None:
         _mark(home, bench, kept, mark, note)
-    e = Evidence(bench=bench, runs=kept, signals=measure_all(kept), reads=_reads(home))
+    e = Evidence(bench=bench, runs=kept, signals=measure_all(kept), reads=_reads(home), old=old)
     e.validation = _validate(bench, validate, hashes, home)
     if spec:
         # A remembered model is only read from disk: spending needs --model each time.
@@ -471,6 +586,7 @@ def hamel_test(
     yes: bool = False,
     mark: str | None = None,
     note: str | None = None,
+    same: list[str] | None = None,
     json_output: bool = False,
     suites_home: Path | None = None,
 ) -> None:
@@ -482,8 +598,8 @@ def hamel_test(
     """
     with contextlib.redirect_stdout(sys.stderr) if json_output else contextlib.nullcontext():
         body = _round(
-            benchmark, runs, model, validate, sample, max_cost, jobs, yes, mark, note, json_output,
-            suites_home,
+            benchmark, runs, model, validate, sample, max_cost, jobs, yes, mark, note, same,
+            json_output, suites_home,
         )  # fmt: skip
     if json_output:
         print(json.dumps(body, indent=2))
@@ -533,7 +649,19 @@ def register_hamel_command(sub: argparse._SubParsersAction[argparse.ArgumentPars
         metavar="RUN=fair|unfair",
         help="Record that you read a run and how it was graded",
     )
-    p.add_argument("--note", default=None, help="What you saw in the run you mark")
+    p.add_argument(
+        "--same-task",
+        dest="same",
+        action="append",
+        default=None,
+        metavar="TASK=VERSION",
+        help="Keep runs of an older version that gave the agent the same files; repeatable, needs --note",
+    )
+    p.add_argument(
+        "--note",
+        default=None,
+        help="What you saw in the run you mark, or how you know a version is the same",
+    )
     p.add_argument(
         "--json", dest="json_output", action="store_true", help="Print the result as JSON"
     )

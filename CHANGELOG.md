@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
 ### Added
 
 - **Trace analytics**: `vulcanbench traces` reads recorded VulcanBench and Harbor
@@ -26,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Runs through an agent product now record `cli_agent.timed_out` in their summary.
   A run cut off at its time limit used to look like a wrong answer.
+- `--max-cost` and cost estimates work for Claude Opus 5.6 and Sonnet 5.6, which had
+  no list price.
 
 ## [0.11.0] - 2026-12-22
 

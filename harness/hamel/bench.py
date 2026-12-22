@@ -11,6 +11,7 @@ import json
 import re
 import tarfile
 import zlib
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -95,26 +96,50 @@ def _texts(root: Path) -> dict[str, str]:
     return out
 
 
-def start_mentions(task: BenchTask, words: list[str]) -> set[str]:
-    """Which of ``words`` appear in the files the agent starts with."""
-    wanted = {w: w.encode() for w in words}
-    found: set[str] = set()
-
-    def look(data: bytes) -> None:
-        found.update(w for w, raw in wanted.items() if w not in found and raw in data)
-
-    for folder in ("repo", "environment"):
-        for path in (task.root / folder).rglob("*") if (task.root / folder).is_dir() else ():
-            if path.is_file() and inside(task.root, path):
-                look(path.read_bytes())
+def _start_files(task: BenchTask) -> Iterator[tuple[str, bytes]]:
+    """Every file the agent starts with: its path and what is in it."""
+    for folder in (task.root / "repo", task.root / "environment"):
+        for path in sorted(folder.rglob("*")) if folder.is_dir() else ():
+            if path.is_file() and inside(task.root, path) and "__pycache__" not in path.parts:
+                yield path.relative_to(folder).as_posix(), path.read_bytes()
     snapshot = task.root / "repo_snapshot.tar.gz"
     if snapshot.is_file():
         with tarfile.open(snapshot, "r:gz") as tar:
             for member in tar:
                 opened = tar.extractfile(member) if member.isfile() else None
                 if opened is not None:
-                    look(opened.read())
+                    yield member.name.removeprefix("./"), opened.read()
+
+
+def start_mentions(task: BenchTask, words: list[str]) -> set[str]:
+    """Which of ``words`` appear in the files the agent starts with."""
+    wanted = {w: w.encode() for w in words}
+    found: set[str] = set()
+    for _, data in _start_files(task):
+        found.update(w for w, raw in wanted.items() if w not in found and raw in data)
     return found
+
+
+def start_texts(task: BenchTask, limit: int) -> dict[str, str]:
+    """Text files the agent starts with, up to ``limit`` characters in all. The ones the tests
+    and the reference solution name come first, then the shortest."""
+    about = task.gold + "\n".join(task.tests.values())
+    texts = {}
+    for name, data in _start_files(task):
+        if len(data) <= limit and b"\0" not in data:
+            texts[name] = data.decode("utf-8", errors="replace")
+
+    def rank(item: tuple[str, str]) -> tuple[bool, int, str]:
+        path = Path(item[0])
+        named = re.search(rf"\b{re.escape(path.stem)}\b", about) is not None
+        return not named, len(item[1]), item[0]
+
+    out = {}
+    for name, text in sorted(texts.items(), key=rank):
+        if len(text) <= limit:
+            out[name] = text
+            limit -= len(text)
+    return out
 
 
 def _snapshot(path: Path) -> dict[str, str]:

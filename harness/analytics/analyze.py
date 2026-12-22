@@ -39,7 +39,7 @@ SENTINEL = "VULCANBENCH_TRACE_ANALYSIS"
 PROMPT_VERSION = 1
 DEFAULT_MAX_CHARS = 120_000
 #: Rough size of one answer, for the estimate. Reasoning models can exceed it.
-ANSWER_TOKENS = 1_200
+ANSWER_TOKENS = 4_000
 CHARS_PER_TOKEN = 3.5
 STUCK_FLAGS = {"loop", "timed-out", "near-limit", "slow", "many-calls"}
 

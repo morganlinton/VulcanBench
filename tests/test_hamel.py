@@ -493,3 +493,20 @@ def test_one_task_on_its_own_still_matches_its_runs(suite: Path, tmp_path: Path)
     assert [r.time_limit_s for r in runs] == [
         r.time_limit_s for r in _match_runs(whole, [tmp_path / "runs"], hashes, tmp_path)[0]
     ]
+
+
+def test_the_reviewer_reads_the_starting_files_that_matter(suite: Path) -> None:
+    """Shown only file names, a real model guessed that a file already did what a test wanted."""
+    repo = suite / "invoices" / "repo"
+    (repo / "zebra.py").write_text("ZEBRA = 1\n" * 300)
+    (repo / "other.py").write_text("OTHER = 1\n" * 300)
+    (repo / "blob.bin").write_bytes(b"\0" * 50)
+    (suite / "invoices" / "tests" / "test_z.py").write_text("import zebra\n")
+    bench = load_benchmark(str(suite))
+    task = next(t for t in bench.tasks if t.id == "invoices")
+    shown = build(bench, task, 50_000).sections["STARTING FILES"]
+    assert "ZEBRA = 1" in shown
+    assert "OTHER = 1" not in shown
+    assert "contents not shown" in shown
+    assert "other.py" in shown
+    assert "blob.bin" in shown

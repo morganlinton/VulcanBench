@@ -40,6 +40,16 @@ An independent review before merging built a bad benchmark that passed. Every wa
 it got through is now a test in `tests/test_hamel.py`. The rule that came out of it:
 anything the test could not see is open or disclosed, never silently fine.
 
+First runs with a real model (Claude Opus 5.6 on a subscription, 2026-12-22): 43 calls
+over all of Frontier v4 took 96 seconds and reported no flawed task. We did not trust
+that, planted flaws in copies of one task, and the review missed an unstated rule. Two
+causes, both fixed: the question invited an empty answer, and the model saw only the
+names of the starting files, so it guessed what was in them. It now accounts for every
+rule the tests enforce and reads the starting files. The retest caught both planted
+rules with no unstated rule reported on the untouched tasks. The full Frontier v4 review
+has not been repeated with the new question. Real cost was about 2.3 times the estimate,
+so estimates now assume longer answers.
+
 Revisit the bars once a few outside benchmarks have been through it.
 
 ## 2026-12-16: Frontier v5 grid traces are published in full, in Harbor's trial layout, with verifier output held back (R36, amends R8 and R34)

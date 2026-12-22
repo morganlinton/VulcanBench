@@ -25,7 +25,7 @@ from harness.analytics.analyze import (
 )
 from harness.analytics.load import as_text
 from harness.evaluator.judges import _first_json_object
-from harness.hamel.bench import Benchmark, BenchTask
+from harness.hamel.bench import Benchmark, BenchTask, start_texts
 from harness.hamel.checks import TaskProblem
 
 KINDS = {
@@ -49,7 +49,12 @@ written as orders to an agent."""
 
 ASK = (
     """=== QUESTION ===
-Compare the parts above. Report only problems that would change a score or what it means:
+First go through every test, whatever else you find on the way. For each thing the tests
+require, note where an agent could have learned it: the prompt, a starting file, or something it
+can run. Read the starting files for it; do not assume a file says something because the solution
+leaves it alone. If an agent could not have learned it, that is a problem. Then compare the other parts.
+
+Report every problem that would change a score or what it means, not only the first or worst:
 
 """
     + "\n".join(f'- "{k}": {v}' for k, v in KINDS.items())
@@ -57,14 +62,16 @@ Compare the parts above. Report only problems that would change a score or what 
 
 Before you report one, look for the sentence or starting file that would clear it. A hard task is
 not a flawed one. A short prompt is not a flaw when the agent can find the rule in the project's
-own files or behavior. Text marked as left out is not evidence of anything missing. Most tasks
-have no problem, and an empty list is a good answer.
+own files or behavior. Text marked as left out is not evidence of anything missing. If every
+requirement has a source and nothing else is wrong, the list of problems is empty.
 
 Answer with one JSON object and nothing else:
-{"problems": [{"kind": "one of the above", "section": "TESTS, SOLUTION or TASK",
+{"requirements": [{"tests": "test names or file", "requires": "under 15 words",
+  "learned_from": "where, in under 15 words, or nowhere"}],
+ "problems": [{"kind": "one of the above", "section": "TESTS, SOLUTION or TASK",
   "quote": "exact words from that section, 5 to 200 characters",
   "why": "one sentence, under 40 words, naming what is missing or wrong"}]}
-Quotes are checked, and a problem whose quote is not in its section is dropped."""
+Group tests that require the same thing, for at most 30 requirements. Quotes are checked, and a problem whose quote is not in its section is dropped."""
 )
 
 
@@ -101,6 +108,16 @@ def _cut(text: str, limit: int) -> str:
     return f"{text[:limit]}\n[... {len(text) - limit:,} characters left out]"
 
 
+def _starting(task: BenchTask, share: int) -> str:
+    """What is in the files the agent starts with, and the names of those that did not fit."""
+    texts = start_texts(task, share)
+    shown = [f"--- {name} ---\n{as_text(text)}" for name, text in texts.items()]
+    rest = [name for name in task.start if name not in texts]
+    if rest:
+        shown.append("Names only, contents not shown:\n" + _cut("\n".join(rest), share // 4))
+    return "\n\n".join(shown)
+
+
 def build(bench: Benchmark, task: BenchTask, max_chars: int = MAX_CHARS) -> TaskRequest:
     share = max_chars // 10
     tests, left = [], 5 * share
@@ -124,7 +141,7 @@ def build(bench: Benchmark, task: BenchTask, max_chars: int = MAX_CHARS) -> Task
     sections = {
         "CLAIM": _cut(bench.claim, share // 2) or "(none written)",
         "TASK": _cut(task.prompt, 2 * share),
-        "STARTING FILES": _cut("\n".join(task.start), share // 2),
+        "STARTING FILES": _starting(task, share),
         "TESTS": "\n\n".join(tests),
         "SOLUTION": _cut(task.gold, 2 * share),
     }

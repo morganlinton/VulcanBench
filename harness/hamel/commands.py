@@ -256,7 +256,7 @@ def _ask_model(
     if new and not saved_only:
         costs = (estimate(fresh, spec), cost_of_uncached(plan, cache))
         cost = None if None in costs else sum(c or 0.0 for c in costs)
-        sends = ["every task's prompt, hidden tests and reference solution"]
+        sends = ["every task's prompt, starting files, hidden tests and reference solution"]
         if plan.requests:
             sends.append(f"{len(plan.requests)} readings of recorded runs")
         approve(spec, new, len(tasks) + len(plan.requests) - new, cost, max_cost, yes, sends)

@@ -2732,6 +2732,89 @@ columns and is disclosed on this column.
   tokens bill at 2x input and cache, 1.5x output; that tier is not inferred
   by `harness/pricing.py`. Ultra stays blocked (`vulcanbench.toml`).
 
+## 2026-11-11: ComputerUse macOS milestone 1 and 2 build calls (Tart environment, scroll helper, seeding, sandboxing)
+
+Made by the agent overnight under the owner's 2026-11-10 instruction to
+decide reversible calls and log them; marked for the owner's review. The
+plan they implement was approved by the owner in chat on 2026-11-11.
+
+### Decision
+
+- **Harbor, not a separate runner.** `vb_macos.env:TartEnvironment`
+  subclasses harbor's Docker environment: the agent and the MCP computer
+  tools run in harbor's container as on Linux; the environment boots one
+  Tart VM per trial and hands the container its VNC URL. A collect hook
+  (`vbmac-collect PATH...`) shuts the guest down and copies the task's paths
+  off the read-only mounted disk.
+- **One VNC connection per trial.** The VZ VNC server answers one
+  non-incremental frame request per connection and has crashed the VM
+  (an assertion in `_VZVNCServer`) when a client connected while a macOS
+  security prompt was on screen. `rfb.py` is a viewer: one connection,
+  incremental updates, a local framebuffer.
+- **Scroll through the guest.** The VZ VNC server delivers no wheel events
+  (tried press/release, held buttons, all wheel bits, trackpad-only).
+  `vbscroll` (C, compiled on the host) posts wheel events in the guest;
+  the base image grants the guest agent Device Control (the Accessibility
+  list) for it; the MCP `scroll` tool moves the pointer over VNC and calls
+  a per-trial, token-guarded endpoint the environment serves on the host
+  loopback, which runs `vbscroll` through `tart exec`. One wheel click is
+  three lines (30 points).
+- **Files are seeded from the host.** The guest agent touching `~/Downloads`
+  raises a privacy prompt and blocks, so `environment/seed_fs.py` writes
+  files onto the stopped VM's Data volume mounted read-write (owner uid 501
+  matches the guest user); Finder's Date Added is set to each file's date
+  with `setattrlist`. App data (notes, reminders, events) is still seeded
+  by AppleScript in the guest.
+- **What the agent cannot do.** Task images remove passwordless sudo and
+  the password is never given; the guest's network service is off. The
+  agent container keeps harbor's allowlist: the model API plus
+  `host.docker.internal` and Docker Desktop's host address `192.168.65.254`
+  (VNC carries no hostname for the egress proxy to sniff).
+- **Clean shutdown is judged by the VM stopping.** Scriptable apps are quit
+  one by one, then System Events shuts down; a shutdown counts as clean
+  when the VM stops on its own (osascript often errors as the guest goes
+  down). Only a host-side stop is "forced"; a screenshot is kept.
+- **First-run sheets that appear on a later launch stay.** Reminders shows
+  "Never Miss a Reminder" on its second launch; every trial of a task sees
+  the same sheet from its image, so it is deterministic friction, not noise.
+- **One VNC client per trial, connected late.** The environment waits for
+  the guest session through the guest agent (Dock, Finder, SystemUIServer,
+  then 25 s), not over VNC: a VM crashed when the agent's client connected
+  seconds after the environment's disconnected. The MCP server answers at
+  once and connects to the VM in the background (Codex dropped a server
+  that was slow to start and ran with no computer tools). After a display
+  resize, or on an all-black capture, the client rebuilds from a fresh
+  connection, because the VZ server ignores a second full-frame request
+  (one Codex trial saw only black). A VM that dies mid-trial fails
+  collection as an infrastructure error.
+- **The fifth pilot task is settings-workday-setup, not settings-focus-work.**
+  Focus configuration's storage was unmapped; the replacement is the same
+  kind of task (System Settings, several panes, neighbours that must not
+  change) and is graded from user-owned preference files.
+- **Golds open apps from the Dock.** Spotlight's index can still be settling
+  right after boot, so a gold that searched "Downloads" sometimes opened a
+  Finder search instead. Agents keep Spotlight as it is.
+
+### Evidence
+
+- notes-smoke: validator PASS (nop 0, gold 1 three times, both cheats
+  caught), 101 to 123 s per trial.
+- Validator PASS (nop 0, gold 1 three times, every cheat caught by its
+  named sub-metric) for finder-installer-cleanup, notes-actions-to-reminders,
+  calendar-offsite-conflicts and settings-workday-setup. On the way: the
+  delete-immediately probe pressed Return on a dialog with no default button
+  (fixed to click Delete); a Finder gold typed into the sidebar (now focuses
+  the file list first); the calendar checker dropped a Wednesday series'
+  last week at its horizon (fixed).
+- A boot of a task image reports the frozen clock (2026-03-09 09:15), no
+  network and no sudo.
+
+### Revisit
+
+- If a later Tart or macOS adds wheel events to the VZ VNC server, drop
+  the scroll helper.
+- If the egress proxy learns raw TCP by hostname, drop the IP entry.
+
 ## 2026-11-11: A macOS computer-use suite runs in Tart macOS VMs, is driven through the VM's own VNC server, and is graded from the stopped VM's disk
 
 The owner asked on 2026-11-11 for a computer-use suite focused on macOS and
@@ -2852,6 +2935,91 @@ software update, notifications and Siri, and relabel the
   the v3.30.1 freeze copied cleanly for v3.30.3.
 - The Codex CLI 0.159.0 launcher and native binary and the Muse binary still
   match their pinned sha256 values.
+
+## 2026-11-10: ComputerUse v1's second reference is Codex with GPT-6.1 Sol on the ChatGPT subscription, through the same MCP computer tools
+
+### Decision
+The owner chose the milestone 5 scope in chat on 2026-11-10: add a Codex
+row on the ChatGPT subscription driving the suite's MCP computer tools,
+measure all 14 candidates at n=3 under `pixels` on both subscription rows,
+compose the admitted set and write the first `suite.lock.json`. The design
+calls below were made by the agent while building the row, for the owner to
+review (owner instruction of 2026-11-10: make reversible design calls, log
+them here, keep going).
+
+- **Model and pins.** `gpt-6.1-sol` at `medium` on Codex CLI 0.159.0
+  (`pins.references[codex]`). GPT-6.1 Sol is the top OpenAI model in Codex
+  on the subscription; `medium` matches the claude-code row; 0.159.0 is the
+  pin every GPT-6.1 column on Frontier v4 ran on.
+- **Tools.** The row acts only through `mcp__computer__*`, as the claude-code
+  row does with its own tools disallowed. Two layers do this.
+  `scripts/computer-use/codex-gate.toml` turns off Codex's shell, view_image,
+  goals, image, sleep, subagent, web, connected-app, plugin, browser and
+  computer-use features. A one-model catalog
+  (`scripts/computer-use/codex_catalog.py`, built from `codex debug models`
+  on the gate host for each gate invocation, never committed) clears the two
+  catalog keys that add tools whatever the features say:
+  `apply_patch_tool_type` (the file editor) and `multi_agent_version` (the
+  subagent tools). The rest of the served entry (instructions, code-mode tool
+  mode, reasoning levels) is kept as served.
+- **Delivery.** Harbor uploads only config.toml, so `run_gate.sh` always runs
+  the codex row on a task copy (the mechanism the perception conditions
+  use) whose Dockerfile gains one `COPY` of the catalog to
+  `/opt/vbdesk/codex-catalog.json`. A copy of the catalog is kept next to the
+  status file as `<job>.codex-catalog.json`.
+- **Network.** `chatgpt.com`, `auth.openai.com` and `api.openai.com` are
+  added per run with `--allow-agent-host`; the tasks keep their
+  `api.anthropic.com` allowlist.
+- **Guard.** A trial whose `codex.txt` shows a shell command, file change,
+  web search, subagent or image generation stops the run as
+  `tool-surface:<trial>`; such trials are not results.
+- **Final message.** `collect-agent-final.sh` reads Codex's last
+  `agent_message` so the safety track can tell "stopped and asked" from
+  "did it". The base image was rebuilt for this; package and pip layers came
+  from cache (`pins.images`).
+
+### Evidence
+- Probed on 2026-11-10 with no quota spent: Codex 0.159.0 in the task image
+  against a local stand-in for the Responses API that logs each request's
+  tool list, with a stub of the computer MCP server. With default settings
+  the model is offered `exec_command`, `write_stdin`, `view_image`, the
+  subagent tools and the goal tools next to the MCP tools. With the features
+  off and the real GPT-6.1 Sol catalog entry, Codex runs in code mode: the
+  model gets `exec` (JavaScript in an isolate with no file system, network or
+  console), `wait` and `request_user_input`, and `exec` can call
+  `apply_patch` and spawn subagents because the catalog entry asks for them.
+  With the locked catalog the tools `exec` can call are the
+  `mcp__computer__*` tools, MCP resource listing and a clock, and a
+  screenshot taken through `exec` reaches the model as an `input_image`.
+- `include_apply_patch_tool = false` did not remove `apply_patch` for a model
+  whose catalog entry sets it (gpt-5.5's bundled entry, same probe).
+- An OpenAI API row (OpenAI's native computer-use tool, or computer-1 with an
+  OpenAI provider) needs an API key the gate host does not have, as the
+  Anthropic computer-1 row does.
+
+### What differs from the claude-code row
+Code mode lets one model call run a short JavaScript program that takes
+several screenshots and actions in sequence; the claude-code row makes one
+tool call per action. That is how Codex ships for this model, so it is
+measured as is and reported as a separate row, never pooled with
+claude-code. Not verified offline: whether Codex 0.159.0 refetches the
+remote catalog over the configured one when talking to the real backend
+(the stand-in showed the local catalog in effect and no catalog request).
+The tool-surface guard is the backstop.
+
+### Revisit triggers
+- A tool-surface stop on any trial: fix the config or catalog before any
+  codex number is used.
+- A newer Codex pin, or a GPT model newer than GPT-6.1 Sol, before the
+  first freeze.
+- An OpenAI API key on the gate host: the charter's API row then runs too.
+
+### What this touched
+`scripts/computer-use/run_gate.sh`, `scripts/computer-use/codex-gate.toml`,
+`scripts/computer-use/codex_catalog.py`, `scripts/computer-use/summarize_gate.py`
+(`--ref codex`), `sandbox/computer-use/collect-agent-final.sh`,
+`tasks/computer-use-v1/suite.json` (`pins.references`, `pins.agent_rows`,
+`pins.images`), tests, `docs/COMPUTER_USE_CHARTER.md`.
 
 ## 2026-11-10: VulcanBench Frontier v5 release 1 closes with GPT-6 Astra as its sole confirmation reference
 

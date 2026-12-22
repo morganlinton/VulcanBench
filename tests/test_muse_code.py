@@ -392,6 +392,7 @@ def test_run_task_rejects_completion_without_receipts_and_bad_options(tmp_path, 
         ("muse-wonder-1.0-contributor", "muse-wonder-1.0", "on"),
         ("muse-wonder-1.0", "muse-wonder-1.0", "off"),
         ("muse-wonder-full-1.0-contributor", "muse-wonder-full-1.0", "on"),
+        ("muse-ember-1.1", "muse-ember-1.1", "off"),
     ],
 )
 def test_wonder_passes_explicit_contributor_mode(tmp_path, monkeypatch, spec, cli_model, mode):
@@ -473,6 +474,33 @@ def test_api_billed_wonder_passes_key_and_records_metered_billing(tmp_path, monk
     assert launched["env"]["META_API_KEY"] == "meta-api-test"
     assert outcome.billing == "api" and outcome.auth_method == "api-key"
     assert collector.events[0][1]["billing"] == "api"
+
+
+def test_api_billed_ember_passes_key_and_stays_standard(tmp_path, monkeypatch):
+    monkeypatch.setenv("MUSE_API_KEY", "meta-api-test")
+    rows = [receipt(record="1")]
+    rows[0]["payload"]["event"]["model"] = "muse-ember-1.1"
+    stdout = [
+        json.dumps({"payload_type": "run.terminal.completed", "payload": {"terminal": "completed"}})
+    ]
+    outcome, collector, launched, _ = _run(
+        tmp_path, monkeypatch, stdout_lines=stdout, session_rows=rows, model="muse-ember-1.1-api"
+    )
+    cmd = launched["cmd"]
+    assert cmd[cmd.index("--model") + 1] == "muse-ember-1.1"
+    assert cmd[cmd.index("--contributor-mode") + 1] == "off"
+    assert launched["env"]["META_API_KEY"] == "meta-api-test"
+    assert outcome.billing == "api" and outcome.cost_basis == "metered-api-pricing"
+    assert collector.events[0][1]["pricing_tier"] == "standard"
+
+
+def test_ember_has_no_contributor_spec():
+    # Meta documents Ember as Standard only, so no spec may send it in Contributor mode.
+    ember = {spec: cli for spec, cli in muse_code.CLI_MODELS.items() if "ember" in spec}
+    assert set(ember) == {"muse-ember-1.1", "muse-ember-1.1-api"}
+    assert all(mode == "off" for _, mode in ember.values())
+    assert "muse-ember-1.1-api" in muse_code.API_BILLED
+    assert "muse-ember-1.1" not in muse_code.API_BILLED
 
 
 def test_subscription_runs_never_receive_an_api_key(tmp_path, monkeypatch):

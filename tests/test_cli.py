@@ -76,6 +76,7 @@ def test_harness_list_json() -> None:
         "dsh",
         "grok-build",
         "kimi-code",
+        "kiro",
         "mirror",
         "muse-code",
         "pi",

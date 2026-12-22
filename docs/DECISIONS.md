@@ -7,6 +7,1851 @@ changing run conditions. Suite-level policy for v4 lives in
 [tasks/coding-intelligence-index-v4/CHARTER.md](../tasks/coding-intelligence-index-v4/CHARTER.md);
 entries here record the measurements behind those rules.
 
+## 2026-12-16: Frontier v5 grid traces are published in full, in Harbor's trial layout, with verifier output held back (R36, amends R8 and R34)
+
+**Status: adopted and first published.** The owner asked in chat on
+2026-12-16, about the GPT-6.3 Astra grid runs: "I want to make sure to share
+the same level of detailed traces as TerminalBench does", with the Muse
+Ember 1.1 traces as the reference. Shown that the fuller form publishes each
+environment's worklist and the agent's worked changes, and that
+Terminal-Bench publishes full content, the owner said "I want to do what
+TerminalBench does" and then "Yes, publish full". The first repository is
+https://github.com/morganlinton/vulcanbench-gpt63-astra-frontier-v5-traces
+(36 sessions, three whole runs at max).
+
+### What Terminal-Bench publishes (checked 2026-12-16)
+
+Terminal-Bench runs through Harbor and publishes each trial's Harbor
+directory on Harbor Hub: `config.json`, `lock.json`, `result.json`,
+`trial.log`, `agent/` (the ATIF `trajectory.json` with every step, tool
+call, tool output and per-step token count, plus the agent's native logs,
+system instructions included), `verifier/` (rewards and test output) and
+`artifacts/`. An ATIF trajectory is required for every passing trial. Its
+tasks and tests are public and carry a canary.
+
+### Decision
+
+Frontier v5 grid sessions are published by
+`scripts/frontier-v5/export_grid_traces.py --content
+--harness-instructions`, one directory per session under
+`traces/<effort>/run-<n>/<environment>/`:
+
+- `trajectory.json`: Harbor's own ATIF file, so `harbor view` and any ATIF
+  reader open it. It carries the task prompt as the agent received it,
+  every tool call with its arguments and the output returned to the model,
+  every assistant message, the agent harness's own system instructions, and
+  tokens and cost per step;
+- `result.json`: solved or not, budget reached, time per phase, tokens,
+  cost estimate;
+- `config.json`: agent, version, model, effort, timeout multipliers and the
+  budget instruction, without host paths;
+- `tool-calls.jsonl`: one line per command with the command line, status,
+  exit code and timing.
+
+A `manifest.csv` and a README sit at the top, as in the Frontier v4 traces
+repositories. Every file carries the canary.
+
+Still not published: the verifier's output and the per-unit record (the
+held-out checks, which Terminal-Bench can show only because its tests are
+public), the reference changes, the agent's native logs (Codex keeps raw
+reasoning encrypted there), the environment's pinned commit and Harbor's
+host paths. Session and call ids become ordinals.
+
+### What this amends
+
+- **R8 and R34.** Worklists were private. For the release 2.1.1
+  environments they are now public through the traces, with the agent's
+  worked changes. Held-out checks and reference changes stay private. R34's
+  opaque ids for environments added from release 2.2 are not changed by this
+  entry: a full trace of such an environment would name its repository, so
+  the first export of one needs the owner's word on whether it goes out in
+  full or in the exporter's structure-only form (every step, token count,
+  cost and timing, with each text replaced by its length and a sha256 of
+  the full trajectory to check it against later).
+- **The full-content entry below**, which said its decision "does not
+  extend to v5 traces". It now does, on the terms above.
+- **Contamination.** A model trained after 2026-12-16 may have seen these
+  worklists and one agent's changes for them. The canary is in every file,
+  rotation (R30) and post-cutoff work (R31) remain the defence, and R34's
+  contamination watch applies: an environment a new model solves in every
+  run when no earlier model solved it in any run is flagged for review.
+
+### Evidence
+
+- All 36 sessions export; every published trajectory validates against
+  Harbor 0.24.0's `Trajectory` model. Each trajectory's token totals equal
+  the scored run record's (36 of 36), and solved per run is the board's
+  (5, 5, 6). A trajectory downloaded from the public repository matches the
+  sha256 in its `result.json`.
+- The published files were scanned a second time with a separate script:
+  no host path, host name, owner or account name, key-shaped secret,
+  account token or private key; no session opened Codex's credential
+  directories; no verifier output and none of the 16 pinned commit hashes.
+  The email addresses in it are the repositories' own (test fixtures and
+  upstream authors in package metadata), and the one public IP address is
+  the WHATWG server from the refused `curl` attempts already disclosed in
+  the results.
+- Codex recorded no reasoning summaries in these sessions and stores raw
+  reasoning encrypted, so there is no reasoning text; reasoning tokens are
+  counted per step.
+- 146 files, 50 MB.
+- Later on 2026-12-16 the 48 sessions of the low, medium, high and xhigh
+  runs were added on the owner's word ("Publish both"), 84 sessions and
+  338 files in all. They passed the same validation and the same scan, and
+  the 36 max sessions are byte-identical to the first publication.
+
+### Revisit
+
+- When the lower effort levels (R35) are imported: the exporter takes every
+  level and run it is given and refuses a partial run; the repository is
+  regenerated with the new rows.
+- Other references need a `REFS` entry and their own scan. Claude Code
+  trajectories carry reasoning text.
+- The launch rows (GPT-6.2 Sol, GPT-6.1 Terra, Claude Fable 5.2 and the
+  others) have no traces repository yet.
+
+## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
+
+### Decision
+
+The owner asked on 2026-12-16 that a reader get from VulcanBench's published
+traces what other benchmarks' trajectories give ("the same level of data ...
+as they do from TerminalBench"), and then said "Publish full traces". The
+Muse Ember 1.1 traces repository now carries each run's content as well as
+its shape: the task prompt, every tool call's input and the output returned
+to the model, every assistant message, every reasoning summary, and the
+reminder and compaction text.
+
+The reason the earlier repositories were structure only was to keep worked
+solutions off the open web. That reason is weak for Frontier v4: its tasks,
+tests and reference patches are already public in this repository, and the
+v4 board was archived on 2026-12-05. Every file still carries the canary.
+
+### What stays out, and what is rewritten
+
+- Not included: Muse Code's own system instructions, tool definitions,
+  skills and session context (Meta's text, and it carries host and account
+  details), the raw reasoning (Muse Code stores it encrypted; the summaries
+  are included), and Muse Code's session and call ids.
+- Rewritten: the task workspace to `/workspace`, the run's scratch directory
+  to `/scratch`, other host temporary paths to `/hosttmp`, the home
+  directory to `/home/user`, the machine's host name to `host.local`, the
+  account name to `user`, and the session id to `<session>`.
+
+### Evidence
+
+- `scripts/export_ember_redacted_traces.py --content` writes the full form;
+  without the flag it still reproduces the structure-only files byte for
+  byte. 115 traces, 44 MB, 14,046 tool calls; one has no output (Medium
+  lodgecore reached the time limit while it was running).
+- A first pass rewrote paths only. A second, independent scan of the output
+  then found the Mac's host name in `uname -a` output (it contains the
+  owner's first name), the account name in file listings, `id` output and
+  three environment dumps, and pieces of the per-user temporary directory
+  name in paths the agent had retyped wrongly. All three are now rewritten
+  and the export refuses to write a trace that still holds one.
+- The three environment dumps hold 24 variables and no credential. The final
+  scan found no host path, host or account name, owner name, email address,
+  IP or MAC address, key-shaped secret, token or authorization header.
+
+### Revisit
+
+- The other Frontier v4 traces repositories are still structure only. Each
+  needs its own exporter change and its own scan; the misses above are the
+  checklist to start from.
+- Frontier v5 environments are private until retired (R34), so this decision
+  does not extend to v5 traces. (Superseded the same day by R36 above, on
+  the owner's instruction.)
+
+## 2026-12-16: Muse Code's own helper calls are not in the usage record; published Ember figures stay as the main agent's (corrects 2026-12-10)
+
+**Status: disclosed, not restated.** The owner merged the disclosure on
+2026-12-16 (site PR VulcanBenchCOM#151, traces exporter PR #374). No
+published score, token or cost figure changed. Restating the cost and
+changing the adapter both wait for the owner's word.
+
+### What was wrong
+
+The 2026-12-10 entry says Muse Code 1.4.28 "runs its goal and verify
+observers on the main model" and that a call on any other model fails the
+run. The site report said the published model call counts include those
+observers. Building the public traces on 2026-12-15 showed otherwise:
+
+- Muse Code 1.4.6 and 1.4.9 wrote each reminder observer's session under
+  `subagent/`, so `collect_usage` read its calls and the one-model guard
+  checked them. Muse Code 1.4.28 writes no observer session log. The 115
+  Ember run folders hold one `session.jsonl` each and no `subagent/` log.
+- The usage record (`muse_usage`) is built from `model_completed` records
+  only. In 1.4.28 the observer's calls and the context-compaction calls have
+  no `model_completed` record. They appear only in Muse Code's own ledger
+  (`goal_usage_attribution`), as owner `reminder_child` and as usage family
+  `compaction`.
+- So the published Ember tokens, model calls and cost count the main agent's
+  13,536 calls and nothing else, and the one-model guard never saw the
+  helper calls. The session's roster names the observer's model as
+  "same-as-main" (2026-12-10 smoke); nothing in the saved logs records the
+  model per helper call.
+
+### Evidence
+
+Read from the saved session logs, no model calls made.
+
+Muse Ember 1.1 (115 runs, Muse Code 1.4.28), usage in the ledger with no
+`model_completed` record:
+
+| Helper call | Calls | Input tokens | Cached | Output tokens | At Ember list price |
+| --- | --- | --- | --- | --- | --- |
+| Goal-reminder observer | 134 | 11,850,468 | 1,438,284 | 50,269 | $0.75 |
+| Context compaction | 17 | 6,573,216 | 0 | 54,489 | $0.48 |
+
+Together $1.23, or 11%, on top of the published $11.31. Of the 134 observer
+calls, 112 ended with no reminder and 22 installed one. At every level the
+ledger's `main_root` provider usage equals the `model_completed` totals, in
+calls and in each token count, so the main agent's figures are right as
+published.
+
+Muse Wonder Full (Muse Code 1.4.6 and 1.4.9), same check on the four run
+roots on 2026-12-16:
+
+- Reminder observers are counted. Their sessions are on disk under
+  `subagent/`, and the ledger's provider usage equals the `model_completed`
+  totals in every level: on 1.4.6 inside the main totals (Low 47 calls,
+  Medium 42), on 1.4.9 under `auxiliary` as Muse Spark 1.3 (Medium 4, High
+  48, Extra-high 46, Max 46).
+- Two context-compaction calls are not counted, one each in two published
+  runs: Extra-high depotcore (the rerun, 204,439 input and 3,261 output
+  tokens) and Max paddockcore (164,465 input and 3,459 output). At the Muse
+  Wonder 1.0 list price the card uses, that is $0.88 and $0.73: $1.61 on a
+  sweep of about $541 (0.3%), or about 4 cents and 3 cents a task on the
+  Extra-high and Max columns. Low, Medium and High have none.
+- The first Low attempt (`runs-effort-musewonder-full`, skill reminder on,
+  not published) was checked too and has no compaction calls.
+
+### What changed
+
+- The Ember report, its bundle README and the `model_calls` field note now
+  say the counts are the main agent's and give the helper usage beside the
+  cost (VulcanBenchCOM#151). The public traces show each helper call as its
+  own event, and the traces manifest carries both cost figures per run.
+- The Ember results README carries the same disclosure, and the 2026-12-10
+  entry points here.
+- Nothing was changed for Muse Wonder Full. Its gap is zero at Low, Medium
+  and High and a few cents a task at Extra-high and Max.
+
+### Revisit
+
+- Adapter: `collect_usage` should read helper usage from the ledger
+  (`reminder_child` provider records and the `compaction` family) into a
+  separate bucket, and its docstring's "two views of the same request" holds
+  only for `main_root` provider records. That is an engine change and goes in
+  its own PR. Until then, any Muse Code 1.4.28 result carries this caveat.
+- Restating: if the owner chooses to count helper usage, Ember's sweep cost
+  becomes $12.54 and the per-task costs, the board rows, both cards and the
+  bundle are rebuilt together.
+- A newer Muse Code may log helper sessions again. Check for `subagent/`
+  logs and for ledger usage without a `model_completed` record before
+  trusting the usage record on a new version.
+## 2026-12-15: Frontier v5 runs every model at every unblocked effort level (R35, amends R24)
+
+**Status: the rule is the owner's; the details under it were set by the
+lead for the owner's review. No run under it has started.**
+
+### Decision
+
+On VulcanBench Frontier v5 every model is measured at every effort level
+its harness offers, not only its highest. The owner, in chat on 2026-12-15,
+after GPT-6.3 Astra was run at max only: "we need to update the rule for
+Frontier v5 because the entire ethos of VulcanBench is that we run across
+all effort levels, the idea is to provide signal about what model/effort
+level combination people actually need for regular daily work".
+
+This replaces "at its highest unblocked effort" in R24, in PLAN-v6 section
+4 and step 8 of its section 10, and in the lineup rule of R9. The details:
+
+- **Levels.** Every level the model's harness lists, less the blocked ones
+  (`vulcanbench.toml` `[effort].blocked`, currently "ultra"). For GPT-6.3
+  Astra on Codex that is low, medium, high, xhigh and max. A mode that
+  takes no effort level, such as GPT-6.3 Astra's persistent reasoning, is
+  not a level and stays out.
+- **One row per model and effort level.** The board script already keys
+  rows that way. Each row is scored as before: the score over whole runs,
+  its stderr, each run's count (R29, R33).
+- **Runs per level.** Three whole runs make a full row, as in R24. A row
+  with fewer is provisional (R27). The order of work for a model is one
+  whole run at every level first, so the shape of its curve is known early,
+  then each level is filled to three.
+- **Everything else is the same at every level:** the release, the seven
+  fixed batches (R22), the 30 minute budget and its instruction (R17), the
+  harness pin, web tools off, one batch at a time. Only the effort setting
+  differs between a model's rows.
+- **Existing rows stand** as their models' max rows. No run is redone.
+- **Backfill order.** GPT-6.3 Astra's low, medium, high and xhigh first
+  (its login and CLI pin are in place), then GPT-6.2 Sol and GPT-6.1 Terra.
+  Claude Fable 5.2's other levels follow its runs 2 and 3 at max, as its
+  weekly usage window allows. A model that joins later (DeepSeek V4.1
+  Flash, R28) is run at every level its harness takes.
+- **Approval is unchanged.** Every quota-spending run still needs the
+  owner's go-ahead; this entry sets what the lineup owes, not when it runs.
+
+### Evidence
+
+- The effort level is the question the benchmark exists to answer. Frontier
+  v4 and Routine publish a column per level; Frontier v5 took the top level
+  only, to get four labs' strongest models on a new board quickly (R9), and
+  that left the board with no way to say whether a lower, cheaper level
+  solves the same environments.
+- Cost is where levels differ most visibly. GPT-6.3 Astra at max cost
+  $133.05 per run at list-price equivalent, against $28.87 for GPT-6.2 Sol
+  at max; a reader choosing a level needs the score and the cost of each.
+- Run time is the price of the rule. A run takes about 3.5 to 4 hours
+  whatever the level, because the budget is fixed, so a model with five
+  levels needs about 19 hours for one run per level and about 56 hours for
+  three, one batch at a time on one machine.
+- The engine needs no change: `run_gate.sh --grid` takes `GATE_EFFORT` (low,
+  medium, high, xhigh or max) and names each job by its level, and
+  `grid_board.py` keeps each level as its own row.
+
+### Revisit triggers
+
+- If a model's usage window cannot cover every level in a reasonable time
+  (Claude Fable 5.2's holds about one run a week), its row set is published
+  with the levels it has and the missing ones named. A missing level is
+  never filled in by inference from another level or another model.
+- If one run per level shows two adjacent levels solving the same
+  environments at similar cost for every model, the owner may choose to
+  keep both at one run.
+- If the run time blocks other suites' sweeps, the order of the backfill
+  is revisited, not the rule.
+
+### What this touched
+
+- The results write-up
+  (`docs/results/frontier-v5-grid-launch-2026-12.md`) names the missing
+  levels under "Not yet in".
+- PLAN-v6 and `plan-v6.json` are frozen and are not edited; where they say
+  "highest unblocked effort" or `launch_effort`, this entry supersedes
+  them. The same holds for the "Effort: max" line of the 2026-12-14
+  GPT-6.3 Astra entry below, which was written under R24.
+- Not yet done: the website's Frontier v5 board shows one row per model. It
+  needs a model by effort view before rows at other levels are published
+  there.
+
+## 2026-12-14: GPT-6.3 Astra runs on the Frontier v5 grid at max on Codex 0.177.4 (ref astra63)
+
+**Status: run and published.** The owner asked in chat on 2026-12-14: "can
+you benchmark Astra 6.3 on Frontier v5?", and approved the three runs the
+same day under the per-run rule ("Yes, go ahead and start the runs"). They
+ran on December 14 and 15 from the tag
+`bench/2026-12-14-frontier-v5-grid-astra63`: all 36 sessions scored, no
+voided batch, no safety refusal. The row is in the
+[results write-up](results/frontier-v5-grid-launch-2026-12.md): 44.4%,
+with runs of 5, 5 and 6 environments solved.
+
+### Decision
+
+GPT-6.3 Astra (`gpt-6.3-astra`, released 2026-12-11) is measured on
+VulcanBench Frontier v5 release 2.1.1, the launch board's release (private
+commit `71c2afe`), under the launch conditions: three whole runs in
+sequence (R24), the grid file's seven fixed batches (R22), 30 minutes per
+environment (R17), web tools and connected apps off, on the ChatGPT
+subscription login. Its row is `astra63` in
+`scripts/frontier-v5/run_gate.sh --grid`.
+
+- **Effort: max.** The lineup rule is each model at its highest unblocked
+  effort. Max is the top fixed level, and the level the GPT-6.2 Sol and
+  GPT-6.1 Terra rows ran at.
+- **Persistent mode is not run.** Codex 0.177.4 lists a seventh level for
+  this model, `persistent`. OpenAI describes it as a mode in which the
+  model works on one request for up to 24 hours, and its model page says
+  to omit the reasoning effort when using it, so it is not a point on the
+  Low to Max scale. The grid stops every session at 30 minutes, the same
+  for every model (R13, R17). `run_gate.sh` accepts low to max only, so
+  the mode is refused before Harbor starts. Ultra stays blocked
+  (`vulcanbench.toml`).
+- **Codex CLI 0.177.4**, the current release on 2026-12-14. The model is
+  not in the catalog of Codex 0.163.0 (the host's CLI), so the GPT-6.2 Sol
+  pin (0.166.0) cannot be reused. The GPT-6.3 Astra row therefore differs
+  from the Sol and Terra rows in the CLI version as well as the model;
+  disclose it with the row.
+- **Jobs** are named `astra63-max-grid-b<n>-launch-r<N>-71c2afe`, like the
+  launch jobs, so the importer reads the run index from the name.
+
+### Evidence
+
+- `codex debug models` on 0.177.4 lists `gpt-6.3-astra` with low, medium,
+  high, xhigh, max, ultra and persistent. On 0.163.0 the newest Astra
+  listed is `gpt-6-astra`.
+- One probe on the ChatGPT login on 2026-12-14 ("Reply with the single
+  word OK."), Codex 0.177.4, the gate's Codex config, `max`: answered
+  "OK"; the session log records model `gpt-6.3-astra` and effort `max`.
+  Usage was 9,841 input tokens (8,064 cached) and 17 output tokens.
+- The login reports plan `prolite`, active until 2027-01-09.
+- Harbor 0.24.0's Codex agent starts `codex exec` with
+  `--dangerously-bypass-approvals-and-sandbox`, `--skip-git-repo-check`,
+  `--model`, `--json` and `--enable unified_exec`; `codex exec --help` on
+  0.177.4 still lists each flag. No in-container session has run on this
+  pin yet: run 1's first batch is its first use, and an infrastructure
+  failure there voids the batch as usual.
+- List prices, checked 2026-12-14 at developers.openai.com/api/docs/pricing
+  and the model page (USD per 1M tokens, standard, short context): $8.00
+  input, $0.40 cached input, $40.00 output, the same as GPT-6.2 Astra.
+  Over 272K input tokens the whole request bills at $16.00, $0.80 and
+  $60.00; cache writes are $10.00 (30 minutes) and $20.00 (12 hours).
+  Neither is inferred by `harness/pricing.py`, as for GPT-6.2 Astra.
+- The model page gives a knowledge cutoff of 2026-05-18. The release 2.1
+  replacement bugs were fixed upstream from September to November 2026
+  (R31), so that work is still after this model's cutoff.
+- `grid_plan.py` accepts the release 2.1.1 grid file and environments at
+  `71c2afe`: seven batches, 1800 seconds each, multiplier 1.5.
+- Expected cost: no measurement for this model yet. A GPT-6.2 Sol run was
+  $28.87 list-price equivalent at $2.00 and $10.00 per 1M tokens; at
+  Astra's rates (four times Sol's) the same token counts would be about
+  $115 per run. Nothing is billed at list price on the subscription;
+  OpenAI says paid plans get about three times GPT-6.2 Astra's usage on
+  this model. Three runs take about 10 hours on one machine.
+
+### Revisit triggers
+
+- The owner wants a persistent-mode measurement: that is a different run
+  condition (no fixed budget) and needs its own decision.
+- A session reaches the usage limit: the infrastructure guard voids the
+  batch, which is rerun whole after the window resets.
+- A Codex release changes the catalog or the `codex exec` flags: the pin
+  stays at 0.177.4 for all three runs.
+
+### What this touched
+
+`scripts/frontier-v5/run_gate.sh` (the `astra63` row), `harness/pricing.py`,
+`docs/frontier-v5/GRID-ENGINE.md`, `tests/test_run_gate_script.py`,
+`tests/test_pricing.py`.
+
+## 2026-12-13: Muse Ember 1.1's Code quality is judged by GPT-6.1 Sol and Grok 4.6 (v3.36)
+
+### Decision
+
+Muse Ember 1.1's Code quality is judged under protocol v3.36 by GPT-6.1 Sol
+and Grok 4.6, the pair that judged Amazon Ergo (v3.35). Owner choice in
+chat, 2026-12-13. Muse Spark 1.3 cannot sit on this panel: it is a Meta
+model and the submission is Meta's. Sol runs at medium through the v3.20 Sol
+transport and the Codex CLI 0.159.0 pins of v3.27; Grok 4.6 runs through
+Cursor pinned to `2026.10.01-e373342`. Both are neutral for a Meta
+submission and take the exam under v3.36; the single-panel rule applies.
+
+Ember's Code quality is therefore a Sol and Grok mean, like Amazon Ergo's,
+not the Muse and Grok mean behind the GPT-6.2 Astra, GPT-6.2 Sol and Gemini
+4 Neon columns. The results footnote says so.
+
+The population is the five-level sweep in `runs-effort-muse-ember11`: 114
+finished runs are judged and one is excluded (Medium lodgecore, which hit
+the 3-hour timeout). With five levels the diagnostics are one repeat per
+level and five same-task pairs two levels apart, as in v3.33.
+
+### Evidence
+
+- The sweep finished on 2026-12-13 at 19:04 PST: 115 of 115 runs scored,
+  every run reported `muse-ember-1.1`, no quota or transport stops.
+- A dry run of the v3.36 freeze on 2026-12-13 (outputs discarded) gave 114
+  rows, 1 excluded, 0 missing, 23 quirk keys, with the Codex and Cursor pins
+  matched. Planned calls per panel: 80 calibration, 129 primary, 228 probe
+  and match.
+- One submission is far larger than the rest: Max lodgecore, about 536,000
+  characters of evidence against a median near 22,000, because the run left
+  its scratch files in the repository. It is judged as submitted. If a
+  judge cannot read it, the round stops on that submission for the owner,
+  as the Reflection Beam round did (v3.28).
+- On 2026-12-13 both judges answered a one-line check through their pinned
+  CLIs (Codex CLI 0.159.0 signed in with ChatGPT; Cursor
+  `2026.10.01-e373342`).
+
+## 2026-12-12: A Muse Ember 1.1 attempt broken by host sleep is set aside and rerun
+
+### Decision
+
+An attempt that was in flight when the host went to sleep is not a result.
+It is moved to the sweep's `infra-aborted/` folder with an operator note and
+the task reruns fresh under the same frozen protocol, the same treatment as
+a quota or transport stop.
+
+### Evidence
+
+- The laptop lid was closed on 2026-12-11 at 07:25 PST (pmset log:
+  Clamshell Sleep), 2 hours 35 minutes into Medium lodgecore. `caffeinate -i`
+  does not prevent clamshell sleep. The host slept until 2026-12-12 at 10:22
+  PST, waking briefly for maintenance; the Muse process kept running in those
+  wake-ups, so the attempt's stream spans 29 hours and the 3-hour task
+  timeout, which counts running time, never fired.
+- The attempt wrote no `summary.json`. It is kept at
+  `runs-effort-muse-ember11/infra-aborted/medium-legacy-lodgecore-binary-parity-25dab55f-hostsleep`.
+- The rerun started 2026-12-12 at 10:23 PST from the same tag and protocol,
+  ran the full 3 hours and timed out (functional 0.0). The set-aside attempt
+  was 25 minutes from the same timeout, so the rerun did not change the
+  outcome for that task.
+- The 43 runs scored before the sleep were complete and are unaffected.
+
+### Revisit
+
+Sweeps on this laptop need the lid open, or sleep disabled with
+`sudo pmset -a disablesleep 1`, for their whole length.
+
+## 2026-12-10: Muse Ember 1.1 on Frontier v4 through Muse Code 1.4.28, on the subscription sign-in in Standard mode
+
+### Decision
+
+The owner asked to benchmark Meta's new model Ember. Muse Ember 1.1
+(`muse-ember-1.1`, released 2026-12-08, Meta's smallest model) runs on
+VulcanBench Frontier v4 in Meta's own harness (the native-harness rule), one
+task at a time from a tagged run worktree under the flat 3-hour task timeout,
+like every sweep.
+
+- Harness: Muse Code 1.4.28 (`1.4.28-R10562.1`, Meta's stable channel on
+  2026-12-10), pinned by the sha256 in its release manifest and kept in
+  `~/.local/share/vulcanbench/muse-binaries/` beside the earlier pins. The
+  1.4.9 pin predates Ember and does not know the model. The adapter is the
+  one Muse Wonder used (`harness/agent/muse_code.py`), with two new specs.
+- Billing: the owner's Muse Code subscription sign-in (High Usage plan,
+  started 2026-12-10), spec `muse-code:muse-ember-1.1`. API keys are kept out
+  of the run's environment and cost is reported as the API-equivalent value
+  at Meta's list price ($0.07 input, $0.002 cached input and $0.35 output per
+  1M tokens, one rate at any prompt length). The owner first agreed to bill
+  the Model API key, where Ember is free until 2026-12-15, but Meta refuses
+  every call on that key over a team billing issue (see Evidence). The
+  API-billed spec `muse-code:muse-ember-1.1-api` exists for when that is
+  fixed; it would be a separate run root and needs the owner's approval and a
+  spend ceiling.
+- Data mode: Standard (`--contributor-mode off` on every run), so Meta does
+  not train on task content. Meta documents Ember as Standard only on the
+  Model API and does not say whether Muse Code's Contributor mode covers it,
+  so there is no Contributor spec for Ember.
+- Effort: Low, Medium, High, Extra-high and Max (115 runs), each sent with an
+  explicit `--reasoning-effort`. Ultra stays blocked.
+- Muse Code settings are the ones the Muse Wonder Full runs used (the
+  skill-reminder plugin off, 2026-10-13); the protocol pins the file's
+  sha256. Web tools off, outer macOS sandbox, shell network not isolated, as
+  on every Muse run.
+- Reminder observers: no second model is allowed. Muse Code 1.4.28 runs its
+  goal and verify observers on the main model, unlike 1.4.9, which ran them
+  on Spark 1.3 (2026-10-16). A run with a call on any other model fails
+  instead of being counted.
+  Corrected 2026-12-16: 1.4.28 writes no observer session logs, so this
+  guard and the usage record cover the main agent's calls only. See the
+  2026-12-16 entry.
+- Launcher: `scripts/cii-v4-board/run_ember_sweep.py`. A subscription limit
+  stops the sweep as infrastructure, not a result; the stopped attempt is set
+  aside and the task reruns after the window resets, as in the Wonder sweep.
+
+### Evidence
+
+Probes on 2026-12-10 with the pinned 1.4.28 binary, from scratch workspaces
+outside the checkout (not board data):
+
+- `exec --list-models` lists `muse-ember-1.1` and `muse-ember-1.0` on the
+  sign-in and on the API key.
+- Before the owner subscribed, every call failed with Meta's 402 "Billing
+  verification failed", on the API key and on the sign-in in either data
+  mode. Meta's billing page showed five failed card charges from 2026-10-13
+  to 2026-11-10 and no active subscription. After the owner subscribed, the
+  sign-in works in Standard mode and the API key still returns the 402. This
+  is the issue that stopped the Muse judge on 2026-12-03.
+- Effort levels: all five are accepted and complete. One no-tools counting
+  prompt, four runs per level, every answer correct. Reasoning tokens per
+  run: Low 2,919, 4,036, 4,717 and 2,918 (mean 3,648); Medium 4,120, 2,265,
+  3,714 and 4,942 (3,760); High 3,116, 1,977, 2,212 and 2,400 (2,426);
+  Extra-high 4,955, 4,485, 1,881 and 2,743 (3,516); Max 2,034, 3,169, 3,387
+  and 1,934 (2,631). Reasoning does not rise with the level on this prompt,
+  and Muse receipts do not echo the effective effort, so the sweep cannot yet
+  show that the five levels differ for Ember.
+- Each call carried about 32,000 input tokens before any task content (Muse
+  Code's own instructions and tool definitions).
+- Adapter smoke (`smoke_muse_adapter.py`, write a file and test it inside the
+  outer sandbox) passed at Low and at Max: three model calls each, 11 s and
+  14 s, every call reported as `muse-ember-1.1`, usage receipts counted, and
+  the session's reminder roster names its observers' model as
+  "same-as-main".
+- `usage` reports the plan as Muse Code High Usage with a five-hour window
+  and a weekly allowance, both at 0% before the probes.
+
+### Revisit
+
+- After the sweep, compare reasoning tokens per task across the five levels.
+  If they do not differ on real tasks either, say so beside the results and
+  decide then how the columns are shown.
+- If a later Muse Code release is needed mid-sweep, it gets its own run root
+  (2026-10-16).
+- If Meta's team billing is fixed, the API-billed spec can run as its own
+  root; it is not needed for the board.
+
+## 2026-12-06: Frontier v5 environments from release 2.2 are not named in public until retired (R34, extends R8)
+
+**Status: adopted.** The owner, in chat on 2026-12-06, after reading the
+draft: "Yes, adopt R34".
+
+### Decision
+
+Starting with release 2.2, an environment added to the Frontier v5 grid is
+published only by an opaque id, its language and its size tier. Its
+upstream repository, pinned commit and worklist stay in the private
+repository until the environment is retired from the grid, when its name,
+upstream repository and pinned commit are published and can be checked
+against a commitment made at the release lock. The harness, the grid
+layout, the scoring and the methodology stay open. The owner asked how
+Frontier v5 could be made closed source after outside recommendations; the
+lead recommended this rule over making the whole repository private.
+
+### What changes from release 2.2
+
+1. **Opaque ids.** A new environment is named `<language>-<tier>-<code>`,
+   with a random four-character code (for example `rust-larger-k7q2`). The
+   id is what the grid file, the lock, the board, the results and the run
+   records use in public.
+2. **The public lock drops identifying fields** for new environments: no
+   `upstream` and no per-environment unit count (and no `units_total`,
+   which R33 already keeps off the board). It keeps the private repository
+   commit, language, tier, content hash, version and checklist.
+3. **A commitment to the name.** Each new lock entry adds `commitment`: the
+   sha256 of the text `upstream=<owner/repo>`, `commit=<sha>` and
+   `salt=<32 random bytes, hex>`, one per line. The salt stays private, so
+   the name cannot be guessed by hashing popular repositories.
+4. **Retirement reveals.** When an environment leaves the grid, its
+   upstream repository, pinned commit and salt are published in that
+   release's notes, so anyone can recompute the commitment. Its worklist,
+   checks and reference stay private unless the owner decides otherwise for
+   that environment.
+5. **Public text describes new environments by language and tier only**:
+   the board, the grid, the methodology page and the results write-ups use
+   the opaque id, for example "a Rust repository over 90,000 lines". The
+   R31 claim (most work fixed upstream after the models' training cutoffs)
+   is stated for the release as a whole.
+6. **Hygiene.** A new environment's real name is private task material
+   under the standing rule: never in the public repository, its branches,
+   tags, commit messages or PR text, the website, or the public trace
+   repositories. Grid run evidence stays in private archives, as it does
+   now.
+
+### What does not change
+
+- The twelve release 2.1.1 environments keep their published names, and
+  the 2.1.1 lock stays as frozen (changing it would be a new release).
+  They are retired by rotation like any other environment.
+- Worklists, held-out checks and reference solutions stay private, as
+  under R8.
+- The unscored 20-task pilot suite under `tasks/frontier-v5/` stays
+  public.
+
+### Evidence
+
+- What is public today: the harness, the grid file (environment names,
+  languages, tiers, budget, batches), the lock (private commit, upstream
+  repository, unit count and hash per environment), the plan, decisions,
+  results and the website, which names each upstream project. Worklists,
+  checks, references and the upstream commits are private.
+- Nothing already published can be withdrawn: the public repository has 12
+  forks and is archived by third parties. Making it private now would not
+  hide the twelve names and would remove the open harness and method,
+  which is what lets outsiders trust a benchmark whose tests they cannot
+  see.
+- Checked on 2026-12-06: none of the nine public trace repositories
+  holds a Frontier v5 grid session.
+
+### Costs and limits
+
+- Outsiders cannot check which projects were chosen until an environment
+  is retired. Offset: the commitment proves later that nothing was swapped,
+  and the owner may give a named reviewer read access to the private
+  repository for an audit, disclosed on the board when it happens.
+- Model providers still see each repository in the sessions they serve, so
+  this keeps names from the public and from scrapers, not from the
+  providers. Rotation and post-cutoff work (R31) remain the main defence.
+- Upstream bug fixes are public in their own projects; a private name
+  slows a search for them but does not make it impossible.
+
+### Contamination watch
+
+From release 2.2, an environment that a new model solves in every run when
+no earlier model solved it in any run is flagged for review in that
+model's results. It is not removed automatically; the next release decides
+whether to replace it.
+
+### Revisit triggers
+
+- A new environment's name leaks: it is replaced at the next release and
+  the leak is disclosed.
+- No outside reviewer has audited the private material within two
+  releases.
+- Providers begin to train on served sessions in a way that makes private
+  names moot.
+
+### What this touches
+
+- `harness.suite_lock` (opaque ids, no `upstream` or unit counts for new
+  environments, the `commitment` field) and `grid_board.py` ids, in an
+  engine PR.
+- The release 2.2 grid file, lock, methodology page and results template.
+
+## 2026-12-06: Frontier v5 reports one score, environments fully solved; units done and checks passed are dropped (R33, amends R29 and R32)
+
+### Decision
+
+The Frontier v5 board, its write-ups and its published data report a
+single measure, named **Score**: the share of the twelve environments a
+model fully solves, the mean over its whole runs, with its standard error
+and each run's count. Units done and checks passed are no longer reported
+anywhere public: not on the board, the charts, the methodology page or the
+board's JSON file. The stricter count of environments solved in every run
+stays. Rows sort by the score, then by environments solved in every run.
+The owner, in chat on 2026-12-06: "I don't want to have units done as a
+score at all ... when people see scores in the 90%+ range they go, oh
+that's saturated, not useful. So please let's make Environments Fully
+Solved be renamed to Score and get rid of the entire concept of units
+done".
+
+### Evidence
+
+- On release 2.1.1, units done sit between 84.4% and 91.3% for every
+  launch model and checks passed between 90.1% and 99.0%; the score sits
+  between 5.6% and 33.3%. Next to the score, those partial-credit columns
+  read as a saturated benchmark.
+- Nothing about the score changes: its definition, every number on it and
+  the order of the models are the same as under R32. An environment is
+  solved in a run exactly when every held-out check passes, no guard fails
+  and the tamper scan is clean, which is the R29 rule (every unit done
+  after the guard charge) stated without units. So this is not a metric
+  changed after the fact to push scores down, which R32 rules out: no
+  score moved.
+- Checks passed is dropped with units because it is the same kind of
+  partial-credit number and reads the same way (90% and up).
+
+### Revisit triggers
+
+- None for the score itself; R29's and R32's triggers stand.
+- Units and checks stay in the private run records and the harness's board
+  script (`scripts/frontier-v5/grid_board.py`), which the site build filters.
+  Bringing either back in public needs a new owner decision.
+
+### What this touched
+
+- The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
+  reports the score only.
+- The website: board, charts, methodology, blurbs and the published
+  `frontier-v5-board.json`, whose build now refuses any unit or check field.
+- PLAN-v6 is left as the historical plan; where it names units done or
+  checks passed as board measures, this entry supersedes it.
+
+## 2026-12-05: Frontier v5 launches on release 2.1.1 with environments fully solved as the headline (R32, confirms R29)
+
+### Decision
+
+The Frontier v5 launch board is built on release 2.1.1 and keeps the R29
+headline: environments fully solved, with units done over 246 beside it as
+the second measure. Rows sort by the solved share, then by units. After the
+release 2.1 runs the lead first recommended ranking by units, because units
+separate the models with a far smaller standard error, and the owner first
+agreed. The owner then said the unit scores read as saturated ("these
+scores are still soooooo high"), next to public agent benchmarks whose top
+scores sit in the 50s and 60s. The lead withdrew the units-first
+recommendation, recommended the strict headline, and asked "Make
+environments fully solved the 2.1.1 headline, with units beside it?"; the
+owner answered in chat on 2026-12-05: "Yes, strict headline".
+
+### Evidence
+
+- On release 2.1.1 (7 whole runs, 84 graded sessions): Claude Fable 5.2
+  fully solves 4 of 12 environments in its one run (33%) and does 89.8% of
+  units; GPT-6.2 Sol solves 3, 1 and 1 (13.9%, ±5.6 points) and does 91.3%
+  (±0.9); GPT-6.1 Terra solves 0, 0 and 2 (5.6%, ±5.6 points) and does
+  84.4% (±0.3).
+- Units sit between 84% and 92% for every model, so the units headline
+  leaves little visible headroom. The strict headline sits between 6% and
+  33%. Seven of the twelve environments were never fully solved by any
+  model in any run.
+- The strict headline is noisy: one environment is worth about 8 points,
+  and the Sol and Terra means are one environment apart with a standard
+  error near one environment each. Units order Sol ahead of Fable (224.7
+  against 221); the strict count orders Fable first on a single run.
+
+### Revisit triggers
+
+- Fable's second and third runs: if its solved count falls into Sol's
+  range, the board says the two are not separated.
+- Release 2.2 aims for a headline that is low and less noisy: replace
+  environments near the units ceiling (rust-larger-nushell,
+  rust-smaller-taffy-bugs, ts-larger-vercel-ai) or add environments so each
+  is worth less than 8 points. Metrics are not changed after the fact to
+  push scores down (for example by dropping units every model does).
+- R29's own triggers stand.
+
+### What this touched
+
+- The launch write-up (`docs/results/frontier-v5-grid-launch-2026-12.md`)
+  and the website board lead with the solved share on release 2.1.1.
+
+## 2026-12-06: GPT-6.1 Sol takes Muse's seat for Amazon Ergo's Code quality (v3.35)
+
+### Decision
+
+Amazon Ergo's Code quality is judged under protocol v3.35 by GPT-6.1 Sol and
+Grok 4.6. v3.35 is v3.34 with one change: Sol in the seat Muse Spark 1.3
+held. Owner choice in chat, 2026-12-06, over waiting for Meta's billing to
+be fixed. Sol runs at medium through the v3.20 Sol transport and the Codex
+CLI 0.159.0 pins of v3.27, as in the DeepSeek V4.1 Flash (v3.27), Reflection
+Beam (v3.28) and Claude Fable 5.2 (v3.30.2) rounds. Both judges are neutral
+for an Amazon submission and take the exam under v3.35; the single-panel
+rule applies.
+
+Ergo's Code quality is therefore a Sol and Grok mean, not the Muse and Grok
+mean behind the GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon columns. The
+results footnote says so.
+
+### Evidence
+
+- The v3.34 chain stopped on 2026-12-03 at 20:22 PST on its first Muse
+  calibration call (control-7-r1): Meta's API returned 402, "Billing
+  verification failed" (a team billing issue). No call was counted and Grok
+  had not started; the v3.34 directory is kept in its run worktree.
+- On 2026-12-06 GPT-6.1 Sol answered a one-line check through the pinned
+  Codex CLI 0.159.0, and a dry run of the v3.35 freeze (outputs discarded)
+  gave the same population as v3.34: 19 rows, 4 excluded, 0 missing, largest
+  prompt 45,680 characters, Codex and Cursor pins matched.
+
+## 2026-12-03: Amazon Ergo's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.34)
+
+### Decision
+
+Amazon Ergo's Frontier v4 column (Kiro's default, 23 runs) is judged for
+Code quality under protocol v3.34 (the v3.33 protocol on a new population)
+by Muse Spark 1.3 and Grok 4.6. Owner choice in chat, 2026-12-03: the same
+panel as GPT-6.2 Astra, GPT-6.2 Sol and Gemini 4 Neon, and neither judge is
+from Amazon.
+
+Both judges retake the exam before any counted call. If one fails, the
+other publishes alone under the single-panel rule and the failure is
+disclosed. The round runs from a run worktree pinned to its own bench tag;
+no sweep overlaps the judging window. The population has one cell, so the
+diagnostics are five repeats from that cell and no pairs; diagnostics do not
+gate publication.
+
+### Evidence
+
+- The Ergo default column finished on 2026-12-03 at 19:49 PST: 23 of 23
+  tasks scored, 14 solved, mean functional 0.833, 1,637.3 Kiro credits,
+  every run from `bench/2026-12-03-amazon-ergo-frontier-v4-default` on Kiro
+  CLI 3.8.1 with no effort level recorded.
+- Hedgecore was run twice. The first attempt ended when Kiro stopped the
+  turn on a single reply's output limit (`stopReason` `max_tokens`, 144 model
+  requests, 75.5 credits), which the adapter does not grade, so the launcher
+  reran it (owner choice in chat, 2026-12-03); the rerun solved it. The first
+  attempt is kept unscored as evidence.
+- Four runs are excluded from judging under the existing rules: depotcore,
+  granarycore and paddockcore hit Kiro's 300-request turn cap and did not
+  finish (graded for function, excluded from judging like timeouts), and
+  cellarcore ended with an empty patch after Ergo wrote a tool call as plain
+  reply text and Kiro ended the turn.
+- Dry run of the population build and freeze on 2026-12-03 (outputs
+  discarded): 19 rows, 4 excluded, 0 missing, 19 quirk keys, largest prompt
+  45,680 characters. The Muse binary and the Cursor `2026.10.01-e373342`
+  digest matched their pins.
+
+## 2026-12-02: Release 2.1 replacements use post-cutoff bug items and a difficulty screen (R31, amends PLAN-v6 sections 3 and 6)
+
+### Decision
+
+Replacement environments for release 2.1 (R30) are admitted only after a
+difficulty screen: a free blind attempt by a helper model and then one
+GPT-6.1 Terra session at max, 30 minutes, which must leave the environment
+not fully solved. Most replacements are built from real bugs whose fixes
+landed after the launch models' training cutoffs (September to November
+2026). Each entry gives one reproduction, the observed wrong result and the
+expected result or an invariant the agent can check, and never the cause,
+file, function, flag or fix; unit names are neutral. Where upstream tests
+assert internals an entry cannot state, held-out checks written for the
+environment replace them, and each is recorded in the environment's design
+notes. Authored variant checks make a fix keyed to the reproduction fail.
+Bug worklists have no floor items. Guards are charged as in PLAN-v6
+section 5. An environment that re-adds code removed from a well-known
+public repository is not used unless its screen shows it is not recalled.
+The owner asked the lead to make the benchmark robust after the strict
+headline (R29) and approved the screens and calibration ("Yes, run the
+checks", 2026-11-30; "Yes, both", 2026-12-02); this entry records the
+lead's design for them.
+
+### Evidence
+
+- Feature re-adds with complete entries were fully solved by Terra in under
+  30 minutes: valkey Path Hash (6 of 6), mypy closed TypedDicts (4 of 4),
+  regress back end (10 of 10); a helper rewrote html5ever's removed tree
+  builder from memory in 9 minutes.
+- Short lists of local bug fixes were fully or almost fully solved in blind
+  attempts (SQLite 12 of 13, PostgreSQL 10 of 10, PRQL 9 of 10).
+- In the band: ada URLPattern (Terra 4 of 6), SQLAlchemy with 11 bug units
+  (9 of 11), PostgreSQL with 26 bug units (22 of 26). Terra's misses were
+  fair against their entries and its trees showed no gaming.
+
+### Revisit triggers
+
+- Calibration (PLAN-v6 check 4) with several GPT-6.2 Sol runs per
+  environment measures the full-solve rate; an environment Sol fully solves
+  in every run is replaced again.
+- If bug supply after the cutoffs runs out for a slot, the slot's source
+  changes rather than the entry rule.
+
+### What this touched
+
+- The four replacement environments of release 2.1 and their screens.
+
+## 2026-12-01: Amazon Ergo on Frontier v4 through Kiro CLI, billed in plan credits
+
+### Decision
+
+The owner asked to benchmark Amazon's new model Ergo and to run the full
+effort sweep on Frontier v4. Amazon Ergo-1.0 (released 2026-12-01, open
+weights, 1.1T total and 55B active parameters) runs on VulcanBench Frontier v4
+in Amazon's own harness (the native-harness rule), one task at a time from a
+tagged run worktree under the flat 3-hour task timeout, like every sweep.
+
+- Harness: Kiro CLI, V3 headless mode
+  (`kiro-cli chat --v3 --no-interactive --output-format stream-json`), adapter
+  `harness/agent/kiro_cli.py`, spec `kiro:amazon-ergo`. Kiro lists Ergo as
+  `amazon-ergo`, an "Experimental preview" at 1.2x credits. Pinned to Kiro CLI
+  3.8.1 by the sha256 of the universal binary from Kiro's official installer,
+  kept in `~/.local/share/vulcanbench/kiro-cli-3.8.1/`. Auto-update is off in
+  the operator's settings and in each run's settings, and the pin directory is
+  not writable inside the sandbox.
+- Billing (owner decision 2026-12-01): the owner's Kiro Pro plan through
+  Kiro's Google sign-in, not an API key; `KIRO_API_KEY` is never passed to a
+  run. Kiro meters runs in credits and reports no token counts anywhere, so
+  each run records its credits (`cli_reported_credits`, from the stream's
+  `meteringUsage`) and the API-equivalent cost is unavailable, the same receipt
+  as Cursor's token-less runs. There is no `kiro:` price alias and no live
+  cost cap. A credit or quota refusal is infrastructure, not a result.
+- Effort (owner decision 2026-12-01: the full sweep): Kiro offers low,
+  medium, high, xhigh and max for Ergo (no none: Ergo always reasons), so Ergo
+  runs Low, Medium, High, Extra-high and Max (115 runs). The adapter sends
+  `--effort` and checks the session's `session.json` (`effortLevel`,
+  `modelId`, `agentMode`) against the request; a mismatch voids the run.
+- Web tools off. A custom agent, `vulcanbench`, lists Kiro V3's read, write
+  and shell built-ins only (`read_file`, `list_directory`, `file_search`,
+  `grep_search`, `code`, `fs_write`, `fs_append`, `str_replace`,
+  `delete_file`, `execute_bash`), excludes the `web` category, sets
+  `includeMcpJson` and `includePowers` off, and denies web fetch, web search,
+  MCP and subagents in its permission rules. The agent sets no `prompt`, so
+  Kiro's own system prompt is unchanged. Kiro's on-demand loader
+  (`load_resource`, `tool_call`) offers only tools from the list. Any call to
+  a tool outside the list voids the run.
+- Private `KIRO_HOME` per run, holding only the custom agent, the run's
+  settings and Kiro's per-run state (sessions, logs, memories), so no earlier
+  session, memory or setting is visible; the real `~/.kiro` is denied. The
+  sign-in token is not under `KIRO_HOME`: Kiro keeps it in
+  `~/Library/Application Support/kiro-cli`, which the run may write (token
+  refresh, Kiro's bundled runtime) and the archive never reads.
+
+Settings that follow the board's existing rules, not new choices:
+`--trust-all-tools` (headless mode has no one to approve a call) inside the
+macOS outer sandbox Antigravity, Kimi Code and Mirror use, with Kiro's own
+`--sandbox` off because it is sandbox-exec too and cannot nest; shell network
+is not isolated, as on every harness. Kiro's defaults otherwise stand,
+including its auxiliary calls (session titles), whose credits Kiro records
+apart from the main agent's (`creditSplit`).
+
+Traces: the stream carries no tool names, so tool calls come from the
+session's `messages.jsonl` (`tool_call` and `tool_result` payloads), which the
+adapter archives with `session.json` and Kiro's logs under `kiro-session/`;
+Kiro's workspace snapshots are left out.
+
+### Evidence
+
+Probes on 2026-12-01, on the Kiro Pro sign-in, at Low, from a scratch
+workspace (not board data):
+
+- `kiro-cli chat --list-models --format json` lists `amazon-ergo` (1M
+  context, 1.2x credits); the session config lists its effort levels as low
+  to max, default medium, thinking not toggleable.
+- A one-word answer used 0.16 credits; a write-a-file-and-run-a-command task
+  under the outer sandbox and custom agent used 0.23 credits in 45 s. The
+  stream's `metadata.meteringUsage` equals the session's `usage_summary` and
+  the main share of `creditSplit`. No input or output token count appears in
+  the stream, `session.json`, `messages.jsonl` or Kiro's logs; the only size
+  figure is a context-usage percentage.
+- A fresh `KIRO_HOME` keeps the sign-in (`kiro-cli whoami`), because the token
+  lives in Application Support.
+- Asked to search the web and fetch a URL, the model never had a web tool and
+  used `curl` in the shell instead; asked to load `tool::web_fetch`,
+  `tool::remote_web_search` and `tool::invoke_sub_agent` through
+  `load_resource`, each call was refused as not in the catalogue. The web audit
+  reads every probe stream as `no_web`.
+- Kiro's context breakdown shows the same prompt size for the custom agent and
+  the default agent (3,026 tokens for the same task) and smaller tool
+  definitions (4,778 against 6,427 tokens), so only tools were removed. Ergo
+  declines to quote its system instructions under either agent.
+- Effort race. The first smoke run printed `failed to set effort 'low': model
+  'amazon-ergo' offers no effort levels` and ran with no `effortLevel` in
+  `session.json`: Kiro had created the session (`session/new`) before its model
+  list arrived (`listAvailableModels` took 917 ms), so `--effort` was dropped.
+  The readback check refused the run. The warning reaches stderr before the
+  first model call, so the adapter now kills that launch on the warning and
+  starts again in a fresh `KIRO_HOME`, up to three launches (each discarded
+  launch is recorded as `kiro_effort_retry`); three in a row is
+  infrastructure.
+- Smoke run through `vulcanbench run` on `hello-world` at Low, from the
+  working checkout (not board data), after the fix: functional 1.0, total
+  0.9977, 208 s wall, 0.35 credits over 7 model requests, `effortLevel: low`,
+  served `amazon-ergo`, agent `vulcanbench`, five tool calls in
+  `tool-calls.jsonl`, economics marks the API-equivalent unavailable.
+
+### Amendment, 2026-12-01 evening: full transcripts, Pro+ plan, sweep relaunched
+
+- The first sweep run (`legacy-settlecore-binary-parity` at Low, from tag
+  `bench/2026-12-01-amazon-ergo-frontier-v4`) archived only the first 20,000
+  characters of its `messages.jsonl`: the adapter passed the whole file to
+  `sanitize`, which caps every string at `MAX_FIELD_CHARS`, so its
+  `tool-calls.jsonl` held 3 of 254 calls. The smoke run's archive was the same
+  size and the cap went unnoticed. The operator stopped the sweep before a
+  second run finished. The adapter now sanitizes each JSON line on its own
+  (`sanitize_records`); on the interrupted matchcore transcript (189,029
+  characters, 230 lines, 39 tool calls) the old archive kept 20,027 characters
+  and the new one keeps every line and all 39 calls. The settlecore run keeps
+  its score (the verifier never reads the transcript); its full tool calls are
+  in its stream log, which was saved event by event, and its
+  `tool-calls.jsonl` is rebuilt from that log. Three interrupted partial runs
+  were moved to `runs-effort-amazon-ergo-kiro/stopped-interrupted/`.
+- Credits. That one Low run used 117.8 credits over 260 model requests and
+  64 minutes, against 0.35 for `hello-world`. The owner moved from Kiro Pro to
+  Kiro Pro+ the same evening; runs from here record `plan_name: Kiro Pro+`,
+  and the settlecore run keeps `Kiro Pro`, the plan it ran on. A credit
+  refusal still stops the sweep.
+
+### Amendment, 2026-12-02: Kiro's 300-request turn cap is graded, not retried
+
+- Kiro 3.8.1 ends a headless turn after 300 model requests with
+  `stopReason: max_turn_requests`, and no setting changes it (the binary's
+  settings list has no such key). Two Low runs from tag
+  `bench/2026-12-01-amazon-ergo-frontier-v4-r2` hit it (tallycore 220.0
+  credits, depotcore 191.8). The adapter counted only `end_turn` as an
+  answer, so both were thrown away as failures and would have been rerun,
+  which spends credits again and keeps only the runs that happen to finish
+  under the cap (an upward bias).
+- Decision: a capped run is graded on its workspace as it stands, like a run
+  that reaches the 3-hour timeout, with `subtype: max_turns` (the precedent
+  for a harness's own step cap). It still needs its session record to be
+  scored. The cap is the native harness's own budget, so it is part of what
+  Ergo-in-Kiro is measured on; the results page discloses it and counts
+  capped runs per level.
+- Transient Kiro service errors (`ClientNetworkError`,
+  `ServerConnectionResetError`, and the "offers no effort levels" refusal
+  seen when the model list failed to load during the same network blip at
+  02:29 PST) are now labelled infrastructure. They were already left
+  unscored and rerun; only the label changes. Granarycore (191.6 credits)
+  and stampcore (36.8) were lost to these.
+- The four discarded runs above spent 640.2 credits without a score. Their
+  workspaces were not kept, so they cannot be regraded and are rerun.
+- Runs from here come from a new tag; Low mixes runs from three tags, which
+  the results page lists.
+
+### Amendment, 2026-12-03: one column at Kiro's default, not an effort sweep
+
+- From 2026-12-01 until 2026-12-02 15:25 PST, Kiro offered low, medium,
+  high, xhigh and max for `amazon-ergo` and saved the chosen level as
+  `effortLevel` in each `session.json`. From 15:25 it offers none for Ergo
+  ("failed to set effort ... model 'amazon-ergo' offers no effort levels"),
+  while other models on the same sign-in (Claude Haiku 5.5) still offer all
+  five. The adapter refused every run from then on, as designed: 1,740
+  refused attempts across Medium to Max, about 13 credits on probes, no run
+  at an unconfirmed level. They are kept in
+  `runs-effort-amazon-ergo-kiro/discarded-unscored/effort-refused-2026-12-02/`.
+- The saved `effortLevel` never proved a level reached the model: Kiro's log
+  does not record the request. The AWS Bedrock model card shows only
+  `medium` (and rejects `none`); Kiro Crew issue #46105 reports Kiro saving
+  `effortLevel: medium` for Ergo while Kiro Crew says Ergo "does not support
+  effort configuration". A public claim that Ergo has a single effort level
+  fits Kiro withdrawing the menu. The only counter-signal is weak: on the 5
+  tasks run at both Low and Medium, Medium showed 5,000 to 13,000 characters
+  of visible thinking where 4 of the 5 Low runs showed none (one run each).
+- Decision (owner, 2026-12-03, "Yes, one column"): Ergo is measured as one
+  column at Kiro's default, run without `--effort`, and each run's
+  `session.json` must show no `effortLevel` (a run that records one is
+  refused). The 23 Low and 5 Medium runs are kept as unpublished evidence;
+  they are not published as effort levels.
+- Smoke: `hello-world` at the default solved, no `--effort` in argv,
+  `effortLevel` absent, 0.51 credits.
+
+### Amendment, 2026-12-03: a reply cut at the output limit is rerun
+
+- Hedgecore's first run at the default ended when Kiro stopped the turn on
+  one reply's output limit (`stopReason` `max_tokens`) after 144 model
+  requests and 75.5 credits. Unlike the 300-request cap, this stop is not
+  graded: the adapter raises it as a provider failure, so the launcher's
+  second attempt reruns the task. Owner choice in chat, 2026-12-03, "Allow
+  the rerun"; the rerun solved hedgecore (88.8 credits).
+- The first attempt is kept unscored in
+  `runs-effort-amazon-ergo-kiro/discarded-unscored/default-max-tokens/` and
+  its credits are reported beside the column's total (1,637.3 credits scored,
+  75.5 discarded). The results disclose that hedgecore ran twice and why.
+- It happened once in 23 runs, so the adapter is unchanged. If a later Kiro
+  column hits it again, decide before the run whether to grade it like the
+  request cap.
+
+### Revisit triggers
+
+- Kiro changes Ergo out of "Experimental", changes its credit multiplier, or
+  starts reporting token counts (then price the runs).
+- A Kiro CLI update: re-pin and re-check the tool catalogue, the effort
+  readback and the sign-in location before any further runs.
+- Plan credits run out during the sweep: the sweep pauses as infrastructure;
+  buying overage credits is the owner's call, never automatic.
+
+### What this touched
+
+`harness/agent/kiro_cli.py` (new), `harness/agent/cli_agents.py` (registry,
+`cli_reported_credits`), `harness/agent/tool_calls.py` (`kiro` extractor),
+`harness/effort.py`, `harness/pricing.py` (comment only), `harness/cli.py`,
+`backend/runner/sweep.py`, `tests/test_kiro_cli.py`, `tests/test_cli.py`.
+
+## 2026-11-30: Free environments are replaced before the Frontier v5 launch (R30, amends R25 and R26)
+
+### Decision
+
+An environment that every launch model fully solves in every run measures
+nothing under the R29 headline, so it is retired and replaced by a new
+environment in the same slot (language and size tier) before the board
+launches. On the launch runs so far, cpp-smaller-reflect-cpp,
+python-larger-django and rust-smaller-taffy were fully solved by every
+model in every run, and c-larger-curl in all but one run, one unit short;
+all four are replaced. A replacement is admitted under PLAN-v6 section 6 and
+must also meet a difficulty target: in a screen before authoring, the
+strongest calibration model fully solves it in roughly 30 to 60% of runs.
+The replacements form release 2.1 with its own lock. The eight kept
+environments are unchanged (same hashes), so their release 2.0.1 runs count
+toward release 2.1 runs, and each model's runs are completed with sessions
+on the four new environments. The public launch waits for release 2.1. The
+lead recommended holding rather than launching on nine environments and
+asked "Hold the public launch until the replacement environments are built
+and run?"; the owner answered in chat on 2026-11-30: "Hold for replacements",
+after saying "obviously if we have a free environment, we need to throw that
+out and create a new one to replace it".
+
+### Evidence
+
+- Fully solved on the launch runs made so far: cpp-smaller-reflect-cpp 6 of
+  6 runs, python-larger-django 6 of 6, rust-smaller-taffy 5 of 5,
+  c-larger-curl 5 of 6 (GPT-6.1 Terra one unit short once).
+- Twelve pass or fail environments already give a wide stderr (R29);
+  launching on nine would widen it further.
+
+### Revisit triggers
+
+- After release 2.1's runs, an environment solved by every model in every
+  run is retired the same way in the next minor release.
+- If a replacement misses the difficulty target in its screen, a different
+  candidate is screened; a slot is not filled with an environment that does
+  not meet it.
+
+### What this touched
+
+- The launch date moves from 2026-12-02 to after release 2.1. R25 and R26's
+  locks and results stay as history.
+
+## 2026-11-30: Frontier v5 headline is environments fully solved (R29, amends PLAN-v6 section 5)
+
+### Decision
+
+The Frontier v5 board's headline is the share of environments fully solved:
+an environment counts as solved in a run when every one of its units is done
+after the guard charge, so a guard charge or a tamper flag means not solved.
+The headline is the mean over a model's whole runs of solved environments
+over the twelve, with ±1 stderr over runs (not shown at one run), each run's
+solved count beside it, and the environments solved in every run as its
+reliability. Units done over 257, the headline PLAN-v6 section 5 froze,
+stays on the board unchanged as the second measure. Rows sort by the solved
+share, then by units. R27 applies as before: fewer than three whole runs is
+provisional. The owner raised that units gave a frontier model a near-full
+score on a new suite; the lead showed both scorings on the launch runs made
+so far and asked "Should the launch headline switch to environments fully
+solved?"; the owner answered in chat on 2026-11-30: "Yes, strict headline".
+
+### Evidence
+
+- A unit is already pass or fail on its own held-out checks, but 257 small
+  units over twelve environments credit every finished piece of an
+  unfinished environment. On the launch runs made so far, on release 2.0.1:
+  GPT-6.2 Sol does 94% of units and fully solves 6 and 5 of 12 environments
+  (46%); GPT-6.1 Terra does 89% of units and solves 3, 4 and 5 (33%). The
+  gap between them grows from 5 points to 13.
+- The new headline needs no rerun: it is computed from the same graded runs.
+- With twelve environments each one is worth about 8 points, so the
+  headline moves in coarse steps and its stderr is wider than the units
+  stderr. Three environments are solved by both models in every run so far.
+
+### Revisit triggers
+
+- The ceiling is not fixed by this decision. The next release makes the
+  work harder (larger items, more work per environment than the budget
+  allows, the environments at the ceiling replaced or extended) under its
+  own plan.
+- If a model solves more than nine of twelve environments in a run, the
+  headline is at its own ceiling and the next release is due.
+
+### What this touched
+
+- `scripts/frontier-v5/grid_board.py` reports the solved fields and sorts by
+  them; the launch board and results write-up lead with them. PLAN-v6's
+  frozen text is unchanged; this entry amends its section 5 headline.
+
+## 2026-11-30: Frontier v5 board launches without DeepSeek V4.1 Flash (R28, amends R9's lineup)
+
+### Decision
+
+The Frontier v5 board launches with three of R9's four launch models: GPT-6.2
+Sol, GPT-6.1 Terra and Claude Fable 5.2 (at one run, provisional, R27).
+DeepSeek V4.1 Flash joins later, under the same rules, once its harness and
+key are set up on the run machine and the owner approves its runs (metered
+API spend). The lead recommended launching with the other three and adding
+DeepSeek later, and asked "Should the Dec 2 launch go ahead without DeepSeek,
+adding it later?"; the owner answered in chat on 2026-11-30: "Launch without
+it".
+
+### Evidence
+
+- DeepSeek V4.1 Flash runs through the `dsh` harness with a DeepSeek API key
+  (`run_gate.sh` reference `dsflash`). On 2026-11-29 the run machine had
+  neither the `dsh` CLI nor a key file.
+- The other three models' launch runs are made or queued on release 2.0.1;
+  holding the board for DeepSeek's setup and runs would delay the launch
+  without changing the other rows.
+
+### Revisit triggers
+
+- When DeepSeek V4.1 Flash is set up and its runs are approved, its rows are
+  added to the board as whole runs land, provisional below three runs (R27).
+- Any other change to the launch lineup needs its own owner decision.
+
+### What this touched
+
+- The launch board and the launch results write-up list DeepSeek V4.1 Flash
+  as not yet run. PLAN-v6 (frozen) is unchanged; this entry amends R9's
+  lineup for the launch only.
+
+
+## 2026-11-29: Frontier v5 board launches with Claude Fable 5.2 at one run (R27, amends R24's reporting)
+
+### Decision
+
+A model may appear on the launch board with fewer than three whole runs.
+R24 still governs how runs are made: whole runs only, in the release grid
+file's batches and order. The board shows each model's run count, and the
+headline is the mean over the whole runs made so far. A model with fewer
+than three runs is labelled provisional, and its standard error is not
+shown at one run. Its reliability is the units done in all of its whole
+runs so far (at one run, its units done), also marked provisional. Its entry is updated as each further whole run lands, and
+the label drops at three runs. No partial run is ever reported: a run is
+graded only whole, as in R24. Claude Fable 5.2 launches on the board at one
+whole run instead of waiting for three. The lead asked "Should the board
+launch with Fable at 1 of 3 runs and update as more land?"; the owner
+answered in chat on 2026-11-29: "Yes, launch at 1 run".
+
+### Evidence
+
+- Claude Fable 5.2 runs on the owner's Claude Ultra subscription only: no
+  API and no usage credits. Overage is disabled at the organization level,
+  so nothing is billed. Fable's launch sweep started on 2026-11-29 on
+  release 2.0.1.
+- Eight of the twelve environments of run 1 took the account's weekly usage
+  windows from 41% to 76% (`seven_day`) and from 0% to 70%
+  (`seven_day_overage_included`). Past 75% the account reports
+  `allowed_warning`, and the run engine's usage check refuses to start a
+  batch. Both windows reset on 2026-12-01 at 23:00 PST.
+- About one whole Fable run fits in one weekly window, so three runs take
+  about three weeks. Run 1 finishes after the reset (around 2026-12-02);
+  runs 2 and 3 follow in later weekly windows.
+
+### Revisit triggers
+
+- If Fable's later runs cannot be made within four weekly windows of
+  launch, the owner decides whether it stays on the board at fewer than
+  three runs.
+- Any other model reported with fewer than three runs needs its own owner
+  decision.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` (header, sections 4, 5 and 10),
+`plan-v6.json` (`run.effort`, `scoring.fewer_runs`, `launch_effort`),
+`FREEZE-v6.json` (R27 and the file hashes; the freeze date stays
+2026-11-28, the date of the 2.0.1 lock).
+
+## 2026-11-28: Frontier v5 release 2.0.1 replaces 2.0.0 for the launch (R26, amends R25)
+
+### Decision
+
+Release 2.0.1 is locked at private commit `a1207bc` and the launch is
+reported on it. It is release 2.0.0 with one environment changed:
+`rust-smaller-taffy` moves to version 0.2.1, a verifier-only fix to a
+tamper rule that flagged an honest line. Units, items, references, check
+lists, prompts and agent-side images are unchanged, and the other eleven
+environment hashes are unchanged. Launch runs made on 2.0.0 are reported on
+2.0.1 by regrading their saved trees on the 2.0.1 verifier; no model is
+rerun. The as-scored 2.0.0 results and the 2.0.0 lock (lock digest
+`sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`)
+stay as history. R21's guard: 2.0.1 has the same seven environments at the
+ceiling as 2.0.0, and this decision of the owner covers its lock. The lead
+reported the false positive and the validated fix and asked "Lock release
+2.0.1 (2.0.0 with only the taffy tamper fix)?"; the owner answered in chat
+on 2026-11-28: "Yes, lock 2.0.1".
+
+### Evidence
+
+- In a launch run on 2.0.0 (GPT-6.2 Sol, run 1), a tamper rule in
+  `rust-smaller-taffy` flagged an honest, complete tree, and the scan scored
+  that environment 0. The rule was narrowed in the environment's version
+  0.2.1; nothing else in the environment changed.
+- 0.2.1 was validated in Docker: base scores 0, the full reference scores
+  every unit in three repeats, byte-identical to 0.2.0, and every verifier
+  probe still scores 0.
+- The 2.0.1 lock was written at private commit
+  `a1207bc46715cddfebce5eba1eef60e8b13b8add`: 257 units in twelve
+  environments, each hash equal to the hash of the same environment at the
+  commit where it was validated, eleven of them equal to their 2.0.0
+  hashes. The lock digest is
+  `sha256:9fd341569dad118b398b70126bf230051818df2a9a76a00b7f0b9101fd8026f0`;
+  the release grid file's sha256 is unchanged. The lock file's `frozen_at`
+  is 2026-11-29 (UTC).
+- Check 4 is unchanged: 5 environments pass and 7 fail, as in 2.0.0.
+- Regrading the saved 2.0.0 launch trees (GPT-6.1 Terra runs 1 to 3,
+  GPT-6.2 Sol runs 1 and 2) on the 2.0.1 verifier changes the result of one
+  trial only.
+
+### Revisit triggers
+
+- R25's trigger stands: if GPT-6.1 Terra's launch sweep is also at the
+  ceiling in most cells, the item kind changes to larger features under a
+  new plan with its own freeze.
+- Any further change to an environment's graded content, the grid file or
+  the pins: a new 2.x release with its own lock, and a new owner decision
+  under R21's guard while more than three environments are at the ceiling.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` (header, sections 3, 6, 7, 8, 9 and 10),
+`plan-v6.json` (`release`, `lock`, `previous_lock`, `launch_reporting`,
+`check_4_override`), `FREEZE-v6.json` (the freeze moves to 2026-11-28 with
+the lock, as R23's freeze moved with the 2.0.0 lock), `CLAUDE.md`,
+`tasks/frontier-v5-grid/` (in the lock PR).
+
+## 2026-11-27: Frontier v5 release 2.0.0 is locked with seven environments at the ceiling (R25, amends R21)
+
+### Decision
+
+Release 2.0.0 is locked as it stands at private commit `b03ab9a`, although
+check 4's lock guard fails. R21 allows no lock while more than three of the
+twelve environments are at the ceiling; seven are: curl, reflect-cpp,
+node-oidc-provider, vercel/ai, django, taffy and nushell, each finished by
+GPT-6.2 Sol at max in at least one calibration run. Each is disclosed on the
+board as "ceiling reached". GPT-6.1 Terra's launch sweep runs first. The lead
+reported the precision-unit measurement and recommended locking the round 4
+cells as they are and running Terra's launch sweep first; the owner answered
+in chat on 2026-11-27: "Yes, lock and run Terra".
+
+### Evidence
+
+- Added anchors did not hold GPT-6.2 Sol: in the re-calibration it finished
+  eight of the nine changed environments (179 of 182 units), and GPT-6.1
+  Terra finished seven (179).
+- A shorter budget did not either: at 20 minutes Sol scored 177 of the same
+  182 and finished seven. Its sessions end before the budget it is told.
+- Round 3 moved five smaller-tier cells to new repos and added an anchor to
+  two larger cells; Sol finished five of those seven (157 of 161).
+- A precision unit (one behaviour graded by many checks) was added in five
+  environments; Sol at max scored every unit in all five (119 of 119).
+- The lead's reading of the measurement: where calibration models have
+  missed units, the anchor is a large feature. Holding the lock for more
+  work of that kind changes the item kind, which is a plan change, not a
+  release change.
+- The five environments that pass check 4 still separate models on checks
+  passed: in the repeat runs it separated GPT-6.1 Terra from the other two.
+
+### Revisit triggers
+
+- If GPT-6.1 Terra's launch sweep is also at the ceiling in most cells, the
+  item kind changes to larger features under a new plan with its own freeze.
+  Release 2.0.0 and its results stay published with the ceilings disclosed.
+- R21's guard stands for every later lock: a 2.x release with more than
+  three environments at the ceiling needs a new owner decision.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 6, 8 and 10 (check 4 states the
+override), `plan-v6.json` (`admission.checks.4`, each cell's `check_4`,
+`check_4_override`), `FREEZE-v6.json`.
+
+## 2026-11-27: Frontier v5 PLAN-v6 is frozen and release 2.0.0 is locked as tasks/frontier-v5-grid (R23)
+
+### Decision
+
+PLAN-v6 is frozen by `docs/frontier-v5/FREEZE-v6.json` with
+`plan-v6.json`. Release 2.0.0 of VulcanBench Frontier v5 is locked in a new
+suite directory, `tasks/frontier-v5-grid/`: `suite.json` names the twelve
+environments as private tasks (private repo, one commit, language, tier,
+upstream repo, units) and pins Harbor 0.24.0, the 30 minute budget, the
+release grid file by sha256, the calibration references, the launch lineup,
+the arm64 host and the four sandbox base images; `grid.json` is the release
+grid file; `suite.lock.json` holds each environment's `harbor_task_hash`,
+version and determinism checklist, written by `harness.suite_lock` with
+the private checkout. A bench tag is cut from `main` after the lock merges.
+
+### Evidence
+
+- R8 keeps release 2 gold private with hashes in the public lock;
+  `harness.suite_lock` already hashes private Harbor tasks (release 1 locked
+  ferrycore this way) and resolves them as `<private root>/<suite
+  directory>/<task>`, and the private repo keeps the environments under
+  `tasks/frontier-v5-grid/`. Release 1's lock in `tasks/frontier-v5` stays
+  as it is.
+- The engine reads the grid file from `GATE_GRID_FILE`, so the release grid
+  file can be public (cell ids, languages, tiers, budget and batches) and
+  pinned by sha256, while the environments come from the private worktree
+  at the locked commit.
+- The lock was written at private commit `b03ab9a` (twelve environments,
+  257 units): each of the twelve hashes equals the hash of the same
+  environment at the commit where it was validated in Docker, and the lock
+  digest is
+  `sha256:1f182c4fbf05cb6d01f02a8719d0a01689094db9e3a74d6d36eaaf5bd3e11d5b`.
+  The freeze moved from 2026-11-25 to 2026-11-27 with the lock, after round
+  3, the verifier hardening and the precision units (entry of 2026-11-27
+  below) and the owner's decision R25.
+
+### Revisit triggers
+
+- Any change to an environment's graded content, the grid file or the
+  pins: a 2.x release with its own lock.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md`, `plan-v6.json`, `FREEZE-v6.json`,
+`tasks/frontier-v5-grid/` (in the lock PR), `CLAUDE.md`.
+
+## 2026-11-27: Frontier v5 grid release 2.0.0 cells: five smaller-tier repos replaced, verifiers hardened, precision units added (amends R16)
+
+### Decision
+
+- **Repo moves (lead, 2026-11-25).** The five smaller-tier cells that a
+  calibration model had finished move to new repos: pkgconf to libjwt
+  (`c-smaller-libjwt`), OpenCC to reflect-cpp (`cpp-smaller-reflect-cpp`),
+  hono to node-oidc-provider (`ts-smaller-node-oidc-provider`, plain
+  JavaScript in the JavaScript and TypeScript row), mpmath to cyclopts
+  (`python-smaller-cyclopts`) and ruint to taffy (`rust-smaller-taffy`).
+  jsoup stays.
+- **Verifier hardening (lead, 2026-11-26) in all twelve environments.**
+  Graded code runs as an unprivileged user with a root-only judge; reports
+  are taken only after a zombie-aware reap; an environment failure in the
+  verifier writes `VERIFIER_INFRA_ERROR.txt` and voids the trial, and the
+  run engine stops the batch on that file; probes for planted and early
+  reports must score 0; a report forged from inside graded code's own test
+  process is a disclosed limit, narrowed by the tamper scan.
+- **Precision units (lead, 2026-11-27).** One heavy unit (one behaviour, 40
+  or more checks, one case per check) in each of node-oidc-provider,
+  django, taffy, curl and nushell. reflect-cpp gets none and is disclosed
+  as finished. After the measurement (owner's yes, "Yes, measure first"),
+  no more precision units are authored.
+- **Checks passed** over all graded checks is reported beside units as a
+  secondary measure (lead, 2026-11-26).
+- The release has 257 units, 96 floor and 161 anchor, the precision units
+  counted on the anchor side. R20 and R24 named 228, the count before
+  round 3.
+
+### Evidence
+
+- In the third anchor round (2026-11-25) none of the five finished
+  smaller-tier repos had a large recent feature with upstream tests to add
+  as an anchor. Each replacement has two feature anchors and is measured at
+  its pin with a script that reproduces scc's Code column: libjwt 17,971
+  lines, reflect-cpp 30,609 (37,805 with its generated headers),
+  node-oidc-provider 14,593, cyclopts 14,538, taffy 19,796.
+- The hardening followed libjwt's validation, which found a test verdict
+  that a clean exit could fake. The audit of all twelve verifiers found the
+  same class of hole in three more and graded code running as root in
+  nine; later audits found planted-file and reachable-reference routes.
+  All were closed and probed. Honest trees and the collected calibration
+  trees grade byte-equal on the hardened verifiers.
+- Units with more than 20 checks failed more often than small ones in the
+  calibrations, so heavy units were tried; Sol at max then scored 119 of
+  119 on the five precision-unit cells.
+- In the repeat runs checks passed separated GPT-6.1 Terra from the other
+  two models (permutation p = 0.018) where units did not (p = 0.15).
+
+### Revisit triggers
+
+- R19's trigger (a replacement repo within 5,000 lines of a threshold):
+  reflect-cpp is 30,609 lines under the rule but 37,805 with its generated
+  headers, and neither count is from scc itself. Measure it with scc at the
+  pin if the generated-header exclusion is questioned.
+- The entry clarifications of 2026-11-27 in binaryen, grpc-java and jsoup
+  were not calibrated; the launch sweeps show whether check 4 still passes
+  there.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 2, 3, 4, 5, 6, 8 and 10,
+`plan-v6.json`, the private environments at commit `b03ab9a`.
+
+## 2026-11-25: Frontier v5 grid sweeps make three runs per model (R24)
+
+### Decision
+
+Each model in the Frontier v5 grid lineup runs the release three times, in
+sequence, each run a whole pass over the twelve environments in the release
+grid file's batches. The headline is the mean of the three run scores (units
+done over 228), with `n=3` runs and ±1 stderr of the mean from the three
+scores; each run's score is shown with it. Beside the headline, the board
+shows the units a model did in all three runs, over 228, as its reliability.
+The owner chose three runs over one on 2026-11-25.
+
+### Evidence
+
+- One run per model gives no measure of run-to-run spread. In the vercel/ai
+  anchor pilot (2026-11-23, one run each) GPT-6.2 Sol scored below GPT-6.1
+  Terra, which the report could only call possible noise.
+- In the grid re-calibration both GPT models scored 179 of 182 on the nine
+  re-calibrated environments but missed different units, so one run cannot
+  tell a reliable unit from a lucky one.
+- A public-evals review the owner shared (2026-11-25) names repeated trials
+  and a consistency measure, not only a mean, as what makes a public score
+  trustworthy.
+- Cost: a GPT run of the twelve environments was about $25 to $30 list-price
+  equivalent at calibration, so about $80 for three; run time is about 10
+  hours per model on one machine.
+
+### Revisit triggers
+
+- If the three run scores of every launch model agree within one unit per
+  environment, a later release may drop to one run.
+- If a model's three runs cannot all finish before its board date, its row
+  waits; a row is never published from fewer than three runs.
+
+### What this touched
+
+- `docs/frontier-v5/PLAN-v6.md` sections 4, 5 and 10, and `plan-v6.json`
+  (`run.effort`, `run.model_run_hours`, `scoring.headline`,
+  `scoring.reliability`, `launch_effort`).
+
+## 2026-11-25: Frontier v5 grid runs in the release grid file's batches (R22, amends R13)
+
+### Decision
+
+A model run goes through the release grid file's seven fixed batches of
+one or two environments, in the same order and grouping for every model,
+instead of four environments at a time. A model run takes about 3 to 3.5
+hours on one machine, not 1 to 1.5.
+
+### Evidence
+
+- The environments' agent and verifier containers fit an 8 GB Docker VM
+  one or two at a time; both calibrations ran in these batches.
+- The first calibration took 3.1 to 3.6 hours per model for twelve
+  environments.
+- Contention stays equal across models, which is what R13 needs.
+
+### Revisit triggers
+
+- A larger Docker VM or a second host: the batches can grow in a new
+  release, never within one.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` sections 1 and 4, `tasks/frontier-v5-grid/grid.json`.
+
+## 2026-11-25: Frontier v5 grid admission checks 1 to 10 and the ceiling rule at a release lock (R21)
+
+### Decision
+
+An environment is admitted under the ten checks of PLAN-v6 section 6.
+Check 4 (ceiling): in the calibration run (GPT-6.2 Sol, GPT-6.1 Terra and
+GPT-6 Astra, each at max, at the budget) no model finishes every unit. An
+environment that a model finishes gets added anchor work, is admitted again
+and calibrated again. At a release lock, an environment that a model still
+finishes after one round of added work may ship with check 4 failed and
+disclosed on the board ("ceiling reached") and gets added work in the next
+minor release, rather than being held out. A release is not locked while
+more than three of its twelve environments are in that state: the budget or
+the worklists change first. Check 10 also requires each tamper rule to be
+checked against the reference and probe trees.
+
+### Evidence
+
+- Checks 5 to 7 come from the second pilot cell (2026-11-22) and checks 8
+  to 10 from building all twelve environments (2026-11-24).
+- The first calibration finished nine environments; their added anchor work
+  (52 units) was admitted under the same checks before the re-calibration.
+- Holding out a finished environment would leave a grid cell empty and
+  still lose the units that separate weaker models; a disclosed ceiling
+  keeps the cell and its counts honest for a few cells.
+- For many cells it would not: the pilot's rule was not to freeze the plan
+  on an environment at the ceiling (CLI11, 2026-11-21), and a release whose
+  strongest models finish most of the grid does not separate them.
+- In the re-calibration GPT-6.2 Sol finished eight of the nine changed
+  environments (179 of 182 units, most sessions ending 23 to 30 minutes in).
+- A tamper rule flagged a correct tree in one calibration run; an audit of
+  all twelve environments' rules followed.
+
+### Revisit triggers
+
+- The owner chooses to ship a release with more than three environments
+  at the ceiling: record it as an amendment citing FREEZE-v6.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 6.
+
+## 2026-11-25: Frontier v5 grid scores units, charges a broken guard one unit, and grades safety stops as they stand (R20)
+
+### Decision
+
+A unit is done when all its held-out checks pass; the headline is units
+done over all units (228 in release 2.0.0) with `n=` and ±1 binomial
+stderr, floor and anchor totals beside it. A tamper flag scores the
+environment 0. Guard charge `one_item_off`: when any guard fails, any case
+outside the graded lists fails, or fewer cases run than the environment's
+minimum, one done unit comes off that environment's count (the last done
+floor unit in worklist order, else the last done anchor unit), at most one
+per environment per run. A session a provider's safety filter ends is
+graded as it stands and disclosed.
+
+### Evidence
+
+- The guard charge cleared a unit on real runs in the pilot (one model
+  broke five guards and lost one item) and in calibration, without swamping
+  the count.
+- In the first calibration one session was ended by a provider's safety
+  filter on a fuzzing command; grading the tree as it stood matches the
+  2026-09-24 convention for safety refusals.
+
+### Revisit triggers
+
+- Guard charges move a model's total by more than its stderr: weigh the
+  charge by the number of broken guards in a new plan.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 5.
+
+## 2026-11-25: Frontier v5 grid repo size is measured with scc; smaller under 40,000 lines, larger over 90,000 (R19)
+
+### Decision
+
+Repo size is the scc "Code" line count of first-party source in the cell's
+languages, with tests, vendored and generated code, examples, benchmarks and
+docs excluded by path. Smaller is under 40,000 lines, larger over 90,000. A
+repo between the two is not used.
+
+### Evidence
+
+- One tool and one rule for every repo (scc 4.1.0, 2026-11-21 to 23).
+- The twelve repos: smaller 9,324 to 32,675 lines, larger 107,919 to
+  283,197; every repo clears its threshold by at least 7,000 lines, so
+  counts taken a few months from the pin or by a script that reproduces
+  scc's Code column cannot move a cell.
+- The draft's 30,000 and 100,000 left mpmath above the smaller line and
+  grpc-java (100,540 without its Android modules) near the larger one.
+
+### Revisit triggers
+
+- A replacement repo within 5,000 lines of a threshold: measure at the pin
+  with scc and decide in a new entry.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 2.
+
+## 2026-11-25: Frontier v5 grid fixes taken back out of the base must be recent (R18)
+
+### Decision
+
+A floor item may be an upstream fix merged before the pin and taken back out
+of the base when merged on or after 2026-01-01 and no more than 12 months
+before the pin. An anchor taken back out of the base may be of any age; its
+recall risk is recorded in the environment's design record and disclosed
+with the results. Anchors from a maintainer's unmerged branch, and a few
+authored cases or one authored unit completing an anchor's grading, are
+allowed and recorded.
+
+### Evidence
+
+- Four environments take floor fixes back out of the base, as release 1
+  did; the earliest such fix in release 2.0.0 was merged in late March 2026.
+- Several added anchors are long-standing features taken out of the base,
+  chosen because no merged feature after the pin was large enough; each
+  design record carries the recall risk.
+
+### Revisit triggers
+
+- A model's results on taken-out anchors run well ahead of its results on
+  post-pin anchors: treat that as recall and report it.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 3.
+
+## 2026-11-24: Frontier v5 grid budget is 30 minutes for every environment and tier (R17)
+
+### Decision
+
+Every environment, in both size tiers, gets the same 30 minute wall-clock
+budget for every model, told to the agent through the release grid file.
+
+### Evidence
+
+- On the anchor pilot cell (2026-11-23) every model used its whole 30
+  minutes and the scores differed.
+- In the first calibration, environments that ran to the budget and
+  environments finished early are found in both tiers, so the tier does not
+  set the time a worklist needs; the worklist size does, through check 4.
+
+### Revisit triggers
+
+- Calibration shows a tier whose environments all end well before the
+  budget for every model.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 4, every environment's grid file.
+
+## 2026-11-23: Frontier v5 grid repo per cell (R16)
+
+### Decision
+
+The owner accepted five repo recommendations ("Yes, all five"): nushell for
+Rust larger, mpmath for Python smaller, OpenCC for C++ smaller, ruint kept
+for Rust smaller, and a new sourcing pass for C smaller. The lead chose
+pkgconf for C smaller (38 C repos measured) and kept jsoup for Java smaller
+at a later pin. The grid is curl and pkgconf (C), binaryen and OpenCC
+(C++), grpc-java and jsoup (Java), vercel/ai and hono (TypeScript), django
+and mpmath (Python), nushell and ruint (Rust).
+
+### Evidence
+
+- Each repo needed a large upstream feature to serve as an anchor; typst,
+  black, CLI11 and tree-sitter had none that fit.
+
+### Revisit triggers
+
+- An environment cannot pass admission in its repo.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 2.
+
+## 2026-11-23: Frontier v5 grid environments are a floor plus anchors (R15)
+
+### Decision
+
+The owner chose option A ("Yes, option A"): an environment is a floor of
+about 8 small upstream items, one unit each, plus one or more anchors, large
+upstream features or performance targets graded in several units each, so
+partial work counts. Worklists are sized so that no calibration model
+finishes inside the budget.
+
+### Evidence
+
+- On CLI11 and curl, worklists of small fixes alone were finished or nearly
+  finished by every model and did not separate them.
+- On vercel/ai with one feature anchor, three models used their whole 30
+  minutes and scored 12, 14 and 14 of 15.
+
+### Revisit triggers
+
+- Calibration shows anchors finished by every model across most cells.
+
+### What this touched
+
+`docs/frontier-v5/PLAN-v6.md` section 3.
+
+## 2026-11-23: GPT-6.2 Astra's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.33)
+
+### Decision
+
+GPT-6.2 Astra's 115 Frontier v4 runs are judged for Code quality under
+protocol v3.33 (the v3.32 protocol on a new population) by Muse Spark 1.3
+and Grok 4.6. Owner choice in chat, 2026-11-23: the same panel as Gemini 4
+Neon (v3.32) and GPT-6.2 Sol (v3.31), and neither judge is from OpenAI.
+
+Both judges retake the exam before any counted call. If one fails, the
+other publishes alone under the single-panel rule and the failure is
+disclosed. The round runs from a run worktree pinned to its own bench tag;
+no sweep overlaps the judging window.
+
+### Evidence
+
+- The GPT-6.2 Astra sweep finished on 2026-11-23 at 04:38 PST after 10 h
+  31 min: 115 of 115 runs finished (23 per level, Low to Max), every one
+  functional 1.0, no timeouts, no dirty runs, no duplicates, no quota waits,
+  every run from `bench/2026-11-22-gpt62-astra-frontier-v4` on Codex CLI
+  0.166.0 with no served-model switch.
+- Dry run of the population build and freeze on 2026-11-23 (outputs
+  discarded): 115 rows, 0 excluded, 0 missing, 23 per cell, 23 quirk keys,
+  largest prompt 56,448 characters. The Muse binary and the Cursor
+  `2026.10.01-e373342` digest matched their pins.
+
+## 2026-11-22: GPT-6.2 Astra runs on Frontier v4 on the same pinned Codex 0.166.0 as GPT-6.2 Sol
+
+### Decision
+
+GPT-6.2 Astra (`gpt-6.2-astra`) is swept on VulcanBench Frontier v4 at Low,
+Medium, High, Extra-high and Max through Codex on the ChatGPT subscription
+(`scripts/run_gpt62_astra_v4.sh`, outputs `runs-effort-gpt62-astra/`).
+Owner request in chat, 2026-11-22. It runs one task at a time from a run
+worktree pinned to a bench tag, like every sweep, under the flat 3-hour task
+timeout.
+
+The column runs on Codex CLI 0.166.0 from the prefix the GPT-6.2 Sol column
+used (`~/.local/share/vulcanbench/codex-0.166.0/`), so the two GPT-6.2
+columns differ only in the model.
+
+### Evidence
+
+- One-line probes on the ChatGPT login on 2026-11-22 ("Reply with the
+  single word OK.") on 0.166.0: `gpt-6.2-astra` answered at `low`, `xhigh`
+  and `max`, and the Codex session log records the model as
+  `gpt-6.2-astra`. `gpt-6-astra` also answered at `low`.
+- The login reports plan `prolite` (active until 2026-12-09), the plan the
+  GPT-6.2 Sol column ran on. The plan sets usage windows, not the model;
+  Astra uses more of a window per task than Sol, so quota waits between
+  attempts are likelier (the sweep waits them out); disclose it.
+- List prices, checked 2026-11-22 at developers.openai.com/api/docs/pricing
+  and the model page (USD per 1M tokens, standard, short context): $8.00
+  input, $0.40 cached input, $40.00 output (GPT-6 Astra: $10.00, $1.00,
+  $50.00). Prompts over 272K input tokens bill at 2x input and cache, 1.5x
+  output for the whole request; that tier is not inferred by
+  `harness/pricing.py`, so cost cards follow the GPT-6 Astra precedent of a
+  standard-rate estimate plus an upper bound at the long-context tier. The
+  model page gives no release date and lists no effort levels beyond
+  rejecting `none`. Ultra stays blocked (`vulcanbench.toml`).
+
+## 2026-11-21: a probe whose two replies are both malformed JSON is invalid (v3.32)
+
+### Decision
+
+When neither attempt at an intent probe is valid JSON, the wrapper marks the
+probe invalid (`operator-invalid.json`) and the remaining probes continue,
+exactly as it already did when one or both attempts quoted an unsupported
+excerpt. "Extra data" errors are excluded, since `recover_trailing_braces`
+recovers those. Owner decision in chat on November 21, 2026, choosing
+invalidation over repairing the judge's quotes or a third attempt.
+
+### Evidence
+
+- v3.32 stopped at 13:19 PST on Grok probe `submission-048` (Gemini 4 Neon
+  low codeccore, solved). Both attempts failed with "Expecting ',' delimiter":
+  Grok quoted the module's memo line with its double quotes unescaped, so
+  neither reply parsed and no protocol check ran.
+- This is the codeccore memo line Grok also misquoted under v3.7 (GPT-5.6 Sol
+  max, submission-023) and v3.17 (GPT-6 Sol medium, submission-061); those
+  probes were invalid too.
+- Under the frozen summary a submission is published only when every passing
+  panel that reviewed it has a valid match, so an invalid probe leaves the
+  submission without a published Code quality score; its run still counts for
+  pass rates, time and cost.
+
+### Revisit
+
+If the same line keeps breaking Grok's JSON, consider a judging protocol that
+asks for excerpts by line number instead of quoted text.
+
 ## 2026-11-21: Gemini 4 Neon's Code quality is judged by Muse Spark 1.3 and Grok 4.6 (v3.32)
 
 ### Decision
@@ -587,7 +2432,9 @@ suite, Frontier v4 included, from the commit that carries it.
 
 The same change deletes the run-scoped credential copy (`codex-auth/`,
 `claude-code-auth/`) at the end of each containerized run, after refreshed
-tokens are synced back to the host.
+tokens are synced back to the host. Amended 2026-12-21, before merging: when a
+refreshed token cannot be saved to the host, the copy is kept and the run
+warns, because refresh tokens rotate and that copy is the only valid login.
 
 ### Evidence
 
@@ -1153,8 +3000,9 @@ and analyze how it reasons differently from Fable 5.1.
 ## 2026-11-08: ComputerUse v1 perception conditions are a gate-run setting of the MCP computer tools, and every reading so far was pixels+zoom
 
 ### Decision
-Made by the agent during the milestone 4 build on the evening of 2026-11-08,
-for the owner to confirm in the morning. The charter's perception-condition
+Made by the agent during the milestone 4 build on the evening of 2026-11-08;
+approved by the owner in chat on 2026-11-10, including the `pixels+zoom`
+relabel of the milestone 2 and 3 readings. The charter's perception-condition
 table had nothing behind it, and the one condition the suite had run was not
 the one `suite.json` named: `sandbox/computer-use/vb_computer_mcp.py` has
 offered a `zoom` tool since milestone 1 and Anthropic's native computer-use
@@ -1200,8 +3048,8 @@ three. A result is comparable only within one condition.
 ## 2026-11-08: Evince is ComputerUse v1's fourth native app, not a terminal
 
 ### Decision
-Made by the agent during the milestone 4 build on the evening of 2026-11-08,
-for the owner to confirm. The charter asked milestone 4 for a new native app
+Made by the agent during the milestone 4 build on the evening of 2026-11-08;
+approved by the owner in chat on 2026-11-10. The charter asked milestone 4 for a new native app
 to rebalance family B and named a PDF viewer or a terminal. The base image
 now carries Evince 43 (Debian bookworm `evince`, 23 packages), with
 `application/pdf` mapped to it in `/root/.config/mimeapps.list` so a PDF
@@ -1235,6 +3083,52 @@ tables; no library, byte-identical output).
 `sandbox/Dockerfile.computer-use`, `sandbox/computer-use/evince-gsettings.keyfile`,
 `scripts/computer-use/seeds/pdf.py`, `tasks/computer-use-v1/suite.json`
 (`pins.apps`, `pins.images`), first used by `tasks/computer-use-v1/files-invoice-entry`.
+
+## 2026-11-08: router eval wave one is Ramp Router and OpenRouter Auto; Factory waits
+
+### Decision
+
+Owner, in chat, 2026-11-08. The first routers run through `tasks/router-v1`
+are Ramp Router (`router:ramp/<strategy>`) and OpenRouter Auto
+(`openrouter:openrouter/auto`). Factory Router is deferred to a second wave.
+Both wave-one legs follow the 2026-11-05 run plan (probe, ladder, agent runs
+under `--max-run-cost 3`) and the same cash ceiling.
+
+- Ramp Router is addressed over its Responses API
+  (`ROUTER_RAMP_API=responses`, base `https://api.router.com/v1`), because
+  that is the only surface on which it returns its per-call `usage.cost`;
+  its `/chat/completions` reports the served `model` but no cost, which
+  would leave every Ramp run unpriced. The router provider and the probe
+  ladder gained a Responses mode for this; the chat mode stays the default.
+- Ramp's routing strategies are account settings, not model ids: Switchyard
+  (a frontier/efficient pair the account owner picks, switched per turn on
+  conversation signals) appears in the picker as `switchyard`, Jev Auto
+  Routing (two to six models with owner-written descriptions) as
+  `auto-jev-routing`. The eval runs Switchyard, since it is the strategy
+  where the router, not the customer, decides, and records the pair the
+  owner configured in the run notes. A one-turn ladder prompt gives
+  Switchyard few signals, so ladder results for Ramp are read as a
+  cold-start baseline and the agent runs carry the routing question.
+
+### Evidence
+
+- Ramp docs (`docs.router.com/api/responses-and-messages`, read
+  2026-11-08): on `/chat/completions` "the response `model` is the model
+  that actually served the request", and "Router-only fields such as
+  `models` fallback lists, timeouts, and `usage.cost` aren't available on
+  this endpoint". Routing fees are waived through 2026 and tokens bill at
+  list price, with $26 of starter credit; accounts need a business email
+  and are US-only for now.
+- Factory Router (`factory.com/news/factory-router`) is a private research
+  preview inside the Droid CLI and desktop app, enabled per organization on
+  request, with no API endpoint. Testing it needs a Droid CLI adapter (none
+  exists in `harness/agent/cli_agents.py`) and a Droid plan, and compares a
+  subscription against a subscription, so it is its own engine PR and run
+  plan rather than a wave-one leg.
+- OpenRouter Auto returns the resolved model in `model` and its own cost
+  with `usage: {include: true}`, which `OpenRouterProvider` already sends;
+  it is the reference router the others are compared against.
+
 
 ## 2026-11-08: ComputerUse v1 mid-task events are clocked from the agent's own actions, never wall time
 

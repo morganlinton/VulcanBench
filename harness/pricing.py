@@ -38,6 +38,15 @@ PRICES: dict[str, dict[str, float]] = {
     "openai:gpt-6.1-sol": {"input": 2.00, "cached_input": 0.10, "output": 10.00},
     # GPT-6.2 Sol, checked 2026-11-17 at the same pages: same list prices as GPT-6.1 Sol.
     "openai:gpt-6.2-sol": {"input": 2.00, "cached_input": 0.10, "output": 10.00},
+    # GPT-6.2 Astra, checked 2026-11-22 at the same pages (GPT-6 Astra is priced in
+    # harness/api_equivalent_costs.py). Cache writes ($10.00 30m, $20.00 12h) are not
+    # reported by Codex and are not inferred here.
+    "openai:gpt-6.2-astra": {"input": 8.00, "cached_input": 0.40, "output": 40.00},
+    # GPT-6.3 Astra (released 2026-12-11), checked 2026-12-14 at the same pages:
+    # same list prices as GPT-6.2 Astra. Over 272K input tokens the whole request
+    # bills at $16.00, $0.80 and $60.00; that tier and cache writes ($10.00 30m,
+    # $20.00 12h) are not inferred here.
+    "openai:gpt-6.3-astra": {"input": 8.00, "cached_input": 0.40, "output": 40.00},
     # GPT-6.1 Terra, checked 2026-10-26 at the same pages: cached input is 5% of input.
     "openai:gpt-6.1-terra": {"input": 1.00, "cached_input": 0.05, "output": 5.00},
     "openai:gpt-6-luna": {"input": 0.10, "cached_input": 0.01, "output": 0.50},
@@ -148,6 +157,12 @@ PRICES: dict[str, dict[str, float]] = {
     "meta:muse-wonder-1.0-contributor": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
     # Muse Code billed to a Model API key: Standard Wonder 1.0 at list rates.
     "meta:muse-wonder-1.0-api": {"input": 4.00, "output": 20.00, "cached_input": 0.20},
+    # Ember 1.1 Standard list rates, Meta pricing page checked 2026-12-10; one
+    # rate at every prompt length. Meta bills nothing for it on the Model API
+    # until 2026-12-15 23:59 Pacific, so a receipt inside that window is list
+    # value, not cash paid.
+    "meta:muse-ember-1.1": {"input": 0.07, "output": 0.35, "cached_input": 0.002},
+    "meta:muse-ember-1.1-api": {"input": 0.07, "output": 0.35, "cached_input": 0.002},
     # Free / offline.
     "mock:": {"input": 0.0, "output": 0.0},
     # Local inference: no marginal per-token cost. $0 is the marginal cash truth;
@@ -164,6 +179,9 @@ _PER_MILLION = 1_000_000.0
 # No "devin:" alias on purpose: Devin's SWE models have no public API price
 # (the catalog lists SWE-2 as cost tier "Free"), so devin: specs stay unpriced
 # and the economics receipt reports the API-equivalent value as unavailable.
+# No "kiro:" alias either: Kiro CLI reports plan credits, never token counts, so
+# there is nothing to price; runs record credits and the API-equivalent value
+# is unavailable (same receipt as Cursor's token-less runs).
 _SPEC_ALIASES = {
     "claude-code:": "anthropic:",
     "codex:": "openai:",

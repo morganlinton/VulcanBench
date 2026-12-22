@@ -35,6 +35,7 @@ import shutil
 import signal
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -71,6 +72,7 @@ CLI_AGENT_PROVIDERS = frozenset(
         "mirror",
         "kimi-code",
         "agy",
+        "kiro",
     }
 )
 
@@ -440,22 +442,46 @@ def _remove_staged_auth(auth_dir: Path) -> None:
     shutil.rmtree(auth_dir, ignore_errors=True)
 
 
-def _sync_codex_auth_back(auth_dir: Path) -> None:
+def _finish_staged_auth(auth_dir: Path, *, saved: bool) -> None:
+    """Delete the staged credentials, unless they are the only valid login.
+
+    Refresh tokens rotate, so when a refreshed token could not be saved to the
+    host (a locked Keychain, say) deleting the copy would sign the operator out.
+    """
+    if saved:
+        _remove_staged_auth(auth_dir)
+        return
+    print(
+        f"warning: refreshed sign-in tokens could not be saved to this machine, so "
+        f"{auth_dir} was kept. It holds live credentials: sign in to the CLI again, "
+        "then delete it.",
+        file=sys.stderr,
+    )
+
+
+def _sync_codex_auth_back(auth_dir: Path) -> bool:
     """Persist refreshed tokens from the run-scoped copy back to the host.
 
     OAuth refresh tokens rotate: when a containerized run refreshes, the only
     valid refresh token lives in the staged copy, and discarding it bricks
     host auth (observed live with claude-code; the same hazard applies here).
-    Best-effort by design: auth sync must never fail a finished run.
+    Best-effort by design: auth sync must never fail a finished run. Returns
+    whether the host now holds the staged tokens, so the copy can be deleted.
     """
     with contextlib.suppress(Exception):
         staged = auth_dir / "auth.json"
+        if not staged.is_file():
+            return True
         source = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
-        if staged.is_file() and source.is_file() and staged.read_bytes() != source.read_bytes():
+        if not source.is_file():
+            return False
+        if staged.read_bytes() != source.read_bytes():
             shutil.copy2(staged, source)
+        return True
+    return False
 
 
-def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
+def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> bool:
     """Claude Code variant of :func:`_sync_codex_auth_back`.
 
     The host store is either ``.credentials.json`` (Linux) or the macOS
@@ -464,15 +490,15 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
     with contextlib.suppress(Exception):
         staged = auth_dir / ".credentials.json"
         if not staged.is_file():
-            return
+            return True
         current = staged.read_text(encoding="utf-8")
         if current.strip() == staged_original.strip():
-            return
+            return True
         config_home = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
         file_source = config_home / ".credentials.json"
         if file_source.is_file():
             file_source.write_text(current, encoding="utf-8")
-            return
+            return True
         lookup = subprocess.run(
             ["security", "find-generic-password", "-s", "Claude Code-credentials"],
             capture_output=True,
@@ -482,7 +508,7 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
         )
         match = re.search(r'"acct"<blob>="([^"]*)"', lookup.stdout + lookup.stderr)
         if match:
-            subprocess.run(
+            stored = subprocess.run(
                 [
                     "security",
                     "add-generic-password",
@@ -498,6 +524,8 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
                 timeout=30,
                 check=False,
             )
+            return stored.returncode == 0
+    return False
 
 
 def _fold_usage(usage: dict[str, Any]) -> tuple[int, int]:
@@ -2108,6 +2136,9 @@ class CliAgentOutcome:
     served_model_switches: int = 0
     # Subscription usage-window snapshot around the task (quota_probe.quota_block).
     quota: dict[str, Any] | None = None
+    # Plan credits the CLI metered for the run (Kiro's ``meteringUsage``) when it
+    # reports credits instead of tokens; provenance, never priced as dollars.
+    cli_reported_credits: float | None = None
 
     def summary(self) -> dict[str, Any]:
         """Provenance block persisted into the run summary."""
@@ -2135,6 +2166,7 @@ class CliAgentOutcome:
             "served_models": self.served_models,
             "served_model_switches": self.served_model_switches,
             "quota": self.quota,
+            "cli_reported_credits": self.cli_reported_credits,
         }
 
 
@@ -2284,6 +2316,8 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as e:
+        if auth_dir is not None:
+            _remove_staged_auth(auth_dir)  # nothing ran, so nothing was refreshed
         raise ProviderError(
             f"{claude_bin!r} not found on PATH; install Claude Code and sign in "
             "with your subscription by running `claude` once"
@@ -2418,8 +2452,8 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
         if container_name is not None:
             _kill_agent_container(container_name)
         if auth_dir is not None:
-            _sync_claude_code_auth_back(auth_dir, staged_original)
-            _remove_staged_auth(auth_dir)
+            saved = _sync_claude_code_auth_back(auth_dir, staged_original)
+            _finish_staged_auth(auth_dir, saved=saved)
 
     proc.wait()
     stderr_thread.join(timeout=5)
@@ -2652,6 +2686,8 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as exc:
+        if auth_dir is not None:
+            _remove_staged_auth(auth_dir)  # nothing ran, so nothing was refreshed
         raise ProviderError(
             f"{codex_bin!r} not found on PATH; install Codex and run `codex login` "
             "with a ChatGPT subscription"
@@ -2760,8 +2796,7 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
         if container_name is not None:
             _kill_agent_container(container_name)
         if auth_dir is not None:
-            _sync_codex_auth_back(auth_dir)
-            _remove_staged_auth(auth_dir)
+            _finish_staged_auth(auth_dir, saved=_sync_codex_auth_back(auth_dir))
 
     proc.wait()
     stderr_thread.join(timeout=5)
@@ -2949,6 +2984,11 @@ def get_cli_agent_adapter(spec_or_name: str) -> CliAgentAdapter:  # noqa: PLR091
         from harness.agent.antigravity_cli import AntigravityAdapter  # noqa: PLC0415
 
         return AntigravityAdapter()
+    if name == "kiro":
+        # Same lazy import: kiro_cli builds on this module's helpers.
+        from harness.agent.kiro_cli import KiroAdapter  # noqa: PLC0415
+
+        return KiroAdapter()
     if name == "devin":
         # Same lazy import: devin_cli builds on this module's helpers.
         from harness.agent.devin_cli import DevinAdapter  # noqa: PLC0415

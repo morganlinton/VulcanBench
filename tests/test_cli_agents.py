@@ -11,6 +11,7 @@ import json
 import os
 import sqlite3
 import stat
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from harness.agent.cli_agents import (
     SubscriptionQuotaError,
     _agent_container_argv,
     _anthropic_raw_usage,
+    _finish_staged_auth,
     _stage_claude_code_auth,
     _stage_codex_auth,
     _subscription_env,
@@ -754,6 +756,75 @@ def test_codex_container_run_removes_staged_credentials(
     assert not (run_dir / "codex-auth").exists()
     # The host credentials are untouched.
     assert (codex_home / "auth.json").read_text() == '{"token": "t"}'
+
+
+def test_codex_container_run_that_never_starts_removes_staged_credentials(
+    tmp_path: Path, fake_codex: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    (codex_home / "auth.json").write_text('{"token": "t"}')
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+    monkeypatch.setattr(
+        "harness.agent.cli_agents._agent_container_argv",
+        lambda *args, **kwargs: [str(tmp_path / "no-such-docker")],
+    )
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    with pytest.raises(ProviderError):
+        run_codex_task(
+            workspace=tmp_path,
+            prompt="p",
+            model="gpt-5.6-sol",
+            priced_spec="codex:gpt-5.6-sol",
+            max_turns=5,
+            collector=_Collector(),
+            stream_log_path=run_dir / "cli-agent-stream.jsonl",
+            agent_container=AgentContainerSpec(image="vulcanbench/agent-codex:test"),
+        )
+    assert not (run_dir / "codex-auth").exists()
+
+
+@pytest.mark.parametrize(("store_exit", "saved"), [(0, True), (1, False)])
+def test_staged_claude_login_is_kept_when_the_keychain_refuses_it(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    store_exit: int,
+    saved: bool,
+) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "no-file-store"))
+    auth_dir = tmp_path / "claude-code-auth"
+    auth_dir.mkdir()
+    (auth_dir / ".credentials.json").write_text('{"token": "refreshed"}')
+
+    def fake_security(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        # Never the real Keychain.
+        if argv[1] == "find-generic-password":
+            return subprocess.CompletedProcess(argv, 0, '"acct"<blob>="someone"', "")
+        return subprocess.CompletedProcess(argv, store_exit, "", "")
+
+    monkeypatch.setattr("harness.agent.cli_agents.subprocess.run", fake_security)
+    result = _sync_claude_code_auth_back(auth_dir, '{"token": "original"}')
+    assert result is saved
+    _finish_staged_auth(auth_dir, saved=result)
+    assert auth_dir.exists() is not saved
+    warning = capsys.readouterr().err
+    assert ("could not be saved" in warning) is not saved
+    assert 'refreshed"' not in warning
+
+
+def test_staged_codex_login_is_kept_when_the_host_store_is_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "gone"))
+    auth_dir = tmp_path / "codex-auth"
+    auth_dir.mkdir()
+    (auth_dir / "auth.json").write_text('{"token": "refreshed"}')
+    result = _sync_codex_auth_back(auth_dir)
+    assert result is False
+    _finish_staged_auth(auth_dir, saved=result)
+    assert (auth_dir / "auth.json").is_file()
 
 
 def test_anthropic_raw_usage_keeps_unweighted_counts() -> None:

@@ -969,3 +969,154 @@ operational notes live here.
   published, `ready_for_publication` true, no reviewer fallback. Combined
   88.44, 88.94, 88.86, 89.01 and 88.74 from low to max; Code quality 70.31
   to 71.91.
+
+## v3.32, November 21, 2026: Gemini 4 Neon on Frontier v4
+
+- From `bench/2026-11-21-gemini4-neon-judging-v332`, judged by Muse Spark 1.3
+  and Grok 4.6 (Cursor pinned to 2026.10.01-e373342), the owner's choice on
+  November 21. The Neon sweep finished on November 21 at 01:58 PST, so no
+  sweep overlaps the window. Population: 92 rows (Neon has no Max). Judging
+  window 06:58 to 13:19 PST, then the recovery below.
+- Calibration: Muse passed with the one-gate allowance (g11 repeatability,
+  shortfall 0.02); Grok passed all 20 gates.
+- Stop, Grok, probe submission-048 (neon low codeccore, 13:19 PST): neither
+  attempt was valid JSON ("Expecting ',' delimiter"); Grok quoted the
+  codeccore memo line with its double quotes unescaped, the line it also
+  misquoted under v3.7 and v3.17. No rule covered two malformed replies.
+  `invalidate_unrecoverable_probe` was extended to accept them (owner decision
+  in chat, see docs/DECISIONS.md), leaving "Extra data" errors to
+  `recover_trailing_braces` (harness PR #328).
+- Recovery: from `bench/2026-11-21-gemini4-neon-judging-v332-recovery`
+  (e37c178ee), the Grok probe stage resumed 18:19 PST and finished 19:31 PST;
+  no sweep ran in between or during it. Submission-048 was marked invalid on
+  resume. The owner chose to leave it unpublished, which is what the frozen
+  summary does with a panel whose primary review stands but whose probe is
+  invalid (as v3.7 and v3.17 did on the same codeccore line), rather than
+  publish it from Muse alone.
+- Grok probe submission-069 (neon extra-high codeccore, 18:56 PST) failed the
+  same way: two malformed replies ("Expecting ',' delimiter") on the same
+  file. The extended rule marked it invalid and the stage went on; it is
+  unpublished on the same terms as submission-048.
+- The wrapper accepted 364 display renames (Cursor reports "Grok 4.6 Medium"
+  for the pinned `cursor-grok-4.6-medium`); four of those responses then
+  failed the frozen validator and were re-filed as that failure, so the
+  protocol's retry applied. Second attempts under the frozen rule: Muse 2
+  (both unsupported excerpts), Grok 7 (four unsupported excerpts, three JSON
+  syntax errors, two of them the invalid probes above). No quota stops.
+- Summary (19:31:29 PST, November 21): both panels passing, 90 of 92
+  published (submissions 048 and 069 unpublished), `ready_for_publication`
+  false because of those two, no reviewer fallback. Combined 84.32 (22
+  judged), 87.48, 87.87 and 87.70 (22 judged) from low to extra high; Code
+  quality 66.15, 67.87, 69.07 and 68.69.
+
+## v3.33, November 23, 2026: GPT-6.2 Astra on Frontier v4
+
+- From `bench/2026-11-23-gpt62-astra-judging-v333` (dc7f85611), judged by
+  Muse Spark 1.3 and Grok 4.6 (Cursor pinned to 2026.10.01-e373342), the
+  owner's choice on November 23. The GPT-6.2 Astra sweep finished on November
+  23 at 04:38 PST, so no sweep overlaps the window. Population frozen 07:25
+  PST: 115 rows, none excluded or missing. Judging window 07:25 to 19:13 PST,
+  one window, no stops.
+- Calibration: Muse passed all 20 gates without the allowance (07:54 PST);
+  Grok passed all 20 gates without the allowance (08:39 PST).
+- The wrapper accepted 440 display renames (Cursor reports "Grok 4.6 Medium"
+  for the pinned `cursor-grok-4.6-medium`); six of those responses then failed
+  the frozen validator and were re-filed as that failure, so the protocol's
+  retry applied. Second attempts under the frozen rule: Muse 9 (seven
+  unsupported excerpts, two JSON syntax errors), Grok 7 (six unsupported
+  excerpts, one JSON syntax error). Every second attempt was valid; no call
+  was invalidated and there were no quota stops.
+- Summary (19:13:28 PST, November 23): both panels passing, 115 of 115
+  published, `ready_for_publication` true, no reviewer fallback. Combined
+  87.68, 88.89, 89.26, 89.05 and 89.42 from low to max; Code quality 67.27,
+  70.65, 72.88, 72.98 and 74.53.
+
+## v3.34, December 3, 2026: Amazon Ergo on Frontier v4 (stopped)
+
+- From `bench/2026-12-03-amazon-ergo-judging-v334`, to be judged by Muse
+  Spark 1.3 and Grok 4.6. The chain stopped at 20:22 PST on its first Muse
+  calibration call (control-7-r1): Meta's API returned 402, "Billing
+  verification failed". No call was counted and Grok had not started. The
+  directory is kept in its run worktree; the owner chose v3.35 on December 6.
+
+## v3.35, December 6, 2026: Amazon Ergo on Frontier v4
+
+- From `bench/2026-12-06-amazon-ergo-judging-v335` (1e45e5fae), judged by
+  GPT-6.1 Sol (medium, Codex CLI 0.159.0 pins) and Grok 4.6 (Cursor pinned to
+  2026.10.01-e373342), the owner's choice on December 6 after the v3.34 stop.
+  The Ergo sweep finished on December 3 at 19:49 PST, so no sweep overlaps the
+  window. Population frozen 07:32 PST: one cell, 19 rows, 4 excluded
+  (depotcore, granarycore and paddockcore stopped at Kiro's 300-request cap;
+  cellarcore left no source change), none missing. Diagnostics: five repeats
+  from the one cell, no pairs. Judging window 07:32 to 09:43 PST, one window,
+  no stops.
+- Calibration: Sol passed all 20 gates without the allowance (07:59 PST);
+  Grok passed all 20 gates without the allowance (08:28 PST).
+- The wrapper accepted 142 display renames (Cursor reports "Grok 4.6 Medium"
+  for the pinned `cursor-grok-4.6-medium`). Second attempts under the frozen
+  rule: Sol 1, Grok 1. Grok's probe of submission-008 failed once on a JSON
+  syntax error and was valid on the second attempt. Sol's match of
+  submission-005 failed both attempts (a matched quirk citing departures
+  numbered from one) and was published through the frozen one-based
+  departure index rule. No call was invalidated and there were no quota
+  stops.
+- Summary (09:43:32 PST, December 6): both panels passing, 19 of 19
+  published, `ready_for_publication` true, no reviewer fallback. Combined
+  85.11 (19 judged; 70.31 counting the 4 unjudged runs as 0), Code quality
+  77.86 (Sol 78.84, Grok 73.14).
+
+## v3.36, December 13 to 14, 2026: Muse Ember 1.1 on Frontier v4
+
+- From `bench/2026-12-13-muse-ember11-judging-v336` (6b25b00a5), judged by
+  GPT-6.1 Sol (medium, Codex CLI 0.159.0 pins) and Grok 4.6 (Cursor pinned to
+  2026.10.01-e373342), the owner's choice on December 13. The Ember sweep
+  finished on December 13 at 19:04 PST, so no sweep overlaps the window.
+  Population frozen 19:34 PST: 114 rows, 1 excluded (Medium lodgecore, a
+  3-hour timeout), none missing. Three judging windows: December 13, 19:34 to
+  22:50 PST; December 14, 05:58 to 12:06 PST and 12:07 to 12:19 PST.
+- Calibration: Sol passed all 20 gates without the allowance (19:57 PST);
+  Grok passed all 20 gates without the allowance (20:40 PST). One Grok
+  calibration call (control-7-r2) met a quota error and was rerun by the
+  frozen quota rule after a 180-second wait.
+- Sol's primary stage finished at 21:34 PST with 114 of 114 reviews,
+  including the Max lodgecore submission of about 536,000 characters. Grok
+  read it too.
+- Stop, Sol, match submission-070 (max vaultcore, 22:50 PST): Codex ended
+  with "exceeded retry limit, last status: 429 Too Many Requests" (the
+  ChatGPT usage window) and no reply. The quota rule did not fire because
+  the receipt's error is only "Judge exited 1"; the 429 is in the stream.
+  On December 14 at 05:58 PST, with Sol answering again, the operator moved
+  that attempt under the call's `quota-stops/` with a note (by hand, through
+  an untracked helper that does what the quota rule does) and the same call
+  was rerun; it was valid. No sweep ran in between. Follow-up for the
+  engine: the quota rule should also read the stream.
+- Grok, primary submission-011 (extra-high tallycore): both attempts quoted
+  lines that are not in the code ("Unsupported evidence excerpt"). The frozen
+  `invalidate_unrecoverable_primary` rule marked it invalid; the submission
+  is published from Sol alone.
+- Stop, Grok, probe submission-109 (max codeccore, 12:06 PST): attempt 1 was
+  not valid JSON ("Expecting ',' delimiter"), attempt 2 failed with "Extra
+  data" (a stray closing brace). Neither rule covers that pair:
+  `recover_trailing_braces` needs "Extra data" on both attempts, and
+  `invalidate_unrecoverable_probe` leaves "Extra data" alone. Read without
+  the stray brace, attempt 2 still fails the frozen validator on an excerpt
+  that is not in the code, so it could not have been recovered. The operator
+  wrote the call's `operator-invalid.json` by hand on the v3.32
+  submission-048 precedent (attempt files untouched) and the stage resumed
+  at 12:07 PST. The submission is unpublished on the same terms as v3.32's
+  048 and 069. The owner was told on December 14. Follow-up for the engine:
+  a rule for the mixed pair.
+- The wrapper accepted 433 display renames (Cursor reports "Grok 4.6 Medium"
+  for the pinned `cursor-grok-4.6-medium`); ten of those responses then
+  failed the frozen validator and were re-filed as that failure, so the
+  protocol's retry applied. Second attempts under the frozen rule: Sol 18
+  (17 matches whose matched quirk cited a departure that is not listed, one
+  probe with an unsupported excerpt), Grok 9 (eight unsupported excerpts and
+  the JSON syntax error above). Eleven of Sol's 17 matches failed both
+  attempts and were published through the frozen one-based departure index
+  rule; one Grok review was recovered by the frozen excerpt rule.
+- Summary (12:19:06 PST, December 14): both panels passing, 113 of 114
+  published (submission-109 unpublished), `ready_for_publication` false
+  because of that one, no reviewer fallback. Combined 84.53, 81.55 (22
+  judged; 78.00 counting the timeout as 0), 85.59, 85.44 and 84.58 (22
+  judged) from low to max; Code quality 73.65, 73.65, 70.93, 72.55 and 74.43.

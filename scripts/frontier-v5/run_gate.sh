@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Frontier v5 admission gate runner (docs/frontier-v5/GATE-LOG.md).
 #
-# usage: scripts/frontier-v5/run_gate.sh <astra|sol62|fable|opus> <task> [<task> ...]
+# usage: scripts/frontier-v5/run_gate.sh <ref> <task> [<task> ...]
+#        scripts/frontier-v5/run_gate.sh --grid <ref> [<batch> ...]
 #        scripts/frontier-v5/run_gate.sh --refs
 #        GATE_PREFLIGHT_ONLY=1 scripts/frontier-v5/run_gate.sh <ref> [<task>]
 #
@@ -18,6 +19,34 @@
 #          (not a gate reference: the release 1 top-effort measurement of
 #          decision R3, docs/DECISIONS.md 2026-11-19; Codex 0.159.0 refuses
 #          gpt-6.2-sol, 0.166.0 is its Frontier v4 pin)
+#   terra  harbor -a codex       -m gpt-6.1-terra     Codex CLI 0.159.0
+#          (not a gate reference: the launch lineup's Terra, R9, on its
+#          Frontier v4 pin, docs/DECISIONS.md 2026-10-26; first used for the
+#          grid pilot's calibration runs)
+#   astra63  harbor -a codex     -m gpt-6.3-astra     Codex CLI 0.177.4
+#          (not a gate reference: GPT-6.3 Astra for the grid board,
+#          docs/DECISIONS.md 2026-12-14. Codex 0.163.0 does not list the
+#          model and 0.177.4 does. Its "persistent" reasoning mode is not a
+#          GATE_EFFORT level and never runs here: the grid's budget is fixed
+#          wall-clock time, so the row runs at max like the other Codex rows)
+#
+# Release 1 board lineup (decision R9 plus the owner's Claude funding,
+# docs/DECISIONS.md 2026-11-19; each on its lab's native harness and its
+# Frontier v4 CLI pin, at its highest unblocked effort via GATE_EFFORT):
+#
+#   sol62    as above
+#   fable52  harbor -a claude-code -m claude-fable-5-2  Claude Code 2.1.321
+#            (its Frontier v4 pin, DECISIONS.md 2026-11-09)
+#   terra    harbor -a codex       -m gpt-6.1-terra     Codex CLI 0.159.0
+#            (its Frontier v4 pin, DECISIONS.md 2026-10-26)
+#   dsflash  harbor -a harbor_dsh_agent:DeepSeekHarness -m deepseek-flash
+#            DeepSeek Harness (dsh) 0.2.1-rc.2 (its Frontier v4 pin,
+#            DECISIONS.md 2026-10-19). Harbor 0.24.0 has no dsh agent, so
+#            scripts/frontier-v5/harbor_dsh_agent.py is loaded from harbor's
+#            PYTHONPATH. dsh takes only low, high or max, so GATE_EFFORT must
+#            name one; the agent phase may also reach api.deepseek.com
+#            (--allow-agent-host). Web tools, session-log upload and
+#            telemetry are off, as on Frontier v4.
 #
 # GATE_EFFORT (default medium) sets the reasoning effort: low, medium, high,
 # xhigh or max. Levels in vulcanbench.toml's [effort].blocked ("ultra") are
@@ -44,6 +73,9 @@
 # They run on the provider's side, so the task's network allowlist never sees
 # them; on 2026-10-30 an Astra attempt downloaded the upstream source of the
 # code an F2 task had removed through Codex's `web__run` (docs/DECISIONS.md).
+# Safety refusals (Codex's cybersecurity flag, Claude Code's refusal fallback)
+# are recorded, not infrastructure: a note per trial on stdout and
+# safety_refusals in the status file (SAFETY_RE below).
 # Infrastructure guard: a finished trial whose agent log shows an auth
 # (including an organization policy that disables subscription access),
 # model-id, usage-credit or usage-limit failure stops the whole run; such
@@ -65,13 +97,13 @@
 # harbor's result.json, which has no finished_at on a cancelled job.
 #
 # Authentication (never read or printed by this script):
-#   astra, sol62  a dedicated ChatGPT login for gate runs, with no connected apps,
+#   astra, sol62, terra, astra63  a dedicated ChatGPT login for gate runs, with no connected apps,
 #          in ~/.config/vulcanbench/codex-gate/auth.json
 #          (`CODEX_HOME=~/.config/vulcanbench/codex-gate codex login`), or the
 #          file GATE_CODEX_AUTH names; without one, the personal login in
 #          ~/.codex/auth.json. Harbor injects the file CODEX_AUTH_JSON_PATH
 #          names, set in its own environment.
-#   fable, opus  either a Claude subscription token in a private env file
+#   fable, fable52, opus  either a Claude subscription token in a private env file
 #          (CLAUDE_GATE_ENV, default ~/.config/vulcanbench/claude-gate.env,
 #          one line CLAUDE_CODE_OAUTH_TOKEN=..., from `claude setup-token`),
 #          used with CLAUDE_FORCE_OAUTH=1; or, with FABLE_AUTH=api, an
@@ -89,6 +121,11 @@
 #          usage limit) refuses even with it. On 2026-11-03 an organization
 #          that had disabled subscription access produced no event, the old
 #          check let the run start, and 21 attempts scored fake zeros.
+#   dsflash  a DeepSeek API key: one line DEEPSEEK_API_KEY=... in a private
+#          env file (DSH_GATE_ENV, default ~/.config/vulcanbench/deepseek.env),
+#          passed to harbor with --env-file; runs are metered API spend. No
+#          usage pre-flight (the API has no subscription windows); an account
+#          failure stops the run through the infrastructure guard.
 #          GATE_PREFLIGHT_ONLY=1 runs just that check and prints one JSON
 #          line (model, status, max_utilization, windows, would_start; status
 #          "unknown" or "probe_error" with a note when it could not read the
@@ -111,18 +148,49 @@
 # Output: $GATE_OUT (default ~/vulcanbench-gate, outside the repo)/jobs/<ref>-<task><suffix>,
 # plus one summary line per trial on stdout. Record results in GATE-LOG.md
 # after diff-reviewing every solve.
+#
+# Grid runs (PLAN-v6 section 4, docs/frontier-v5/GRID-ENGINE.md):
+# `--grid <ref> [<batch> ...]` runs one budgeted agent session per grid
+# environment, a batch of up to four environments at a time as one Harbor
+# job (`-p <tasks dir> -i <env> ...`, one attempt each, all four
+# concurrent), batches in the order and grouping of the grid file
+# (GATE_GRID_FILE, default <tasks dir>/grid.json; GATE_TASKS_DIR, default
+# tasks/frontier-v5), so every model meets the same contention. Batch
+# numbers are 1-based; no number runs every batch. scripts/frontier-v5/
+# grid_plan.py validates the file first (exit 2 on any problem).
+# The budget is the grid file's budget_min (GATE_BUDGET_MIN overrides it
+# for calibration runs; the === line and status file say which), applied
+# as Harbor's --agent-timeout-multiplier over the environments' [agent]
+# timeout_sec. At the budget Harbor cancels the agent, records
+# AgentTimeoutError, collects the tree and still runs the verifier; each
+# environment's freeze hook (a [[verifier.collect]] kill as root, checked by
+# grid_plan.py) stops the agent's processes in the container before the
+# tree is collected. The grid file's budget_instruction, when set, is
+# appended to every instruction with --extra-instruction. A grid job is
+# <ref>-<effort>-grid-b<n><suffix>; no early exit; the infrastructure guard
+# stops the whole batch (rerun the whole batch, so contention stays equal),
+# and the status file adds the batch, its environments, the budget, items
+# done and total (from each reward.json) and budget_reached (trials Harbor
+# stopped at the budget).
 set -u
 if [ "${1:-}" = --refs ]; then
   echo '{"name": "astra", "agent": "codex", "model": "gpt-6-astra", "version": "0.159.0"}'
   echo '{"name": "fable", "agent": "claude-code", "model": "claude-fable-5-1", "version": "2.1.302"}'
   echo '{"name": "opus", "agent": "claude-code", "model": "claude-opus-5-5", "version": "2.1.302"}'
   echo '{"name": "sol62", "agent": "codex", "model": "gpt-6.2-sol", "version": "0.166.0"}'
+  echo '{"name": "fable52", "agent": "claude-code", "model": "claude-fable-5-2", "version": "2.1.321"}'
+  echo '{"name": "terra", "agent": "codex", "model": "gpt-6.1-terra", "version": "0.159.0"}'
+  echo '{"name": "dsflash", "agent": "dsh", "model": "deepseek-flash", "version": "0.2.1-rc.2"}'
+  echo '{"name": "astra63", "agent": "codex", "model": "gpt-6.3-astra", "version": "0.177.4"}'
   exit 0
 fi
 preflight_only="${GATE_PREFLIGHT_ONLY:-0}"
-ref="${1:?usage: run_gate.sh <astra|sol62|fable|opus> <task> [<task> ...]}"; shift
-[ $# -gt 0 ] || [ "$preflight_only" = 1 ] || { echo "run_gate: name at least one task" >&2; exit 2; }
+grid=0
+[ "${1:-}" = --grid ] && { grid=1; shift; }
+ref="${1:?usage: run_gate.sh [--grid] <astra|sol62|fable|opus|fable52|terra|dsflash|astra63> <task|batch> [...]}"; shift
+[ $# -gt 0 ] || [ "$preflight_only" = 1 ] || [ "$grid" = 1 ] || { echo "run_gate: name at least one task" >&2; exit 2; }
 here="$(cd "$(dirname "$0")/../.." && pwd)"
+tasks_dir="${GATE_TASKS_DIR:-$here/tasks/frontier-v5}"
 export PATH="$HOME/.local/bin:$HOME/.local/node/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 # Outside the repo by default: logs/ is not git-ignored here, and gate
 # artifacts must never be committed.
@@ -142,10 +210,17 @@ case "$effort" in low|medium|high|xhigh|max) ;; *) echo "run_gate: GATE_EFFORT m
 mkdir -p "$OUT/jobs"
 command -v harbor >/dev/null || { echo "run_gate: harbor not found (scripts/frontier-v5/setup-host.sh installs it)" >&2; exit 2; }
 
+# What harbor's -a gets: the agent name, or an import path for a custom agent.
+agent_arg=""; harbor_env=(); extra_args=()
 case "$ref" in
-  astra|sol62)
+  astra|sol62|terra|astra63)
     agent=codex
-    case "$ref" in astra) model=gpt-6-astra; version=0.159.0 ;; sol62) model=gpt-6.2-sol; version=0.166.0 ;; esac
+    case "$ref" in
+      astra) model=gpt-6-astra; version=0.159.0 ;;
+      sol62) model=gpt-6.2-sol; version=0.166.0 ;;
+      terra) model=gpt-6.1-terra; version=0.159.0 ;;
+      astra63) model=gpt-6.3-astra; version=0.177.4 ;;
+    esac
     # A dedicated gate login (no connected apps) when it exists, else the
     # personal one; Harbor reads the file named by CODEX_AUTH_JSON_PATH.
     codex_auth="${GATE_CODEX_AUTH:-$HOME/.config/vulcanbench/codex-gate/auth.json}"
@@ -160,15 +235,32 @@ case "$ref" in
     codex_cfg="$here/scripts/frontier-v5/codex-gate.toml"
     [ -f "$codex_cfg" ] || { echo "run_gate: $codex_cfg missing" >&2; exit 2; }
     auth_args=(--ak "config=$codex_cfg") ;;
-  fable|opus)
+  fable|opus|fable52)
     agent=claude-code; version=2.1.302
-    case "$ref" in fable) model=claude-fable-5-1 ;; opus) model=claude-opus-5-5 ;; esac
+    case "$ref" in
+      fable) model=claude-fable-5-1 ;;
+      opus) model=claude-opus-5-5 ;;
+      fable52) model=claude-fable-5-2; version=2.1.321 ;;
+    esac
     envf="${CLAUDE_GATE_ENV:-$HOME/.config/vulcanbench/claude-gate.env}"
     [ -f "$envf" ] || { echo "run_gate: $envf missing (see the header for how to create it)" >&2; exit 2; }
     auth_args=(--env-file "$envf")
     if [ "${FABLE_AUTH:-oauth}" = api ]; then auth_env=(); else auth_env=(CLAUDE_FORCE_OAUTH=1); fi ;;
-  *) echo "run_gate: reference must be astra, sol62, fable or opus" >&2; exit 2 ;;
+  dsflash)
+    agent=dsh; model=deepseek-flash; version=0.2.1-rc.2
+    # dsh's DeepSeek route takes low, high or max only (no medium, no xhigh).
+    case "$effort" in low|high|max) ;; *) echo "run_gate: dsh takes GATE_EFFORT low, high or max (got $effort)" >&2; exit 2 ;; esac
+    agent_arg="harbor_dsh_agent:DeepSeekHarness"
+    [ -f "$here/scripts/frontier-v5/harbor_dsh_agent.py" ] || { echo "run_gate: scripts/frontier-v5/harbor_dsh_agent.py missing" >&2; exit 2; }
+    harbor_env=(PYTHONPATH="$here/scripts/frontier-v5${PYTHONPATH:+:$PYTHONPATH}")
+    envf="${DSH_GATE_ENV:-$HOME/.config/vulcanbench/deepseek.env}"
+    [ -f "$envf" ] || { echo "run_gate: $envf missing (one line DEEPSEEK_API_KEY=...)" >&2; exit 2; }
+    auth_args=(--env-file "$envf")
+    auth_env=()
+    extra_args=(--allow-agent-host api.deepseek.com) ;;
+  *) echo "run_gate: reference must be astra, sol62, fable, opus, fable52, terra, dsflash or astra63" >&2; exit 2 ;;
 esac
+agent_arg="${agent_arg:-$agent}"
 
 # Exact error texts seen in agent logs (2026-10-17/18) plus Codex's usage-limit
 # message; kept narrow so ordinary output (code the agent reads) never matches.
@@ -179,26 +271,69 @@ esac
 # oauth_org_not_allowed, the organization-disabled subscription of
 # 2026-11-03) and the result line's api_error_status 401 or 403; plus the
 # literal texts Claude Code prints for those cases.
-# The last three alternatives are a reference reaching a provider-side tool
+# The next three alternatives are a reference reaching a provider-side tool
 # (web search, the account's connected apps) that run_gate.sh turns off; such
 # a trial is not a gate result either (docs/DECISIONS.md 2026-10-31).
-INFRA_RE='"error":"(authentication_failed|billing_error|rate_limit|oauth_org_not_allowed)"|"api_error_status":40[13][,}]|disabled Claude subscription access|Invalid API key[^"]{1,8}Please run /login|OAuth token has expired[.] Please obtain a new token|OAuth token revoked|Credit balance is too low|OAuth access token is invalid|issue with the selected model|requires usage credits|hit your usage limit|"server": ?"codex_apps"|tools[.]mcp__codex_apps__|tools[.]web__run[(]'
+# The last alternative is dsh: harbor_dsh_agent.py reads dsh's own records
+# after the run and writes a VULCANBENCH_INFRA: line to vb-infra.txt for an
+# error event with an account or API code (AUTH, QUOTA, RATE_LIMIT, SERVER,
+# TRANSPORT, MISSING_CREDENTIAL, the codes the harness adapter treats as
+# infrastructure), a plugin that did not activate, or a finished run with no
+# usage receipt. Matching the marker rather than dsh's error line keeps the
+# pattern off Codex's own "error" events. Every agent log line is JSON, so
+# no other record starts with the marker.
+INFRA_RE='"error":"(authentication_failed|billing_error|rate_limit|oauth_org_not_allowed)"|"api_error_status":40[13][,}]|disabled Claude subscription access|Invalid API key[^"]{1,8}Please run /login|OAuth token has expired[.] Please obtain a new token|OAuth token revoked|Credit balance is too low|OAuth access token is invalid|issue with the selected model|requires usage credits|hit your usage limit|"server": ?"codex_apps"|tools[.]mcp__codex_apps__|tools[.]web__run[(]|^VULCANBENCH_INFRA: '
 
-# Per-task state the helpers below read; set in the task loop.
+# A provider safety classifier stopping the session is NOT infrastructure:
+# such an attempt counts, graded on what the agent wrote, and the stop is
+# disclosed (docs/DECISIONS.md 2026-09-24, the Claude refusal-fallback
+# convention, applied again for Haiku v3.24). It is recorded, never matched by
+# INFRA_RE: Codex's top-level error event "flagged for possible cybersecurity
+# risk" (Harbor raises AgentSafetyRefusalError for it, kept in the trial's
+# result.json), and Claude Code's refusal-fallback events (subtype
+# model_refusal_fallback, or model_refusal_no_fallback with the fallback off)
+# and its "safeguards flagged this session" stop. The same text inside a tool
+# result is JSON-escaped or mid-line and does not match.
+SAFETY_RE='^[{]"type": ?"(error|turn[.]failed)".*flagged for possible cybersecurity risk|"subtype": ?"model_refusal_(no_)?fallback"|^[{]"type": ?"result".*safeguards flagged this session'
+
+# Per-task state the helpers below read; set in the task loop. In grid mode
+# t is the batch label (grid-b<n>), job_tasks its environments.
 job=""; t=""; status_file=""; hpid=""; hcode=""; started_at=""
-stop_flag=""; spid=""
+stop_flag=""; spid=""; grid_meta=""; job_tasks=()
+
+safety_trials() { # job dir -> one line per trial a provider safety classifier stopped
+  local tr
+  for tr in "$1"/*__*; do
+    [ -d "$tr" ] || continue
+    if grep -qs '"exception_type": *"AgentSafetyRefusalError"' "$tr/result.json" \
+      || { [ -d "$tr/agent" ] && grep -rqE "$SAFETY_RE" "$tr/agent" 2>/dev/null; }; then
+      basename "$tr"
+    fi
+  done
+}
 
 write_status() { # phase [exit_code] [stop_reason] -> atomic rewrite of $status_file
   [ -n "$status_file" ] || return 0
   python3 - "$status_file" "$1" "${2:-}" "${3:-}" "$job" "$t" "$ref" "$agent" "$model" \
-    "$$" "$hpid" "$started_at" "$(git -C "$here" rev-parse --short HEAD 2>/dev/null)" "$OUT/jobs/$job" "$effort" <<'PY'
+    "$$" "$hpid" "$started_at" "$(git -C "$here" rev-parse --short HEAD 2>/dev/null)" "$OUT/jobs/$job" "$effort" \
+    "$( [ -n "$job" ] && safety_trials "$OUT/jobs/$job" | tr '\n' ' ')" "$grid_meta" <<'PY'
 import glob, json, os, sys, time
 (path, phase, code, reason, job, task, ref, agent, model,
- pid, hpid, started, repo, job_dir, effort) = sys.argv[1:16]
+ pid, hpid, started, repo, job_dir, effort, safety, grid_meta) = sys.argv[1:18]
 solves = 0
+items_done = items_total = budget_reached = 0
 for p in glob.glob(job_dir + "/*__*/verifier/reward.json"):
     try:
-        solves += json.load(open(p)).get("reward") == 1
+        r = json.load(open(p))
+        solves += r.get("reward") == 1
+        items_done += int(r.get("items_done") or 0)
+        items_total += int(r.get("items_total") or 0)
+    except Exception:
+        pass
+for p in glob.glob(job_dir + "/*__*/result.json"):
+    try:
+        e = json.load(open(p)).get("exception_info") or {}
+        budget_reached += e.get("exception_type") == "AgentTimeoutError"
     except Exception:
         pass
 d = {
@@ -208,7 +343,12 @@ d = {
     "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     "exit_code": int(code) if code else None, "stop_reason": reason or None,
     "repo": repo or None, "job_dir": job_dir,
+    "safety_refusals": len(safety.split()), "safety_refusal_trials": safety.split(),
 }
+if grid_meta:
+    d.update(json.loads(grid_meta))
+    d.update(items_done=items_done, items_total=items_total, budget_reached=budget_reached)
+    del d["solves"]
 tmp = path + ".tmp"
 with open(tmp, "w") as fh:
     json.dump(d, fh, indent=1)
@@ -340,9 +480,18 @@ stop_sandboxes() { # task name -> remove this task's leftover sandbox containers
 infra_hit() { # job dir -> prints the first trial with an infrastructure failure
   local tr
   for tr in "$1"/*__*; do
+    # a verifier that refused to grade for a host or image reason (no reward
+    # file, VERIFIER_INFRA_ERROR.txt) voids the trial: stop like any other
+    # infrastructure failure rather than run on and void every trial
+    if [ -f "$tr/verifier/VERIFIER_INFRA_ERROR.txt" ]; then basename "$tr"; return; fi
     [ -d "$tr/agent" ] || continue
     if grep -rqE "$INFRA_RE" "$tr/agent" 2>/dev/null; then basename "$tr"; return; fi
   done
+}
+
+stop_job_sandboxes() { # every task of the current job
+  local x
+  for x in "${job_tasks[@]}"; do stop_sandboxes "$x"; done
 }
 
 stop_harbor() { # SIGINT harbor (its cancel path runs `docker compose down`), escalate, reap, sweep
@@ -358,7 +507,7 @@ stop_harbor() { # SIGINT harbor (its cancel path runs `docker compose down`), es
   fi
   kill -0 "$hpid" 2>/dev/null && { echo "!!! $t: harbor did not stop; sending SIGKILL"; kill -KILL "$hpid" 2>/dev/null; }
   wait "$hpid" 2>/dev/null; hcode=$?
-  stop_sandboxes "$t"
+  stop_job_sandboxes
 }
 
 print_trials() { # job dir -> one summary line per trial
@@ -366,6 +515,9 @@ print_trials() { # job dir -> one summary line per trial
   for tr in "$1"/*__*; do
     [ -d "$tr" ] || continue
     echo "  $(basename "$tr"): $(cat "$tr/verifier/reward.json" 2>/dev/null || echo 'stopped, no reward')"
+  done
+  for tr in $(safety_trials "$1"); do
+    echo "  $tr: safety refusal: a provider safety classifier stopped the session; the attempt counts as graded and the stop is disclosed"
   done
 }
 
@@ -377,32 +529,14 @@ on_signal() { # record the signal; the monitor loop acts on it after its current
 trap 'on_signal INT' INT
 trap 'on_signal TERM' TERM
 
-for t in "$@"; do
-  task="$here/tasks/frontier-v5/$t"
-  [ -f "$task/task.toml" ] || { echo "run_gate: no task $t" >&2; exit 2; }
-  lang=$(sed -n 's/^vulcanbench_language = "\(.*\)"/\1/p' "$task/task.toml")
-  case "$lang" in python|javascript) n=2 ;; *) n=1 ;; esac
-  case "${GATE_CONCURRENCY:-}" in "") ;; 1|2) n=$GATE_CONCURRENCY ;; *) echo "run_gate: GATE_CONCURRENCY must be 1 or 2" >&2; exit 2 ;; esac
-  if [ "$effort" = medium ]; then job="$ref-$t$suffix"; else job="$ref-$effort-$t$suffix"; fi
-  [ -e "$OUT/jobs/$job" ] && { echo "run_gate: $OUT/jobs/$job exists; move it aside first" >&2; exit 2; }
-  status_file="$OUT/$job.status.json"; hpid=""; hcode=""; started_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
-  write_status preflight
-  [ "$agent" = claude-code ] && usage_preflight
-  if [ -n "$stop_flag" ]; then
-    echo "!!! $t: stop requested (SIG$stop_flag) before harbor started"
-    write_status stopped 130 "signal-$stop_flag"; exit 130
-  fi
-  echo "=== $t $(date '+%F %H:%M:%S') ref=$ref agent=$agent model=$model version=$version effort=$effort attempts=$attempts concurrency=$n harbor=$(harbor --version 2>/dev/null) repo=$(git -C "$here" rev-parse --short HEAD)"
-  [ "$early_exit" = 0 ] && echo "=== early exit off (GATE_EARLY_EXIT=0): every attempt runs to the end"
+run_job() { # start harbor with harbor_cmd, monitor it; sets hcode and stopped; exits on a signal or infra
   # A background list runs with SIGINT ignored (bash 3.2 has no `trap - INT`
   # that survives the fork), so harbor is exec'd through a python one-liner
   # that restores the default disposition. $! is then harbor's own pid.
   (cd "$here" && exec python3 -c 'import os, signal, sys
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 os.execvp(sys.argv[1], sys.argv[1:])' \
-     env "${auth_env[@]+"${auth_env[@]}"}" harbor run -p "$task" -a "$agent" -m "$model" --effort "$effort" \
-     --ak version="$version" --ak disable_web_search=true -k "$attempts" -n "$n" "${auth_args[@]+"${auth_args[@]}"}" \
-     -o "$OUT/jobs" --job-name "$job" -y -q) > "$OUT/$job.log" 2>&1 &
+     env "${harbor_env[@]+"${harbor_env[@]}"}" "${auth_env[@]+"${auth_env[@]}"}" "${harbor_cmd[@]}") > "$OUT/$job.log" 2>&1 &
   hpid=$!
   write_status running
   stopped=""
@@ -427,7 +561,7 @@ os.execvp(sys.argv[1], sys.argv[1:])' \
       write_status infra_failed "$hcode" "infra:$bad"
       echo "!!! move $OUT/jobs/$job aside as INFRA-..., fix the cause, and rerun"; exit 1
     fi
-    if [ "$early_exit" = 1 ] && [ "$(solves "$OUT/jobs/$job")" -ge 2 ]; then
+    if [ "$job_early_exit" = 1 ] && [ "$(solves "$OUT/jobs/$job")" -ge 2 ]; then
       echo "--- $t: two solves, early reject; stopping the remaining attempt"
       write_status stopping "" early-reject
       stop_harbor; stopped=1
@@ -435,11 +569,97 @@ os.execvp(sys.argv[1], sys.argv[1:])' \
     fi
   done
   if [ -z "$hcode" ]; then wait "$hpid" 2>/dev/null; hcode=$?; fi
-  stop_sandboxes "$t"
+  stop_job_sandboxes
   if [ -z "$stopped" ]; then
     bad=$(infra_hit "$OUT/jobs/$job")
-    [ -n "$bad" ] && { echo "!!! $t: infrastructure failure in $bad; not a gate result"; write_status infra_failed "$hcode" "infra:$bad"; exit 1; }
+    if [ -n "$bad" ]; then
+      echo "!!! $t: infrastructure failure in $bad; not a ${grid_word} result"
+      write_status infra_failed "$hcode" "infra:$bad"; exit 1
+    fi
   fi
+}
+
+begin_job() { # after job, status_file, grid_meta: refuse an existing job dir, preflight, honour a pending stop
+  [ -e "$OUT/jobs/$job" ] && { echo "run_gate: $OUT/jobs/$job exists; move it aside first" >&2; exit 2; }
+  hpid=""; hcode=""; started_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+  write_status preflight
+  [ "$agent" = claude-code ] && usage_preflight
+  if [ -n "$stop_flag" ]; then
+    echo "!!! $t: stop requested (SIG$stop_flag) before harbor started"
+    write_status stopped 130 "signal-$stop_flag"; exit 130
+  fi
+}
+
+if [ "$grid" = 1 ]; then
+  grid_word=grid
+  grid_file="${GATE_GRID_FILE:-$tasks_dir/grid.json}"
+  for b in "$@"; do
+    case "$b" in *[!0-9]*|"") echo "run_gate: grid batches are numbers (got $b)" >&2; exit 2 ;; esac
+  done
+  budget_args=()
+  [ -n "${GATE_BUDGET_MIN:-}" ] && budget_args=(--budget-min "$GATE_BUDGET_MIN")
+  # Batch numbers go before the options: on Python 3.9 to 3.11 argparse
+  # rejects a positional that follows an option ("unrecognized arguments").
+  plan=$(python3 "$here/scripts/frontier-v5/grid_plan.py" "$grid_file" "$tasks_dir" \
+    "$@" "${budget_args[@]+"${budget_args[@]}"}") || exit 2
+  note=$(python3 "$here/scripts/frontier-v5/grid_plan.py" "$grid_file" "$tasks_dir" \
+    "${budget_args[@]+"${budget_args[@]}"}" --instruction) || exit 2
+  note_args=()
+  [ -n "$note" ] && note_args=(--extra-instruction "$note")
+  job_early_exit=0
+  # The plan is read on fd 3 so nothing in the loop (the claude probe,
+  # harbor) can consume it from stdin.
+  while IFS="$(printf '\t')" read -r idx budget_sec budget_source mult envs_line <&3; do
+    [ -n "$idx" ] || continue
+    envs_line=$(printf '%s' "$envs_line" | tr '\t' ' ')
+    job_tasks=($envs_line)
+    t="grid-b$idx"
+    job="$ref-$effort-grid-b$idx$suffix"
+    status_file="$OUT/$job.status.json"
+    grid_meta=$(python3 -c 'import json, sys
+print(json.dumps({"mode": "grid", "batch": int(sys.argv[1]), "environments": sys.argv[2].split(),
+                  "budget_sec": float(sys.argv[3]), "budget_source": sys.argv[4],
+                  "agent_timeout_multiplier": float(sys.argv[5]), "grid_file": sys.argv[6],
+                  "budget_instruction": bool(sys.argv[7])}))' \
+      "$idx" "$envs_line" "$budget_sec" "$budget_source" "$mult" "$grid_file" "$note")
+    begin_job
+    echo "=== $t $(date '+%F %H:%M:%S') ref=$ref agent=$agent model=$model version=$version effort=$effort environments=$envs_line budget=${budget_sec}s ($budget_source) multiplier=$mult concurrency=${#job_tasks[@]} harbor=$(harbor --version 2>/dev/null) repo=$(git -C "$here" rev-parse --short HEAD)"
+    include=()
+    for e in "${job_tasks[@]}"; do include+=(-i "$e"); done
+    harbor_cmd=(harbor run -p "$tasks_dir" "${include[@]}" -a "$agent_arg" -m "$model" --effort "$effort"
+      --ak version="$version" --ak disable_web_search=true -k 1 -n "${#job_tasks[@]}"
+      --agent-timeout-multiplier "$mult" "${note_args[@]+"${note_args[@]}"}"
+      "${auth_args[@]+"${auth_args[@]}"}" "${extra_args[@]+"${extra_args[@]}"}"
+      -o "$OUT/jobs" --job-name "$job" -y -q)
+    run_job
+    print_trials "$OUT/jobs/$job"
+    write_status done "$hcode"
+    echo "--- $t: $(python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print("%d of %d items, %d at the budget" % (d["items_done"], d["items_total"], d["budget_reached"]))' "$status_file" 2>/dev/null) $(date '+%F %H:%M:%S')"
+  done 3<<EOF
+$plan
+EOF
+  echo "=== DONE $(date '+%F %H:%M:%S')"
+  exit 0
+fi
+
+grid_word=gate
+for t in "$@"; do
+  task="$tasks_dir/$t"
+  [ -f "$task/task.toml" ] || { echo "run_gate: no task $t" >&2; exit 2; }
+  lang=$(sed -n 's/^vulcanbench_language = "\(.*\)"/\1/p' "$task/task.toml")
+  case "$lang" in python|javascript) n=2 ;; *) n=1 ;; esac
+  case "${GATE_CONCURRENCY:-}" in "") ;; 1|2) n=$GATE_CONCURRENCY ;; *) echo "run_gate: GATE_CONCURRENCY must be 1 or 2" >&2; exit 2 ;; esac
+  if [ "$effort" = medium ]; then job="$ref-$t$suffix"; else job="$ref-$effort-$t$suffix"; fi
+  status_file="$OUT/$job.status.json"; job_tasks=("$t")
+  begin_job
+  echo "=== $t $(date '+%F %H:%M:%S') ref=$ref agent=$agent model=$model version=$version effort=$effort attempts=$attempts concurrency=$n harbor=$(harbor --version 2>/dev/null) repo=$(git -C "$here" rev-parse --short HEAD)"
+  [ "$early_exit" = 0 ] && echo "=== early exit off (GATE_EARLY_EXIT=0): every attempt runs to the end"
+  job_early_exit=$early_exit
+  harbor_cmd=(harbor run -p "$task" -a "$agent_arg" -m "$model" --effort "$effort"
+    --ak version="$version" --ak disable_web_search=true -k "$attempts" -n "$n" "${auth_args[@]+"${auth_args[@]}"}"
+    "${extra_args[@]+"${extra_args[@]}"}"
+    -o "$OUT/jobs" --job-name "$job" -y -q)
+  run_job
   print_trials "$OUT/jobs/$job"
   echo "--- $t: $(solves "$OUT/jobs/$job") solve(s) $(date '+%F %H:%M:%S')"
   write_status done "$hcode" "${stopped:+early-reject}"

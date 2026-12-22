@@ -87,7 +87,7 @@ def _execution_spec(model: str, harness_name: str, billing: str) -> str:
         if billing == "subscription":
             raise ValueError(
                 "--billing subscription requires --harness "
-                "claude-code|codex|cursor|grok-build|zcode|muse-code|devin|pi|dsh|mirror|kimi-code|agy"
+                "claude-code|codex|cursor|grok-build|zcode|muse-code|devin|pi|dsh|mirror|kimi-code|agy|kiro"
             )
         return model
     if harness_name not in CLI_AGENT_PROVIDERS:
@@ -257,6 +257,12 @@ def run(  # noqa: PLR0912, PLR0915, CLI entry: option declarations + linear guar
         echo(f"error --sandbox must be local|docker|auto, got {sandbox!r}")
         raise SystemExit(1)
     if task is not None and task not in list_task_ids(tasks_root):
+        if not tasks_root.is_dir():
+            echo(
+                f"no tasks at {tasks_root.resolve()}: run from the root of a VulcanBench clone, "
+                "or pass --tasks-root"
+            )
+            raise SystemExit(1)
         available = ", ".join(list_task_ids(tasks_root)) or "(none)"
         echo(f"unknown task {task!r}. Available: {available}")
         raise SystemExit(1)
@@ -1274,7 +1280,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915, one add_argumen
     """The ``vulcanbench`` argument parser: one sub-parser per command."""
     parser = argparse.ArgumentParser(
         prog="vulcanbench",
-        description="VulcanBench v1 - reproducible LLM benchmarking harness for SWE tasks",
+        description="VulcanBench - benchmark LLM coding agents on real software engineering tasks",
     )
     parser.add_argument(
         "--version",
@@ -1309,13 +1315,13 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915, one add_argumen
         "-m",
         dest="model",
         required=True,
-        help="Model id. Use provider:model for Vulcan's API loop, or a bare model with --harness claude-code|codex|cursor|grok-build|zcode|muse-code|devin|pi|dsh|mirror|kimi-code|agy.",
+        help="Model id. Use provider:model for Vulcan's API loop, or a bare model with --harness claude-code|codex|cursor|grok-build|zcode|muse-code|devin|pi|dsh|mirror|kimi-code|agy|kiro.",
     )
     p.add_argument(
         "--harness",
         dest="harness_name",
         default="vulcan",
-        help="Execution harness: vulcan|claude-code|codex|cursor|grok-build|zcode|muse-code|devin|pi|dsh|mirror|kimi-code|agy",
+        help="Execution harness: vulcan|claude-code|codex|cursor|grok-build|zcode|muse-code|devin|pi|dsh|mirror|kimi-code|agy|kiro",
     )
     p.add_argument(
         "--billing",

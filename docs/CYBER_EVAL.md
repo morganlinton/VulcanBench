@@ -93,6 +93,7 @@ vulcanbench report --suite vulcancyber-v1 --tasks-root tasks/vulcancyber-v1
 Several tasks declare a non-default sandbox image via `metadata.image`, all built
 by `make sandbox-image-all`: the TypeScript tasks (hono, zod, content-disposition)
 and the validator.js JavaScript task use `vulcanbench/sandbox:node-ts` (tsx); the
+DOMPurify task uses `vulcanbench/sandbox:node-dompurify` (node-ts plus jsdom); the
 Rust tasks (quick-xml, toml, gix-validate) use `vulcanbench/sandbox:rust`; and the
 Go tasks (echo v5, gosec) use `vulcanbench/sandbox:go-1.26` (their `go.mod`
 requires Go ≥ 1.25, above the base image's 1.23). The Python tasks and undici run

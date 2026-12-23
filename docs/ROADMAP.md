@@ -44,7 +44,7 @@ Legend: ✅ done · 🟧 in progress / next · 🟨 polish · 🔮 future
 ### Tier C, Distribution 🟧
 
 - ✅ GitHub Release workflow on tag
-- ✅ PyPI publish workflow (opt-in via repository secret)
+- ✅ PyPI publish workflow on tag (trusted publisher, no secret needed)
 - 🟨 Promote PyPI classifier from Beta when install-from-PyPI is validated
 
 ---

@@ -130,11 +130,12 @@ release; agents open a release PR only when asked. Releases are cut from
 
    Tags use the `v` prefix. Never tag a feature branch or an unmerged commit:
    every release is a commit on `main`.
-4. **CI creates the GitHub Release.** The tag starts
-   `.github/workflows/release.yml`, which publishes a release with install
-   steps and notes generated from the merged PRs. Publishing it also starts
-   `publish-pypi.yml`; until PyPI publishing is configured for this
-   repository, that run fails without uploading anything.
+4. **CI publishes the release.** The tag starts two workflows:
+   `.github/workflows/release.yml` creates the GitHub Release, with install
+   steps and notes generated from the merged PRs, and
+   `.github/workflows/publish-pypi.yml` uploads the package to PyPI. PyPI
+   never accepts the same version twice, so check the number before you push
+   the tag.
 5. **Announce it** with the release post and image, linking the release.
 
 ### Release post

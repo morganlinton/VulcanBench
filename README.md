@@ -192,6 +192,7 @@ The tests stay hidden until the agent has finished:
 def test_runs_of_separators_collapse():
     assert slugify("Hello,  World!") == "hello-world"
 
+
 def test_no_hyphen_at_either_end():
     assert slugify("  Hello ") == "hello"
 ```

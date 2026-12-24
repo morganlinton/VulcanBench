@@ -1,0 +1,29 @@
+title = "Why did runs fail?"
+about = "Finds the first thing that went wrong in each failed run, then groups the causes."
+select = "failed"
+include = ["task", "patch", "result"]
+
+instructions = """
+This run failed. Find the FIRST thing that went wrong: the earliest step where the
+agent did something, or skipped something, that led to the failure. Later errors are
+usually consequences, so do not report those as the cause.
+
+Work in this order:
+1. Read which hidden tests failed and what they check.
+2. Look at the final change. Which part of the task is missing or wrong in it?
+3. Go back through the steps to where that part was decided, missed or dropped.
+
+Judge what the agent did with what it could see at the time. It never saw the
+hidden tests. If the task or the tests look unfair, pick "task-or-grader".
+"""
+
+[labels]
+"misread-task" = "Misunderstood or overlooked something the task states."
+"missed-evidence" = "The information was available (in files, output or the program's behaviour) and the agent did not look, or saw it and did not use it."
+"wrong-approach" = "Understood the task but chose a design that could not work."
+"coding-error" = "Right idea, wrong code: a bug, an off-by-one, a missed case it had identified."
+"stopped-early" = "Knew or could have known that work remained, and finished anyway."
+"ran-out" = "Was still making progress when time, steps or budget ran out."
+"broke-something" = "Fixed the task but broke behaviour that worked before."
+"tool-trouble" = "The environment or a tool failed in a way the agent did not cause."
+"task-or-grader" = "The agent's work looks right, or the task cannot be solved as written."

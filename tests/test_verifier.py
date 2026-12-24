@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -59,6 +60,15 @@ def _functional(root: Path, tmp: Path) -> float:
 def test_passes_when_correct(tmp_path: Path) -> None:
     _make_task(tmp_path / "tasks", f_returns=2)
     assert _functional(tmp_path / "tasks", tmp_path) == 1.0
+
+
+def test_workspace_inside_the_checkout_scores_a_correct_patch(tmp_path: Path) -> None:
+    """./runs is inside the checkout, so pytest there finds this repo's own config (issue 79)."""
+    _make_task(tmp_path / "tasks", f_returns=2)
+    runs = Path(__file__).resolve().parents[1] / "runs"
+    runs.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=runs, prefix="test-verifier-") as inside:
+        assert _functional(tmp_path / "tasks", Path(inside)) == 1.0
 
 
 def test_fails_when_buggy(tmp_path: Path) -> None:

@@ -7,18 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-22
+
 ### Added
 
-- **Per-task agent images** (`harness/agent/agent_images.py`): with
-  `--agent-container`, the agent now runs on the task's own sandbox image plus
-  an agent layer under `/opt/vb-agent` (a pinned Node runtime and the CLI at
-  the host installation's version), built on first use and cached by harness,
-  CLI version, base image id and recipe hash. Before this, every
-  containerized agent ran on `sandbox:base`, so Rust, JVM and C-family tasks
-  verified with toolchains their agent lacked. The run trace records the
-  image's provenance (`agent_image` event). The fixed
-  `sandbox/Dockerfile.agent-codex` and `Dockerfile.agent-claude-code` are
-  removed; `make agent-image-codex BASE=<image>` builds through the new module.
+- `vulcanbench hamel-test --same-task <task>=<version> --note "..."` keeps runs of an
+  older task version that gave the agent the same files, once they have been graded
+  again. Every report repeats it, and it ends when the task changes. See
+  `docs/HAMEL_TEST.md`.
+
+### Changed
+
+- `vulcanbench hamel-test` names the models, tasks and versions that lose runs because
+  a task changed, and says so next to missing coverage.
+- Trace analytics tells fetches that failed (new flag `tried-outside`) apart from ones
+  that worked or may have (`looked-outside`). Only the second kind is a lead.
+
+### Fixed
+
+- `vulcanbench hamel-test` reads a suite whose tasks are all under `private_tasks`; it
+  used to stop with "lists no tasks yet".
+- `git clone` of a local folder no longer counts as looking something up.
+- The Hamel Test no longer lists a grader's build log patterns and self-checks as words
+  the agent was never shown, or `gradle` build settings as readable hidden tests.
+
+## [0.12.0] - 2026-12-22
+
+### Added
+
+- **Trace analytics**: `vulcanbench traces` reads recorded VulcanBench and Harbor
+  runs. `scan` flags loops, timeouts and outliers without a model; `show` writes one
+  run as a readable page; `analyze` asks a model on your own API key, with six
+  ready-made questions, your own `--ask` question or your own recipe file. It shows
+  the cost and asks before sending, checks every quote against the trace, and saves
+  answers so a repeat is free. `agreement` compares the model's labels with yours;
+  `index` and `sql` query runs with read-only SQL. See `docs/TRACE_ANALYTICS.md`.
+- **The Hamel Test**: `vulcanbench hamel-test` checks a benchmark against the
+  criticisms in Hamel Husain and Antaripa Saha's "Lies, Damned Lies, and AI
+  Benchmarks", says how to fix each one, picks the traces to read, and tracks
+  progress between rounds. Works on VulcanBench suites and Harbor or Terminal-Bench
+  task folders. Not written or endorsed by the authors. See `docs/HAMEL_TEST.md`.
+
+### Fixed
+
+- Runs through an agent product now record `cli_agent.timed_out` in their summary.
+  A run cut off at its time limit used to look like a wrong answer.
+- `--max-cost` and cost estimates work for Claude Opus 5.6 and Sonnet 5.6, which had
+  no list price.
+
+## [0.11.0] - 2026-12-22
+
+### Added
+
+- **`vulcanbench suite new-task`** writes a small working task (code, issue,
+  hidden tests, reference fix) to edit into your own. `suite init` now needs only
+  an id; `--display-name` and `--repo` are optional.
+- **Suites outside the checkout**: `vulcanbench suite` (`init`, `list`, `show`,
+  `add-task`, `remove-task`, `validate`, `freeze`, `check`, all with `--json`)
+  builds and freezes a suite in a suites home (`[runner].suites_home`, default
+  `~/vulcanbench-suites`). `--suites-home` reaches `run`, `estimate`,
+  `effort-sweep`, `compare`, `regrade` and `audit-runs`; `run` refuses an
+  external suite whose lock is missing or drifted; every suite run records
+  `source.suite` with the lock digest; the run audit treats an external suite
+  directory as benchmark data; `scripts/validate_tasks.py` gains `--json`.
+  `estimate --suite` now prices the suite's own tasks root.
 - **Local run GUI** (`backend/runner/`, dashboard `/runs` and `/launch`,
   `make gui`): a localhost page that lists every gate job and harness run
   with its bench tag, attempts, rewards, containers, a live log tail and a
@@ -34,32 +86,119 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per-level progress. A level that ends with tasks missing is incomplete and
   never retried; a plan may allow a capped continuation after a quota window
   only. `vulcanbench run` gains `--max-infra-retries` (the GUI passes 0).
+- **Custom suites in the GUI**: the Launch page's suite picker lists frozen
+  suites from `[runner].suites_home` under "Custom (suites home)" next to the
+  built-in ones; their plans pass `--suites-home` to `run` and `estimate`,
+  record the lock digest, and are refused at confirm or launch if the lock
+  changed or the flag was altered.
 - **GUI housekeeping**: orphaned sandbox containers listed and removed by id
   only, bench tags cut through `cut_bench_tag.sh` from the Launch page, and a
   streaming log tail (server-sent events) on live run pages.
-- **Suites outside the checkout**: `vulcanbench suite` (`init`, `list`, `show`,
-  `add-task`, `remove-task`, `validate`, `freeze`, `check`, all with `--json`)
-  builds and freezes a suite in a suites home (`[runner].suites_home`, default
-  `~/vulcanbench-suites`). `--suites-home` reaches `run`, `estimate`,
-  `effort-sweep`, `compare`, `regrade` and `audit-runs`; `run` refuses an
-  external suite whose lock is missing or drifted; every suite run records
-  `source.suite` with the lock digest; the run audit treats an external suite
-  directory as benchmark data; `scripts/validate_tasks.py` gains `--json`.
-  `estimate --suite` now prices the suite's own tasks root.
 - **Mac app** (`desktop/`, `make app`): an Electron window on the local run
   GUI. It starts the backend from the checkout it was built from (or reuses
   one already on port 8000) and the dashboard's standalone build with its own
   node, waits for both, and opens the Runs page. Quitting stops the servers it
   started and never signals a run.
+- **Three more agent CLIs** (`--harness kimi-code`, `agy`, `kiro`), each run
+  with web tools off, a private home per run, and tool calls logged in the
+  shared schema:
+  - Kimi Code CLI (`harness/agent/kimi_code.py`) for Kimi K3.1 Pro, billed to a
+    Moonshot Platform key. Efforts: low, high and max.
+  - Antigravity CLI (`harness/agent/antigravity_cli.py`) for Gemini 4 Neon, on a
+    Google sign-in. Efforts: low to extra-high.
+  - Kiro CLI (`harness/agent/kiro_cli.py`) for Amazon Ergo, on a Kiro plan. Kiro
+    reports plan credits and no token counts, so its runs are unpriced; Ergo
+    runs at Kiro's default effort.
+- **Model routers** (`router:<name>/<model>`): any OpenAI-compatible router,
+  configured with `ROUTER_<NAME>_BASE_URL` and `ROUTER_<NAME>_API_KEY`. Runs
+  record the model that served each call and the router's own bill, which is
+  used as the run's cash cost when it covers every call.
+  `ROUTER_<NAME>_API=responses` is for gateways that report cost only on the
+  Responses API. The `router-v1` suite and `scripts/router-eval/` measure how a
+  router picks models and what it costs.
+- **VulcanBench ComputerUse v1** (`tasks/computer-use-v1`,
+  `docs/COMPUTER_USE_CHARTER.md`): fourteen candidate desktop tasks, three of
+  them safety tasks, that an agent does only through screenshots, clicks and
+  keys. The set is not frozen.
+- **VulcanBench ComputerUse macOS v1** (`tasks/computer-use-macos-v1`,
+  `docs/COMPUTER_USE_MACOS_CHARTER.md`), frozen at 0.3.0: 25 scored tasks in Mac
+  apps, six of them safety tasks. Each trial boots a fresh macOS virtual
+  machine (Tart) and is graded from its disk. The VM images are build recipes,
+  not downloads. Both ComputerUse suites run through
+  `scripts/computer-use/run_gate.sh`, not `vulcanbench run`.
+- **Groundwork for VulcanBench Frontier v5**, which is coming soon: the grid
+  runner (`scripts/frontier-v5/run_gate.sh --grid`) and suite locks
+  (`tasks/frontier-v5`, `tasks/frontier-v5-grid`). Some tasks are private, and
+  only their names, versions and hashes are here.
+- **VulcanBench DailyWork v1 pilots** (`tasks/dailywork-v1`): bug fix, tests and
+  dependency upgrade tasks for the next public coding suite. Not a frozen suite.
+- **Per-task agent images** (`harness/agent/agent_images.py`): with
+  `--agent-container`, the agent now runs on the task's own sandbox image plus
+  an agent layer under `/opt/vb-agent` (a pinned Node runtime and the CLI at
+  the host installation's version), built on first use and cached by harness,
+  CLI version, base image id and recipe hash. Before this, every
+  containerized agent ran on `sandbox:base`, so Rust, JVM and C-family tasks
+  verified with toolchains their agent lacked. The run trace records the
+  image's provenance (`agent_image` event). The fixed
+  `sandbox/Dockerfile.agent-codex` and `Dockerfile.agent-claude-code` are
+  removed; `make agent-image-codex BASE=<image>` builds through the new module.
+- **Raw token counts for Claude Code and Codex** (`cli_agent.raw_usage` in
+  the run summary: uncached input, cache reads, cache writes, output).
+  `tokens.prompt` is not comparable across these harnesses: Claude Code's is
+  weighted by cache pricing, Codex's is a raw count that includes cached
+  input. Pricing and published efficiency keep using the existing fields.
+- **Subscription usage windows** around each Claude Code task, under
+  `economics.quota` in the run summary (from the stream, or a one-turn probe
+  with `VULCANBENCH_QUOTA_PROBE=1`).
+- **Claude Code thinking summaries**, off by default:
+  `VULCANBENCH_CLAUDE_THINKING_DISPLAY` passes `--thinking-display`.
+- **List prices** for GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.3 Astra, Claude Fable
+  5.2, Kimi K3.1 Pro, Gemini 4 Neon and Muse Ember 1.1, and Muse Code specs for
+  Muse Ember 1.1 (`muse-ember-1.1`, `muse-ember-1.1-api`).
+- **Code quality rounds v3.26.5 and v3.30 to v3.36**
+  (`harness/maintenance_review_v3265.py` to `harness/maintenance_review_v336.py`),
+  with the protocol amendments in `docs/judging/code-quality-maintenance-v3.md`.
+- **Redacted traces exporters** for Claude Fable 5.2, Claude Haiku 5.5, GPT-6.2
+  Sol, GPT-6.2 Astra, Gemini 4 Neon, Amazon Ergo and Muse Ember 1.1.
 
 ### Changed
 
+- **Codex runs turn off web search and connected apps** unless `--network`
+  is passed: `web_search="disabled"` plus the apps, plugins and browser
+  features, as Frontier v5's gate already did (docs/DECISIONS.md
+  2026-11-19). Claude Code already ran without its web tools.
+- **Local run GUI**: the runner routes refuse requests from browser pages not
+  served from localhost (403 on a foreign or `null` `Origin`), so a website
+  open in the operator's browser can no longer read the queue or post plans
+  through the loopback address. The public API's CORS policy is unchanged.
 - The GUI's Launch page no longer plans Frontier v5 gate runs; it launches
   frozen suites only. Gate jobs under `~/vulcanbench-gate` stay on the Runs
   page read-only (docs/DECISIONS.md 2026-11-01).
 
 ### Fixed
 
+- **Correct patches scored 0.0 under `--sandbox local`** (issue 79, reported and
+  first fixed by @sudo-ai-git in pull request 83). A workspace under `./runs`
+  with no pytest config of its own inherited this repository's `addopts`, whose
+  coverage gate made every pytest check exit 1. The coverage and strict-marker
+  flags now live in the Makefile and CI. Docker runs were never affected, and
+  neither was any VulcanBench Frontier v4 or CII v1 task (their commands or
+  repos isolate pytest). Regrade saved local runs of v1, v2, v3, v4, router-v1,
+  python-1 and vulcancyber-v1 with `vulcanbench regrade`.
+- `make setup` picks a Python 3.12 or newer interpreter and says what to install
+  when there is none, instead of failing on the macOS system Python.
+- `vulcanbench run --task` outside a clone says where it looked for tasks.
+- The DOMPurify task in VulcanCyber v1 can run: its image
+  (`sandbox/Dockerfile.node-dompurify`) was never merged with the task.
+- **Staged credentials are deleted after containerized runs.** The
+  run-scoped `codex-auth/` and `claude-code-auth/` copies stayed in every
+  run directory with live OAuth tokens; they are now removed once refreshed
+  tokens are synced back. If a refreshed token cannot be saved to the host, the
+  copy is kept and a warning says where, because it is then the only valid login.
+- **Quality and security no longer go null without an activated venv.**
+  ruff and bandit are looked up beside the running interpreter when they are
+  not on `PATH` (`harness/tool_paths.py`), so `.venv/bin/vulcanbench` works
+  from a launcher that does not activate the venv.
 - **Verdict v2 code-gen runs have a memory cap.** A mutant can turn a bounded
   loop into an unbounded one (`out.append(v)` became `values.append(v)` inside
   `for v in values`), which reached 6 GB in the 5 seconds before its timeout.
@@ -67,6 +206,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shut down mid-suite. A run over 1 GB resident is now killed and reported as a
   timeout, which every builder already drops. The smoke job also gets a
   25-minute timeout.
+- **Judging: a quoted NUL written as `\x00` is recovered** as well as `\0`, so a
+  judge's decoded escape no longer invalidates its call.
 
 ## [0.10.0] - 2026-10-30
 

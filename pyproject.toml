@@ -1,7 +1,7 @@
 [project]
 name = "vulcanbench"
-version = "0.10.0"
-description = "VulcanBench v1 - open-source LLM benchmarking harness for realistic software engineering tasks"
+version = "0.12.1"
+description = "Open-source tool for benchmarking LLM coding agents on real software engineering tasks"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.12"
@@ -90,7 +90,7 @@ namespaces = false
 include-package-data = true
 
 [tool.setuptools.package-data]
-harness = ["data/cost_priors.json", "data/eslint.config.mjs"]
+harness = ["data/cost_priors.json", "data/eslint.config.mjs", "analytics/recipes/*.toml"]
 
 [tool.ruff]
 target-version = "py312"
@@ -252,7 +252,11 @@ testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = "-ra -q --strict-markers --cov=harness --cov-report=term-missing:skip-covered --cov-fail-under=80"
+# Keep --cov and --strict-markers out of here (the Makefile and CI pass them). A
+# workspace under runs/ with no pytest config of its own inherits this table, so
+# the coverage gate made every pytest check on a correct patch exit 1 under
+# --sandbox local, and the run scored 0.0 (issue 79).
+addopts = "-ra -q"
 filterwarnings = [
   # audioop is deprecated on 3.12 and removed in 3.13 (audioop-lts backfills it
   # there); the voice suite uses it deliberately; see harness/voice/audio.py.

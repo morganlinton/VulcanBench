@@ -190,3 +190,11 @@ runs-incomplete-xhigh/
 # VulcanBench Verdict v1 items embed task issues and patches: benchmark data, never committed
 verdict-v1-items/
 verdict-v2-items/
+
+# Local sweep launchers, watchdog logs, and pid files
+logs/
+*.pid
+
+# Trace analysis and Hamel Test output: quotes private runs and hidden tests
+/trace-reports/
+/hamel-reports/

@@ -642,6 +642,23 @@ class AnthropicProvider(LLMProvider):
         )
 
 
+def _mock_analysis(messages: list[dict[str, Any]]) -> LLMResponse:
+    """A fixed trace-analysis answer: the first allowed label, quoting the first step shown."""
+    text = "\n".join(str(m.get("content", "")) for m in messages if m.get("role") == "user")
+    label = re.search(r'^- "([^"]+)": ', text, re.MULTILINE)
+    step = re.search(r"^\[([SAB]\d+)\] [^\n]*:\n([^\n]{5,80})", text, re.MULTILINE)
+    answer = {
+        "evidence": [{"step": step.group(1), "quote": step.group(2)}] if step else [],
+        "summary": "mock analysis",
+        "label": label.group(1) if label else "unclear",
+        "confidence": "low",
+        "problems": [],
+    }
+    return LLMResponse(
+        content=json.dumps(answer), usage=TokenUsage(prompt_tokens=200, completion_tokens=40)
+    )
+
+
 class MockProvider(LLMProvider):
     """Deterministic, offline provider for tests and demos.
 
@@ -673,7 +690,7 @@ class MockProvider(LLMProvider):
             resp.reported_cost_usd = 0.001
         return resp
 
-    def _scripted(self, messages: list[dict[str, Any]]) -> LLMResponse:
+    def _scripted(self, messages: list[dict[str, Any]]) -> LLMResponse:  # noqa: PLR0911, one per role
         # Judge requests (human_like ensemble) carry a sentinel: answer with a
         # fixed JSON score so the metric is deterministic offline.
         if any("VULCANBENCH_JUDGE" in str(m.get("content", "")) for m in messages):
@@ -698,6 +715,8 @@ class MockProvider(LLMProvider):
                 ),
                 usage=TokenUsage(prompt_tokens=140, completion_tokens=18),
             )
+        if any("VULCANBENCH_TRACE_ANALYSIS" in str(m.get("content", "")) for m in messages):
+            return _mock_analysis(messages)
         # Decide the next action purely from what has happened so far.
         called = [m for m in messages if m.get("role") == "tool"]
         steps = len(called)
@@ -1029,6 +1048,20 @@ def router_env_names(name: str) -> tuple[str, str]:
     return f"ROUTER_{slug}_BASE_URL", f"ROUTER_{slug}_API_KEY"
 
 
+def router_api_style(name: str) -> str:
+    """Which OpenAI surface ``router:<name>/...`` speaks: ``chat`` or ``responses``.
+
+    ``ROUTER_<NAME>_API=responses`` selects the Responses API. Ramp Router, for
+    one, serves both but returns its per-call ``usage.cost`` only on
+    ``/responses``; its ``/chat/completions`` reports the served model alone.
+    """
+    slug = name.upper().replace("-", "_")
+    style = os.environ.get(f"ROUTER_{slug}_API", "chat").strip().lower() or "chat"
+    if style not in {"chat", "responses"}:
+        raise ProviderError(f"ROUTER_{slug}_API must be 'chat' or 'responses', got {style!r}")
+    return style
+
+
 class RouterProvider(LLMProvider):
     """A model router behind an OpenAI-compatible ``/chat/completions`` endpoint.
 
@@ -1044,7 +1077,9 @@ class RouterProvider(LLMProvider):
     ledger (``harness/agent/routing.py``). ``usage: {include: true}`` is sent
     by default so OpenRouter-compatible gateways return the cost; a gateway
     that rejects unknown fields can turn it off with
-    ``ROUTER_<NAME>_USAGE_INCLUDE=0``.
+    ``ROUTER_<NAME>_USAGE_INCLUDE=0``. A gateway that bills only on the
+    Responses API (Ramp Router) is addressed with ``ROUTER_<NAME>_API=responses``;
+    the same fields are then read from the Responses body.
 
     Effort is never sent (the router decides the backend and its settings), so
     every level is recorded-but-not-sent. Table pricing applies only through a
@@ -1085,6 +1120,8 @@ class RouterProvider(LLMProvider):
         base = os.environ.get(base_var, "").rstrip("/")
         if not base:
             raise ProviderError(f"{base_var} is not set")
+        if router_api_style(name) == "responses":
+            return self._responses_complete(base, api_key, wire, messages, tools, timeout)
         extra: dict[str, Any] = {}
         if os.environ.get(f"{base_var[: -len('_BASE_URL')]}_USAGE_INCLUDE", "1") != "0":
             extra["usage"] = {"include": True}
@@ -1098,6 +1135,28 @@ class RouterProvider(LLMProvider):
             temperature=None,
             extra_payload=extra or None,
         )
+
+    @staticmethod
+    def _responses_complete(
+        base: str,
+        api_key: str,
+        wire: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        timeout: float,
+    ) -> LLMResponse:
+        # No ``reasoning`` block: the router owns the backend and its effort.
+        payload: dict[str, Any] = {"model": wire, "input": _to_responses_input(messages)}
+        if tools:
+            payload["tools"] = [_openai_tool_to_responses(t) for t in tools]
+            payload["tool_choice"] = "auto"
+        body = _http_post_json(
+            f"{base}/responses",
+            {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            payload,
+            timeout=timeout,
+        )
+        return _parse_responses_body(body)
 
 
 class QwenProvider(LLMProvider):
@@ -1340,6 +1399,11 @@ def _to_anthropic_messages(
                     }
                 )
             out.append({"role": "assistant", "content": blocks})
+        elif m.get("cache_here"):
+            # Trace analytics asks several questions of one long recording: a breakpoint
+            # after the recording lets the next question read it at the cached price.
+            block = {"type": "text", "text": str(m.get("content", ""))}
+            out.append({"role": role, "content": [{**block, "cache_control": _CACHE_CONTROL}]})
         else:
             out.append({"role": role or "user", "content": str(m.get("content", ""))})
     return "\n".join(system_parts), out
@@ -1428,6 +1492,7 @@ def _parse_responses_body(body: dict[str, Any], cached_input_factor: float = 0.1
         raw=body,
         served_model=_served_model(body),
         response_id=_response_id(body),
+        reported_cost_usd=_reported_cost(usage),
     )
 
 
@@ -1652,11 +1717,16 @@ def _router_manifest(model: str) -> dict[str, Any] | None:
     except ProviderError:
         return None
     base_var, _ = router_env_names(name)
+    try:
+        api = router_api_style(name)
+    except ProviderError:
+        api = None
     return {
         "via": "router",
         "router": name,
         "base_url": os.environ.get(base_var) or None,
         "wire_model": wire,
+        "api": api,
         "pinned": False,
     }
 

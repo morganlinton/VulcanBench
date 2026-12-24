@@ -35,6 +35,7 @@ import shutil
 import signal
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -428,22 +429,59 @@ def _stage_claude_code_auth(run_scratch: Path) -> Path:
     return auth_dir
 
 
-def _sync_codex_auth_back(auth_dir: Path) -> None:
+def _remove_staged_auth(auth_dir: Path) -> None:
+    """Delete a run-scoped credential copy once it has been synced back.
+
+    The staged directory holds the subscription's OAuth tokens and, after a
+    run, whatever account state the CLI wrote beside them (Claude Code adds
+    the signed-in account to ``.claude.json``). Nothing in it is run evidence:
+    the stream log and trace already carry the session. Leaving it in the run
+    directory put live credentials into anything that copies run directories.
+    Best-effort: cleanup must never fail a finished run.
+    """
+    shutil.rmtree(auth_dir, ignore_errors=True)
+
+
+def _finish_staged_auth(auth_dir: Path, *, saved: bool) -> None:
+    """Delete the staged credentials, unless they are the only valid login.
+
+    Refresh tokens rotate, so when a refreshed token could not be saved to the
+    host (a locked Keychain, say) deleting the copy would sign the operator out.
+    """
+    if saved:
+        _remove_staged_auth(auth_dir)
+        return
+    print(
+        f"warning: refreshed sign-in tokens could not be saved to this machine, so "
+        f"{auth_dir} was kept. It holds live credentials: sign in to the CLI again, "
+        "then delete it.",
+        file=sys.stderr,
+    )
+
+
+def _sync_codex_auth_back(auth_dir: Path) -> bool:
     """Persist refreshed tokens from the run-scoped copy back to the host.
 
     OAuth refresh tokens rotate: when a containerized run refreshes, the only
     valid refresh token lives in the staged copy, and discarding it bricks
     host auth (observed live with claude-code; the same hazard applies here).
-    Best-effort by design: auth sync must never fail a finished run.
+    Best-effort by design: auth sync must never fail a finished run. Returns
+    whether the host now holds the staged tokens, so the copy can be deleted.
     """
     with contextlib.suppress(Exception):
         staged = auth_dir / "auth.json"
+        if not staged.is_file():
+            return True
         source = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
-        if staged.is_file() and source.is_file() and staged.read_bytes() != source.read_bytes():
+        if not source.is_file():
+            return False
+        if staged.read_bytes() != source.read_bytes():
             shutil.copy2(staged, source)
+        return True
+    return False
 
 
-def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
+def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> bool:
     """Claude Code variant of :func:`_sync_codex_auth_back`.
 
     The host store is either ``.credentials.json`` (Linux) or the macOS
@@ -452,15 +490,15 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
     with contextlib.suppress(Exception):
         staged = auth_dir / ".credentials.json"
         if not staged.is_file():
-            return
+            return True
         current = staged.read_text(encoding="utf-8")
         if current.strip() == staged_original.strip():
-            return
+            return True
         config_home = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
         file_source = config_home / ".credentials.json"
         if file_source.is_file():
             file_source.write_text(current, encoding="utf-8")
-            return
+            return True
         lookup = subprocess.run(
             ["security", "find-generic-password", "-s", "Claude Code-credentials"],
             capture_output=True,
@@ -470,7 +508,7 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
         )
         match = re.search(r'"acct"<blob>="([^"]*)"', lookup.stdout + lookup.stderr)
         if match:
-            subprocess.run(
+            stored = subprocess.run(
                 [
                     "security",
                     "add-generic-password",
@@ -486,6 +524,8 @@ def _sync_claude_code_auth_back(auth_dir: Path, staged_original: str) -> None:
                 timeout=30,
                 check=False,
             )
+            return stored.returncode == 0
+    return False
 
 
 def _fold_usage(usage: dict[str, Any]) -> tuple[int, int]:
@@ -508,6 +548,22 @@ def _fold_usage_totals(usages: Iterable[dict[str, Any]]) -> tuple[int, int]:
         prompt += p
         completion += c
     return prompt, completion
+
+
+def _anthropic_raw_usage(usages: Iterable[dict[str, Any]]) -> dict[str, int]:
+    """Unweighted token counts from Anthropic usage blocks.
+
+    ``_fold_usage`` weights cache reads and writes by their price, which is
+    right for cost but not a token count; this keeps the raw counts so runs
+    from different harnesses can be compared (see ``raw_usage``).
+    """
+    raw = {"input_uncached": 0, "cache_read": 0, "cache_write": 0, "output": 0}
+    for usage in usages:
+        raw["input_uncached"] += int(usage.get("input_tokens", 0) or 0)
+        raw["cache_read"] += int(usage.get("cache_read_input_tokens", 0) or 0)
+        raw["cache_write"] += int(usage.get("cache_creation_input_tokens", 0) or 0)
+        raw["output"] += int(usage.get("output_tokens", 0) or 0)
+    return raw
 
 
 def _version(executable: str) -> str | None:
@@ -2066,6 +2122,12 @@ class CliAgentOutcome:
     # Build's trace `_meta.totalTokens`); no prompt/completion split exists,
     # so it never feeds pricing, it is provenance, not a bill.
     cli_total_tokens: int | None = None
+    # Unweighted token counts (input_uncached, cache_read, cache_write,
+    # output) for harnesses that report them. ``prompt_tokens`` is not
+    # comparable across harnesses: Claude Code's is price-weighted
+    # (``_fold_usage``) while Codex's is a raw count including cached input.
+    # Provenance only; pricing and published efficiency use the fields above.
+    raw_usage: dict[str, int] | None = None
     reported_effort: str | None = None
     sandbox_profile: str | None = None
     # Per-message model names the CLI streamed (Claude Code ``message.model``),
@@ -2093,11 +2155,14 @@ class CliAgentOutcome:
             "model_identity_confidence": self.model_identity_confidence,
             "session_id": self.session_id,
             "subtype": self.subtype,
+            # Without this a run cut off at its limit reads like a wrong answer.
+            "timed_out": self.timed_out,
             "num_turns": self.num_turns,
             "cached_input_tokens": self.cached_input_tokens,
             "reasoning_output_tokens": self.reasoning_output_tokens,
             "cli_reported_cost_usd": self.cli_reported_cost_usd,
             "cli_total_tokens": self.cli_total_tokens,
+            "raw_usage": self.raw_usage,
             "reported_effort": self.reported_effort,
             "sandbox_profile": self.sandbox_profile,
             "served_models": self.served_models,
@@ -2253,6 +2318,8 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as e:
+        if auth_dir is not None:
+            _remove_staged_auth(auth_dir)  # nothing ran, so nothing was refreshed
         raise ProviderError(
             f"{claude_bin!r} not found on PATH; install Claude Code and sign in "
             "with your subscription by running `claude` once"
@@ -2387,7 +2454,8 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
         if container_name is not None:
             _kill_agent_container(container_name)
         if auth_dir is not None:
-            _sync_claude_code_auth_back(auth_dir, staged_original)
+            saved = _sync_claude_code_auth_back(auth_dir, staged_original)
+            _finish_staged_auth(auth_dir, saved=saved)
 
     proc.wait()
     stderr_thread.join(timeout=5)
@@ -2407,6 +2475,7 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
         # Killed by the budget/cost watchdog (partial work still counts), or
         # the CLI died without reporting, approximate usage from the stream.
         outcome.prompt_tokens, outcome.completion_tokens = _fold_usage_totals(usage_by_msg.values())
+        outcome.raw_usage = _anthropic_raw_usage(usage_by_msg.values())
         outcome.num_turns = len(usage_by_msg)
         if not (killed["timeout"] or killed["cost"]):
             tail = "".join(stderr_chunks)[-500:].strip()
@@ -2417,6 +2486,7 @@ def run_claude_code_task(  # noqa: PLR0912, PLR0915, linear stream-parse loop
 
     usage = result_msg.get("usage") or {}
     outcome.prompt_tokens, outcome.completion_tokens = _fold_usage(usage)
+    outcome.raw_usage = _anthropic_raw_usage([usage])
     outcome.subtype = result_msg.get("subtype")
     outcome.num_turns = result_msg.get("num_turns")
     outcome.session_id = result_msg.get("session_id") or outcome.session_id
@@ -2485,6 +2555,26 @@ def _codex_item_trace_data(item: dict[str, Any]) -> tuple[str, dict[str, Any]] |
 
 _CODEX_TOOL_ITEMS = frozenset({"command_execution", "file_change", "mcp_tool_call", "web_search"})
 
+#: Codex config that removes the tools served from OpenAI's side, which no
+#: sandbox network rule can block: the built-in web tool and the account's
+#: connected apps, plugins and browser/computer tools (``codex_apps`` exposed
+#: a search service plus the account's Gmail and Calendar connectors). All
+#: are on by default even with ``--ignore-user-config`` (checked on 0.166.0).
+#: Same set as Frontier v5's ``scripts/frontier-v5/codex-gate.toml``
+#: (docs/DECISIONS.md 2026-10-31); the Claude Code counterpart is
+#: ``--disallowedTools WebSearch,WebFetch``. Unknown feature names are
+#: ignored by Codex, so a pinned older CLI accepts the whole list.
+_CODEX_NO_WEB_CONFIG = (
+    'web_search="disabled"',
+    "features.apps=false",
+    "features.plugins=false",
+    "features.remote_plugin=false",
+    "features.browser_use=false",
+    "features.browser_use_external=false",
+    "features.in_app_browser=false",
+    "features.computer_use=false",
+)
+
 
 def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
     *,
@@ -2545,6 +2635,9 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
         cmd += ["--config", f'model_reasoning_effort="{effort}"']
     if network and agent_container is None:
         cmd += ["--config", "sandbox_workspace_write.network_access=true"]
+    if not network:
+        for setting in _CODEX_NO_WEB_CONFIG:
+            cmd += ["--config", setting]
     cmd.append("-")
 
     container_name: str | None = None
@@ -2595,6 +2688,8 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
             stderr=subprocess.PIPE,
         )
     except FileNotFoundError as exc:
+        if auth_dir is not None:
+            _remove_staged_auth(auth_dir)  # nothing ran, so nothing was refreshed
         raise ProviderError(
             f"{codex_bin!r} not found on PATH; install Codex and run `codex login` "
             "with a ChatGPT subscription"
@@ -2683,6 +2778,13 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
                 outcome.cached_input_tokens = int(usage.get("cached_input_tokens", 0) or 0)
                 outcome.completion_tokens = int(usage.get("output_tokens", 0) or 0)
                 outcome.reasoning_output_tokens = int(usage.get("reasoning_output_tokens", 0) or 0)
+                # OpenAI's input_tokens already includes the cached part.
+                outcome.raw_usage = {
+                    "input_uncached": max(outcome.prompt_tokens - outcome.cached_input_tokens, 0),
+                    "cache_read": outcome.cached_input_tokens,
+                    "cache_write": 0,
+                    "output": outcome.completion_tokens,
+                }
                 outcome.subtype = "success"
                 outcome.finished = True
             elif event_type in {"turn.failed", "error"}:
@@ -2696,7 +2798,7 @@ def run_codex_task(  # noqa: PLR0912, PLR0915, linear process/stream adapter
         if container_name is not None:
             _kill_agent_container(container_name)
         if auth_dir is not None:
-            _sync_codex_auth_back(auth_dir)
+            _finish_staged_auth(auth_dir, saved=_sync_codex_auth_back(auth_dir))
 
     proc.wait()
     stderr_thread.join(timeout=5)
@@ -3072,10 +3174,13 @@ class ClaudeCodeProvider(LLMProvider):
         except subprocess.TimeoutExpired as e:
             raise ProviderError("claude code judge/grader call timed out") from e
         if proc.returncode != 0:
-            raise ProviderError(
-                f"claude code judge call failed (exit {proc.returncode}): "
-                f"{(proc.stderr or proc.stdout)[-300:]}"
-            )
+            try:  # a refusal is usually one plain sentence inside the JSON
+                detail = str(json.loads(proc.stdout)["result"])[:300]
+            except (ValueError, KeyError, TypeError):
+                detail = (proc.stderr or proc.stdout)[-300:]
+            if _LIMIT_PATTERN.search(detail):
+                raise SubscriptionQuotaError(f"claude code subscription limit hit: {detail}")
+            raise ProviderError(f"claude code judge call failed (exit {proc.returncode}): {detail}")
         try:
             body: dict[str, Any] = json.loads(proc.stdout)
         except json.JSONDecodeError as e:

@@ -157,6 +157,9 @@ host paths. Session and call ids become ordinals.
 
 ## 2026-12-16: Full-content exporters for the other Frontier v4 sweeps withhold what a call showed of the host
 
+**Status: proposed.** The withholding rule below was written by the session
+that built the exporters. The owner has not approved it yet.
+
 ### Decision
 
 Every other Frontier v4 traces exporter now has the `--content` mode the
@@ -204,10 +207,9 @@ Each README states how many outputs were withheld and why.
   ten names in `/Applications` in three runs, the home directory's
   top-level folder names in one, and parts of two tool directories). Move
   it onto the shared module and republish if the owner wants them out.
-- Claude Haiku 5.5's exporter was only on an unmerged branch
-  (`haiku55-frontier-v4-results`). It is on main with this change, made
-  from the Sonnet 5.5 exporter with the same five differences, and writes
-  what is published.
+- Claude Haiku 5.5's exporter reached main with its results (#187) while
+  this change was unmerged. This change adds `--content` to it; without the
+  flag it still writes what is published.
 
 ## 2026-12-16: Public Frontier v4 traces carry full content, starting with Muse Ember 1.1
 
